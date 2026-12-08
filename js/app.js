@@ -443,11 +443,11 @@ function storyPages(pages, opt, done) {
     const last = i === pages.length - 1;
     const btn = opt.duo ? '我們出發！' : last && opt.first ? '換我們上場：建立角色' : last && opt.endBtn ? opt.endBtn : '下一頁';
     show(`<div class="pro ${p.scene}"><div class="scene pro-scene ${p.scene === 'village' || p.scene === 'duo' ? '' : 'grey'}"><div class="sun"></div><div class="layer far">${A.layers.far}</div><div class="layer mid">${A.layers.mid}</div><div class="layer near ${p.scene === 'village' ? '' : 'still'}">${A.layers.near}</div><div class="pro-mill">${A.windmill(ZONE_ORDER.map(z => ({ color: Z(z).color, n: p.scene === 'village' ? 3 : 0 })))}</div>${art(p.scene)}</div>
-      <div class="role-ribbon guide">${opt.duo ? esc(guideName()) + '念給' + esc(kidsName()) + '聽' : '大人念給孩子聽'}</div>
+      <div class="pro-box"><div class="role-ribbon guide">${opt.duo ? esc(guideName()) + '念給' + esc(kidsName()) + '聽' : '大人念給孩子聽'}</div>
       ${opt.first && i === 0 ? '<p class="hint center" style="margin:0">第一步：先一起聽故事</p>' : ''}
       <p class="story-text hand">${esc(text)}</p>
       ${pages.length > 1 ? `<div class="dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-      <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div>`);
+      <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div></div>`, { cls: 'profull' });
     $('#n').onclick = () => { if (++i < pages.length) draw(); else done(); };
     const sk = $('#sk'); if (sk) sk.onclick = done;
   };

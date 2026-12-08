@@ -849,3 +849,15 @@ img.face-l{transform:scaleX(-1)}
 .screen.has-pg{position:relative;padding-bottom:86px}
 .screen>.pg-dock{position:absolute;left:0;right:0;bottom:14px;margin:0}
 .overlay>.card>.pg-nav{margin-top:14px}
+/* 故事頁：場景撐滿畫面，文字放在下方大小剛好的對話框裡，讓背景露出來 */
+.screen.profull{padding:0}
+.screen.profull>.fit{flex:1 1 auto;display:flex;min-height:0}
+.profull .pro{flex:1;display:flex;flex-direction:column;min-height:0}
+.profull .pro-scene{flex:1 1 auto;height:auto;min-height:220px;margin:0}
+.profull .pro-box{position:relative;z-index:3;margin:-26px 12px 12px;background:#FBF6ECF2;border-radius:18px;box-shadow:0 6px 18px #5a403033;overflow:hidden;padding:0 14px 12px}
+.profull .pro-box .role-ribbon{margin:0 -14px 2px}
+.profull .pro-box .story-text{margin:10px 2px}
+.profull .pro-box .dots{margin:4px 0 8px}
+.screen.profull.has-pg{padding-bottom:0}
+.screen.profull.has-pg .pro-box{margin-bottom:80px}
+.screen.profull>.pg-dock{z-index:4}

@@ -692,7 +692,7 @@ let mapView = 'town', mapWho = 'us', mapVisits = null;
 
 /* ---------- 出發：五境領地地圖（不依實際地理） ---------- */
 const WORLD = {
-  W: 400, H: 500, village: [200, 250],
+  W: 400, H: 500, village: [200, 214],
   zones: {
     mist:  { c: [105, 112], deco: 'cloud' },
     fire:  { c: [297, 112], deco: 'fire' },
@@ -715,21 +715,18 @@ function worldSVG() {
   const regions = C.ZONES.map(z => {
     const w = WORLD.zones[z.id]; if (!w) return '';
     const [x, y] = w.c, on = lit(z.id);
+    /* v0.6.3 底圖是水彩畫（assets/bg/world.webp），還沒點亮的領地蓋一層淡淡的霧 */
     return `<g class="region ${on ? 'lit' : ''}" data-z="${z.id}">
-      <path d="M${WORLD.village[0]} ${WORLD.village[1]} L${x} ${y}" stroke="#a08560" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
-      <ellipse cx="${x}" cy="${y}" rx="92" ry="74" fill="${zc(z.id)}" opacity="${on ? .75 : .45}" filter="url(#wc)"/>
-      ${(deco[w.deco] || (() => ''))(x, y)}
-      ${on ? '' : `<ellipse cx="${x}" cy="${y}" rx="88" ry="70" fill="url(#fog)"/>`}
+      ${on ? '' : `<ellipse cx="${x}" cy="${y}" rx="96" ry="80" fill="url(#fog)"/>`}
     </g>`;
   }).join('');
   const sp = Math.max(2, 14 - stampCount() * 3);
   return `<svg viewBox="0 0 ${WORLD.W} ${WORLD.H}" class="world-svg" aria-label="五境地圖">
     <defs><filter id="wc"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
-    <radialGradient id="fog"><stop offset="0" stop-color="#cfc8bd" stop-opacity=".1"/><stop offset="1" stop-color="#9b948a" stop-opacity=".55"/></radialGradient></defs>
-    <rect width="${WORLD.W}" height="${WORLD.H}" fill="#EFE4CC"/>
+    <radialGradient id="fog"><stop offset="0" stop-color="#F3EEE4" stop-opacity=".55"/><stop offset=".7" stop-color="#E9E3D8" stop-opacity=".5"/><stop offset="1" stop-color="#E9E3D8" stop-opacity="0"/></radialGradient></defs>
+    <image href="assets/bg/world.webp" width="${WORLD.W}" height="${WORLD.H}" preserveAspectRatio="xMidYMid slice"/>
     ${regions}
-    <g transform="translate(${WORLD.village[0]} ${WORLD.village[1]})"><circle r="44" fill="#F3EBDA" stroke="#B8643E" stroke-width="3"/>
-      <path d="M0 0 L6 36 H-6z" fill="#B8643E"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#FBF6EA'}" stroke="#B8643E" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#FBF6EA'}" stroke="#B8643E" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#FBF6EA'}" stroke="#B8643E" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#FBF6EA'}" stroke="#B8643E" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#FBF6EA'}" stroke="#B8643E" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></g>
+    <g transform="translate(${WORLD.village[0]} ${WORLD.village[1]}) scale(.62)"><circle r="40" fill="#FBF6EAd9" stroke="#8A5A3A" stroke-width="2.5"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></g>
   </svg>`;
 }
 /* 執行到一半：輸入過密語解鎖、或章節玩到一半先離開，但還沒蓋章 */

@@ -758,3 +758,10 @@ textarea{min-height:70px}
 .moods.small button .mood-img{width:42px;height:42px}
 .post .who .mood-img{width:44px;height:44px;flex:none}
 .face-pair .mood-img{width:120px;height:120px}
+/* v0.6.5 場景只用水彩底圖：隱藏舊的向量遠中近景；風線改成柔和的水彩筆觸 */
+.scene .layer{display:none}
+.gust{height:7px;border-radius:7px;background:linear-gradient(90deg,transparent,#ffffffcc 40%,#DDEBF2cc 60%,transparent);filter:blur(1.5px)}
+.pro-mill{position:absolute;right:6%;bottom:6%;width:30%;z-index:1;filter:drop-shadow(0 4px 4px #5a403033)}
+.pro-mill .windmill{width:100%;display:block}
+.pro .pro-beasts,.pro .duo-static{z-index:2}
+.pro.beasts .pro-mill{right:1%;width:22%;bottom:30%;opacity:.9}

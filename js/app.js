@@ -2041,7 +2041,9 @@ function runChapter(l, resume, opt = {}) {
 /* 內容覆蓋：正式模式從試算表讀最新內容 */
 (async () => {
   if (API.mode === 'remote') {
-    try { const c = await API.call('content'); ['LOCATIONS', 'COMMUNITY_CARDS', 'CREATURES', 'TUTORIAL'].forEach(k => { if (c[k] && (Array.isArray(c[k]) ? c[k].length : Object.keys(c[k]).length)) C[k] = c[k]; }); } catch (e) {}
+    /* v0.5.5：遊戲內容以 content.js 為準，不再用試算表蓋掉（試算表少了劇情需要的欄位，蓋掉會壞）。
+       只接受試算表上的「開放」開關和地址、費用、時間、備註，方便社工臨時關閉某個據點。 */
+    try { const c = await API.call('content'); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); }); } catch (e) {}
   }
   window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, setPassTab: t => { passTab = t; } } };
   boot();

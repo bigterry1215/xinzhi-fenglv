@@ -329,12 +329,22 @@ function setup() {
     s.setFrozenRows(1);
   });
   const seedIfEmpty = (k, data) => { const s = sh(k); if (s.getLastRow() < 2 && data.length) s.getRange(2, 1, data.length, data[0].length).setValues(data); };
+  /* 和遊戲的據點、心風獸、社區卡對齊：編號不一樣（舊版資料）就整張重寫；密語只補缺的據點，原本的密語不動 */
+  const sameIds = (k, ids) => { const have = rows(k).map(r => String(r[0])).filter(Boolean); return have.length === ids.length && ids.every(id => have.indexOf(String(id)) >= 0); };
+  const resync = (k, ids) => { const s = sh(k); if (s.getLastRow() >= 2 && !sameIds(k, ids)) s.getRange(2, 1, s.getLastRow() - 1, SHEETS[k][1].length).clearContent(); };
+  resync('locations', SEED.locations.map(l => l.id));
+  resync('cards', SEED.cards.map(c => c.id));
+  resync('creatures', Object.keys(SEED.creatures));
+  const seedIds = SEED.locations.map(l => String(l.id));
+  { const cs = sh('codes'), cd = rows('codes'); for (let i = cd.length - 1; i >= 0; i--) if (cd[i][0] && seedIds.indexOf(String(cd[i][0])) < 0) cs.deleteRow(i + 2); }
+  const haveCodes = rows('codes').map(r => String(r[0]));
+  const missing = SEED.locations.filter(l => haveCodes.indexOf(String(l.id)) < 0).map(l => [l.id, newCode(), true, now(), 0]);
+  if (missing.length) { const cs = sh('codes'); const start = Math.max(2, rows('codes').filter(r => r[0]).length + 2); cs.getRange(start, 1, missing.length, 5).setValues(missing); }
   seedIfEmpty('locations', SEED.locations.map(l => {
     const t = l.tasks || [];
     return [l.id, l.stage || '', !!l.active, l.name, ZONE_NAMES[l.zone], l.town || '', l.lon, l.lat, l.address || '', l.fee || '', l.hours || '', l.note || '',
       (t[0] || {}).title || '', (t[0] || {}).guide || '', (t[1] || {}).title || '', (t[1] || {}).guide || '', (t[2] || {}).title || '', (t[2] || {}).guide || ''];
   }));
-  seedIfEmpty('codes', SEED.locations.map(l => [l.id, newCode(), true, now(), 0]));
   seedIfEmpty('cards', SEED.cards.map(c => [c.id, ZONE_NAMES[c.zone], !!c.quick, c.title, c.guide]));
   seedIfEmpty('creatures', Object.keys(SEED.creatures).map(k => { const c = SEED.creatures[k]; return [k, c.name, ZONE_NAMES[c.zone], c.mood, c.idle, c.calm, c.appear, c.right, c.wrong, c.calmed, c.night]; }));
   seedIfEmpty('settings', [
@@ -342,7 +352,9 @@ function setup() {
     ['SALT', Utilities.getUuid(), '密碼加密用，設定後請勿修改，否則所有人要重設密碼'],
     ['VILLAGE_TARGET', 100, '全村足跡目標章數']
   ]);
-  try { SpreadsheetApp.getUi().alert('心之風旅分頁建立完成！\n社工管理密碼在「設定」分頁的 ADMIN_PIN。'); } catch (e) { Logger.log('心之風旅分頁建立完成！社工管理密碼在「設定」分頁的 ADMIN_PIN。'); }
+  /* 不用 alert：試算表沒開著時 alert 會一直等，執行到逾時 */
+  try { ss.toast('社工管理密碼在「設定」分頁的 ADMIN_PIN。', '心之風旅分頁建立完成', 10); } catch (e) {}
+  Logger.log('心之風旅分頁建立完成！社工管理密碼在「設定」分頁的 ADMIN_PIN。');
 }
 
 /* 預設內容（只在分頁是空的時候寫入一次）。之後請直接改試算表。 */
@@ -359,174 +371,297 @@ const SEED = /*SEED*/{
    "lat": 24.737,
    "address": "新竹縣竹東鎮東寧路一段（國光客運竹東站對面）",
    "fee": "免費",
-   "hours": "24小時",
-   "note": "3座大滑梯加大沙坑",
-   "tasks": [
-    {
-     "title": "排隊等一等",
-     "guide": "在溜滑梯前排隊。等待的時候，一起慢慢數到10，看看身體有什麼感覺。"
-    },
-    {
-     "title": "樹懶慢動作",
-     "guide": "像樹懶一樣，用最慢的速度走過沙坑。誰能走得最慢、最穩？"
-    },
-    {
-     "title": "氣球呼吸",
-     "guide": "雙手放肚子上，吸氣讓肚子像氣球鼓起來，再慢慢吐氣，做3次。"
-    }
-   ]
-  },
-  {
-   "id": "L07",
-   "stage": 2,
-   "active": true,
-   "name": "竹東中央市場",
-   "zone": "moss",
-   "town": "竹東鎮",
-   "lon": 121.09,
-   "lat": 24.735,
-   "address": "新竹縣竹東鎮（竹東火車站附近）",
-   "fee": "免費",
-   "hours": "早上較熱鬧",
-   "note": "週六晚上另有竹東夜市",
-   "tasks": [
-    {
-     "title": "找一張笑臉",
-     "guide": "在市場裡找一個笑得很開心的人。小聲說說看：你怎麼知道他很開心？"
-    },
-    {
-     "title": "猜猜老闆的心情",
-     "guide": "看一位老闆的臉和動作，猜猜他現在是什麼心情，點一個心情臉。"
-    },
-    {
-     "title": "說聲謝謝",
-     "guide": "找一位老闆，大聲對他說「謝謝」。說完看看他的表情有沒有變。"
-    }
-   ]
+   "hours": "24 小時",
+   "note": "3 座大滑梯加大沙坑",
+   "tasks": []
   },
   {
    "id": "L01",
-   "stage": 3,
+   "stage": 1,
    "active": true,
    "name": "竹東秘境公園",
-   "zone": "mist",
+   "zone": "fire",
    "town": "竹東鎮",
    "lon": 121.093,
    "lat": 24.744,
    "address": "新竹縣竹東鎮北興路一段",
    "fee": "免費",
    "hours": "全日",
-   "note": "草坡、攀爬、滾輪滑梯",
-   "tasks": [
-    {
-     "title": "像心情的東西",
-     "guide": "找一個看起來「像你今天心情」的東西，可以是葉子、石頭或雲。說說為什麼像。"
-    },
-    {
-     "title": "摸摸心跳",
-     "guide": "跑上草坡再跑下來，把手放在胸口，感覺心跳快快的。再慢慢走一圈，心跳變慢了嗎？"
-    },
-    {
-     "title": "我做得很好",
-     "guide": "說一件今天自己做得很好的事。照顧你的人也說一件。"
-    }
-   ]
+   "note": "大草坡、攀爬、滾輪滑梯",
+   "tasks": []
   },
   {
    "id": "L02",
+   "stage": 1,
+   "active": true,
    "name": "竹東生態河濱公園",
-   "zone": "mist",
+   "zone": "fire",
    "town": "竹東鎮",
    "lon": 121.08,
-   "lat": 24.749
-  },
-  {
-   "id": "L03",
-   "name": "北埔冷泉",
-   "zone": "mist",
-   "town": "北埔鄉",
-   "lon": 121.0724,
-   "lat": 24.663
-  },
-  {
-   "id": "L05",
-   "name": "新竹公園大沙坑",
-   "zone": "fire",
-   "town": "新竹市東區",
-   "lon": 120.983,
-   "lat": 24.8
-  },
-  {
-   "id": "L06",
-   "name": "新竹水道取水口展示館",
-   "zone": "fire",
-   "town": "新竹市東區",
-   "lon": 121.001,
-   "lat": 24.812
-  },
-  {
-   "id": "L08",
-   "name": "北埔老街",
-   "zone": "moss",
-   "town": "北埔鄉",
-   "lon": 121.0575,
-   "lat": 24.6995
+   "lat": 24.749,
+   "address": "新竹縣竹東鎮頭前溪畔",
+   "fee": "免費",
+   "hours": "24 小時",
+   "note": "河邊步道，2 月中到 3 月初有櫻花",
+   "tasks": []
   },
   {
    "id": "L09",
+   "stage": 2,
+   "active": true,
    "name": "新竹市立動物園",
    "zone": "moss",
    "town": "新竹市東區",
    "lon": 120.979,
-   "lat": 24.799
+   "lat": 24.799,
+   "address": "新竹市東區食品路（新竹公園內）",
+   "fee": "大人 50 元，6 歲以下免費",
+   "hours": "9:00–17:00，週一休",
+   "note": "竹市 12 歲以下免費；外縣市 6 到 12 歲 25 元",
+   "tasks": [
+    {
+     "title": "動物心情猜猜看",
+     "guide": "找三隻動物，看牠的臉和動作，猜猜牠現在是什麼心情。你怎麼看出來的？"
+    },
+    {
+     "title": "落單的那一隻",
+     "guide": "找一隻自己待在一旁的動物。想一想：牠是想休息，還是有點孤單？牠可能需要什麼？"
+    },
+    {
+     "title": "說聲謝謝",
+     "guide": "找一位照顧動物的工作人員或清潔人員，對他說「謝謝你」。說完看看他的表情。"
+    }
+   ]
+  },
+  {
+   "id": "L05",
+   "stage": 2,
+   "active": true,
+   "name": "新竹公園大沙坑",
+   "zone": "moss",
+   "town": "新竹市東區",
+   "lon": 120.983,
+   "lat": 24.8,
+   "address": "新竹市東區（新竹公園內）",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "和動物園、玻工館同在新竹公園",
+   "tasks": [
+    {
+     "title": "找一張笑臉",
+     "guide": "在沙坑找一個笑得很開心的小朋友。小聲說說看：你怎麼知道他很開心？"
+    },
+    {
+     "title": "要不要一起玩",
+     "guide": "鼓起勇氣問一位小朋友：「要不要一起蓋沙堡？」對方說不要也沒關係，敢開口就很棒。"
+    },
+    {
+     "title": "幫忙一下下",
+     "guide": "看看附近有沒有人需要幫忙，例如鏟子掉了、水桶倒了，幫他一下。"
+    }
+   ]
+  },
+  {
+   "id": "L06",
+   "stage": 2,
+   "active": true,
+   "name": "新竹水道取水口展示館",
+   "zone": "moss",
+   "town": "新竹市東區",
+   "lon": 121.001,
+   "lat": 24.812,
+   "address": "新竹市東區東勢街 4 號",
+   "fee": "免費",
+   "hours": "9:00–17:00，週一休",
+   "note": "地形溜滑梯、攀岩、流水道，半室內，下雨也能來",
+   "tasks": [
+    {
+     "title": "一個人的東西",
+     "guide": "找一個看起來「一個人」的人或東西，例如一顆石頭、一張椅子。幫它想一句溫暖的話。"
+    },
+    {
+     "title": "輪到你囉",
+     "guide": "玩溜滑梯或攀岩時，看看後面有沒有人在等，主動說「換你囉」。"
+    },
+    {
+     "title": "猜猜大人的心情",
+     "guide": "看一位大人的臉，猜猜他現在是什麼心情，點一個心情臉。再問問嚮導：你猜得對嗎？"
+    }
+   ]
+  },
+  {
+   "id": "L03",
+   "stage": 3,
+   "active": true,
+   "name": "北埔冷泉",
+   "zone": "mist",
+   "town": "北埔鄉",
+   "lon": 121.0724,
+   "lat": 24.663,
+   "address": "新竹縣北埔鄉外坪村",
+   "fee": "免費",
+   "hours": "全日，週二清池",
+   "note": "水溫 10 到 20°C，適合夏天泡腳；需開車或騎車",
+   "tasks": [
+    {
+     "title": "冷水的感覺",
+     "guide": "腳慢慢放進冷水。說出身體的感覺：冷、刺刺的、心怦怦跳？等一下，感覺有沒有變？"
+    },
+    {
+     "title": "害怕溫度計",
+     "guide": "放腳進去之前，用手比一比「有多害怕」（1 到 5）。放進去以後再比一次，變了嗎？"
+    },
+    {
+     "title": "我做得很好",
+     "guide": "說一件今天自己有點怕、但還是試了的事。嚮導也說一件。"
+    }
+   ]
+  },
+  {
+   "id": "L08",
+   "stage": 3,
+   "active": true,
+   "name": "北埔老街",
+   "zone": "mist",
+   "town": "北埔鄉",
+   "lon": 121.0575,
+   "lat": 24.6995,
+   "address": "新竹縣北埔鄉（慈天宮一帶）",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "客家小吃與老屋，假日人多",
+   "tasks": [
+    {
+     "title": "安心的東西",
+     "guide": "人多的時候牽好手。找一個「讓你覺得安心」的東西，拍下來，說說為什麼。"
+    },
+    {
+     "title": "心跳偵探",
+     "guide": "走到人最多的地方，把手放在胸口：心跳快還是慢？再走到安靜的角落，比比看。"
+    },
+    {
+     "title": "說出來",
+     "guide": "小聲跟嚮導說：「我剛剛有一點……」把感覺說出來。說不出來也可以用心情臉。"
+    }
+   ]
+  },
+  {
+   "id": "L16",
+   "stage": 3,
+   "active": true,
+   "name": "綠世界生態農場",
+   "zone": "mist",
+   "town": "北埔鄉",
+   "lon": 121.07,
+   "lat": 24.685,
+   "address": "新竹縣北埔鄉大湖村 7 鄰 20 號",
+   "fee": "要門票（價格請先查官網）",
+   "hours": "依農場公告",
+   "note": "羊駝、鵜鶘、樹懶，可以待一整天",
+   "tasks": [
+    {
+     "title": "遠遠看一下",
+     "guide": "遇到有點怕的動物時，先站遠一點觀察。說說看：「我有一點害怕，因為……」"
+    },
+    {
+     "title": "慢慢靠近",
+     "guide": "如果想靠近，就一步一步慢慢來，每走一步停下來呼吸一次。不想靠近也完全沒關係。"
+    },
+    {
+     "title": "像心情的東西",
+     "guide": "找一個看起來「像你今天心情」的東西，可以是葉子、雲或動物。說說為什麼像。"
+    }
+   ]
   },
   {
    "id": "L10",
+   "stage": 4,
+   "active": true,
    "name": "紙寮窩造紙工坊",
    "zone": "vine",
    "town": "芎林鄉",
    "lon": 121.105,
-   "lat": 24.76
+   "lat": 24.76,
+   "address": "新竹縣芎林鄉文林村",
+   "fee": "DIY 費用請先詢問",
+   "hours": "8:00–17:00，建議先預約",
+   "note": "古法造紙與植物拓染，可以一起動手做紙",
+   "tasks": []
   },
   {
-   "id": "L11",
-   "name": "新竹市玻璃工藝博物館",
+   "id": "L17",
+   "stage": 4,
+   "active": true,
+   "name": "芎林公四水霧公園",
    "zone": "vine",
-   "town": "新竹市東區",
-   "lon": 120.977,
-   "lat": 24.803
-  },
-  {
-   "id": "L12",
-   "name": "劉興欽漫畫教育博物館",
-   "zone": "vine",
-   "town": "橫山鄉",
-   "lon": 121.182,
-   "lat": 24.705
+   "town": "芎林鄉",
+   "lon": 121.077,
+   "lat": 24.772,
+   "address": "新竹縣芎林鄉文富街 221 號",
+   "fee": "公園（費用待確認）",
+   "hours": "24 小時",
+   "note": "大沙坑、溪畔遊具；遮陽少，建議早上或傍晚",
+   "tasks": []
   },
   {
    "id": "L13",
-   "name": "飛鳳山步道",
-   "zone": "cross",
+   "stage": 4,
+   "active": true,
+   "name": "飛鳳山步道（梅嶺段）",
+   "zone": "vine",
    "town": "芎林鄉",
    "lon": 121.083,
-   "lat": 24.786
+   "lat": 24.786,
+   "address": "新竹縣芎林鄉",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "親子走梅嶺段約 1.6 公里，前段石階多",
+   "tasks": []
   },
   {
-   "id": "L14",
-   "name": "香山濕地賞蟹步道",
+   "id": "L18",
+   "stage": 5,
+   "active": true,
+   "name": "合興車站",
    "zone": "cross",
-   "town": "新竹市香山區",
-   "lon": 120.917,
-   "lat": 24.772
+   "town": "橫山鄉",
+   "lon": 121.162,
+   "lat": 24.717,
+   "address": "新竹縣橫山鄉中山街一段 17 號",
+   "fee": "車站免費；迷你小火車另收小額車資",
+   "hours": "9:00–17:00，小火車假日才開",
+   "note": "有好幾股分岔的舊軌道",
+   "tasks": []
   },
   {
-   "id": "L15",
-   "name": "青蛙石天空步道",
+   "id": "L19",
+   "stage": 5,
+   "active": true,
+   "name": "內灣老街",
    "zone": "cross",
-   "town": "尖石鄉",
-   "lon": 121.255,
-   "lat": 24.676
+   "town": "橫山鄉",
+   "lon": 121.1825,
+   "lat": 24.7055,
+   "address": "新竹縣橫山鄉內灣村（內灣車站旁）",
+   "fee": "免費（點心自費）",
+   "hours": "全日，假日人多",
+   "note": "搭內灣線到終點站內灣站",
+   "tasks": []
+  },
+  {
+   "id": "L12",
+   "stage": 5,
+   "active": true,
+   "name": "劉興欽漫畫教育博物館",
+   "zone": "cross",
+   "town": "橫山鄉",
+   "lon": 121.182,
+   "lat": 24.705,
+   "address": "新竹縣橫山鄉內灣（內灣站步行約 2 分鐘）",
+   "fee": "免費",
+   "hours": "10:00–17:00，週二休",
+   "note": "室內，下雨也能來",
+   "tasks": []
   }
  ],
  "cards": [
@@ -662,16 +797,40 @@ const SEED = /*SEED*/{
    "night": "小巨人要靠著大石頭休息了，明天見。"
   },
   "ghost": {
-   "name": "迷霧幽靈",
+   "name": "害怕迷霧幽靈",
    "zone": "mist",
    "mood": "scared",
    "idle": "assets/creatures/ghost-idle.svg",
    "calm": "assets/creatures/ghost-calm.svg",
-   "appear": "霧好大……我看不清楚自己在哪裡，心怦怦跳。",
-   "right": "對，我有點害怕。說出來以後，霧好像淡了一點。",
-   "wrong": "其實我是有點害怕，看不清楚的時候會這樣。",
+   "appear": "霧好大……我看不清楚自己在哪裡，心怦怦跳。一害怕，霧就變得更大了。",
+   "right": "對，我好害怕。說出來以後，霧好像淡了一點。",
+   "wrong": "其實我是在害怕，看不清楚的時候會這樣。",
    "calmed": "霧散開了！我看見天空，也看見你們了。",
    "night": "霧要回到山上睡覺了，晚安。"
+  },
+  "vine": {
+   "name": "委屈藤藤",
+   "zone": "vine",
+   "mood": "sad",
+   "idle": "assets/creatures/vine-idle.svg",
+   "calm": "assets/creatures/vine-calm.svg",
+   "appear": "我跟小藤吵架了，牠都不聽我說完就走掉……我好難過、好委屈，眼淚一直掉，藤蔓也跟著打結，動都動不了！",
+   "right": "對，我好委屈。有人懂我，結好像鬆了一點。",
+   "wrong": "其實我是又難過又委屈，因為我覺得小藤不聽我說。",
+   "calmed": "結解開了！我想去找小藤，先聽牠說，再說我的想法。",
+   "night": "藤藤要捲成一圈睡覺了，晚安。"
+  },
+  "keeper": {
+   "name": "緊張貓頭鷹",
+   "zone": "cross",
+   "mood": "scared",
+   "idle": "assets/creatures/keeper-idle.svg",
+   "calm": "assets/creatures/keeper-calm.svg",
+   "appear": "往左？往右？上次我選錯，風就把葉片吹散了……我好擔心再選錯，緊張到頭一直轉，連一步都不敢走。",
+   "right": "對，我好緊張、好擔心。被你們說中，心比較穩了。",
+   "wrong": "其實我是在擔心，怕選錯了又害大家受傷。",
+   "calmed": "我想清楚了！就算走錯，也可以再回頭。謝謝你們陪我選。",
+   "night": "貓頭鷹要守夜囉，你們好好睡。"
   }
  }
 };

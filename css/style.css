@@ -706,3 +706,16 @@ textarea{min-height:70px}
 .staff-layer .chip{display:inline-block;border:2px solid var(--line);border-radius:99px;padding:2px 10px;margin:3px 3px 0 0;font-size:13px;background:#fff;cursor:pointer}
 .staff-layer .chip.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .staff-layer .seg button{font-size:14px}
+
+/* v0.5.7 水彩配飾圖示 */
+.opts .acc-opt{display:flex;align-items:center;gap:4px;padding:2px 10px 2px 4px}
+.opts .acc-opt img{width:40px;height:40px;object-fit:contain}
+.gift-icon{width:96px;height:96px;object-fit:contain;margin:-4px auto 0;display:block;animation:giftPop .6s ease-out}
+@keyframes giftPop{0%{transform:scale(.4) rotate(-12deg);opacity:0}70%{transform:scale(1.12) rotate(4deg)}100%{transform:none;opacity:1}}
+/* v0.5.7 水彩開場背景 */
+.kv-stage2{background:url(../assets/bg/title.webp) center/cover no-repeat,#DCE6E2}
+.kv-mill2{filter:drop-shadow(0 6px 6px #5a403033)}
+/* v0.5.7 水彩場景背景（風之家、序章、故事書）：用一張畫取代遠景與中景，近景只留小風車和花 */
+.scene{background:url(../assets/bg/scene.webp) center 70%/cover no-repeat,#DCE6E2}
+.scene .sun,.scene .layer.far,.scene .layer.mid{display:none}
+.scene .layer.near svg>path:first-child{display:none}

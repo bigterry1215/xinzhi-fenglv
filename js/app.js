@@ -517,7 +517,7 @@ function avatarEditor(first, given, onDone, onBack) {
       hc: () => `<div class="opts">${C.AVATAR.hairColor.map(c => `<button class="sw ${(a.hc || C.AVATAR.hairColor[0]) === c ? 'on' : ''}" data-k="hc" data-v="${c}" style="background:${c}" aria-label="髮色"></button>`).join('')}</div>`,
       acc: () => { const wr = a.wear || (a.wear = {});
         return `<div class="acc-slots">${SLOTS.map(([k, t]) => `<button data-slot="${k}" class="${slot === k ? 'on' : ''}">${t}${wr[k] ? '<i></i>' : ''}</button>`).join('')}</div>
-        <div class="opts"><button class="${!wr[slot] ? 'on' : ''}" data-acc="">不戴</button>${Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot).map(id => accUnlocked(id) ? `<button class="${wr[slot] === id ? 'on' : ''}" data-acc="${id}">${esc(ITEMS[id].name)}</button>` : `<button class="locked-opt" data-need="${esc(Z(ITEMS[id].zone).name)}">🔒 ${esc(ITEMS[id].name)}</button>`).join('')}</div>`; },
+        <div class="opts"><button class="${!wr[slot] ? 'on' : ''}" data-acc="">不戴</button>${Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot).map(id => accUnlocked(id) ? `<button class="acc-opt ${wr[slot] === id ? 'on' : ''}" data-acc="${id}"><img src="assets/acc/${id}.webp" alt="">${esc(ITEMS[id].name)}</button>` : `<button class="acc-opt locked-opt" data-need="${esc(Z(ITEMS[id].zone).name)}"><img src="assets/acc/${id}.webp" alt="" class="sil">🔒 ${esc(ITEMS[id].name)}</button>`).join('')}</div>`; },
       outfit: () => `<div class="opts">${C.AVATAR.outfit.map(c => `<button class="sw ${a.outfit === c ? 'on' : ''}" data-k="outfit" data-v="${c}" style="background:${c}" aria-label="衣服顏色"></button>`).join('')}</div>`
     };
     show(`${first ? (given ? '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>' : '') : back('house')}<h2>${first ? '打扮我們的角色' : '換裝'}</h2>
@@ -925,7 +925,7 @@ function bladeReward(zone, accI, cb) {
   const part = (C.AVATAR.accSlots.find(x => x[0] === it.slot) || [])[1];
   /* 只換這個部位，其他部位的配飾照戴 */
   const worn = k => Object.assign({}, k, { acc: undefined, wear: Object.assign({}, A.wearOf(k), { [it.slot]: accI }) });
-  const o = overlay(`<div class="center stack"><h2>${esc(cr ? cr.name : '心風獸')}送你們一份禮物</h2>
+  const o = overlay(`<div class="center stack"><h2>${esc(cr ? cr.name : '心風獸')}送你們一份禮物</h2><img class="gift-icon" src="assets/acc/${accI}.webp" alt="${esc(it.name)}">
     <p>謝謝你們陪我！${KIDS().length > 1 ? `每一位小旅人都有一個<b>${esc(it.name)}</b>，${esc(kidsName())}一人一個。` : `這個<b>${esc(it.name)}</b>送給${esc(kidsName())}。`}<br><span class="hint">戴在${esc(part)}，原本的配飾不用拿下來。</span></p>
     <div class="reward-person">${KIDS().map(k => A.person(worn(k), 'kid')).join('')}</div>
     <button class="btn" id="wear">${KIDS().length > 1 ? '大家一起戴上' : '讓' + esc(kidsName()) + '戴上'}</button><button class="btn soft" id="no">先收進衣櫃</button></div>`);

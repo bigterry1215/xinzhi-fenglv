@@ -86,20 +86,43 @@ window.ART = (() => {
       const f = DRAW[w[slot]]; if (!f) return;
       const r = f(); if (typeof r === 'string') acc += r; else { accBack += r.back; acc = r.front + acc; }
     });
+    /* v0.5.7 水彩風：柔和描邊、漸層陰影、紙紋抖動邊緣；幾何位置不變，配飾照舊對得上 */
+    const ln = sh(skin, .72), lc = sh(cloth, .7), uid = (kind + skin + cloth).replace(/#/g, '');
+    const L = tall ? 60 : 46, hy = bodyTop + 18 + L * 0.985 - 2;
+    const eye = x => `<ellipse cx="${x}" cy="${headY + 4}" rx="3" ry="3.8" fill="#3b2a20"/><circle cx="${x + 1}" cy="${headY + 2.6}" r="1.1" fill="#fff"/>`;
+    const brow = x => `<path d="M${x - 4} ${headY - 4} q4 -3 8 0" stroke="${sh(hairC, .9)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>`;
     return `<svg viewBox="0 0 100 ${H}" class="person ${kind}" aria-hidden="true">
+      <defs>
+        <filter id="xflwc" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter>
+        <radialGradient id="sk${uid}" cx=".38" cy=".34" r=".8"><stop offset="0" stop-color="${sh(skin, 1.07)}"/><stop offset=".7" stop-color="${skin}"/><stop offset="1" stop-color="${sh(skin, .88)}"/></radialGradient>
+        <linearGradient id="cl${uid}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${sh(cloth, 1.12)}"/><stop offset="1" stop-color="${sh(cloth, .84)}"/></linearGradient>
+      </defs>
       <ellipse cx="50" cy="${H - 6}" rx="30" ry="6" fill="#5a403022"/>
+      <g filter="url(#xflwc)">
       ${accBack}
-      <rect x="34" y="${H - 40}" width="12" height="34" rx="6" fill="#5b4a3e"/><rect x="54" y="${H - 40}" width="12" height="34" rx="6" fill="#5b4a3e"/>
-      <path d="M22 ${bodyTop + 20} q28-24 56 0 l6 ${H - bodyTop - 60} q-34 10-68 0z" fill="${cloth}"/>
-      <rect x="10" y="${bodyTop + 18}" width="14" height="${tall ? 60 : 46}" rx="7" fill="${cloth}" transform="rotate(10 17 ${bodyTop + 18})"/>
-      <rect x="76" y="${bodyTop + 18}" width="14" height="${tall ? 60 : 46}" rx="7" fill="${cloth}" transform="rotate(-10 83 ${bodyTop + 18})"/>
-      <circle cx="50" cy="${headY}" r="${headR}" fill="${skin}"/>
-      ${hair}
-      <circle cx="${50 - headR / 2.6}" cy="${headY + 4}" r="3.2" fill="#3b2a20"/><circle cx="${50 + headR / 2.6}" cy="${headY + 4}" r="3.2" fill="#3b2a20"/>
-      <path d="M${50 - 7} ${headY + 14} q7 6 14 0" stroke="#3b2a20" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <ellipse cx="${50 - headR / 1.6}" cy="${headY + 12}" rx="5" ry="3" fill="#E96A4A55"/><ellipse cx="${50 + headR / 1.6}" cy="${headY + 12}" rx="5" ry="3" fill="#E96A4A55"/>
+      <g stroke="#3e3128" stroke-width="1.4" stroke-opacity=".55"><rect x="34" y="${H - 40}" width="12" height="32" rx="6" fill="#5b4a3e"/><rect x="54" y="${H - 40}" width="12" height="32" rx="6" fill="#5b4a3e"/>
+      <path d="M31 ${H - 10} q0 -6 9 -6 q8 0 8 6 v3 h-17z" fill="#6E4A30"/><path d="M52 ${H - 10} q0 -6 8 -6 q9 0 9 6 v3 h-17z" fill="#6E4A30"/></g>
+      <path d="M22 ${bodyTop + 20} q28-24 56 0 l6 ${H - bodyTop - 60} q-34 10-68 0z" fill="url(#cl${uid})" stroke="${lc}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M40 ${bodyTop + 9} q10 9 20 0" fill="none" stroke="${lc}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      <path d="M30 ${H - 46} q20 6 40 0" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
+      <g transform="rotate(10 17 ${bodyTop + 18})"><rect x="10" y="${bodyTop + 18}" width="14" height="${L}" rx="7" fill="url(#cl${uid})" stroke="${lc}" stroke-width="1.5"/><circle cx="17" cy="${bodyTop + 18 + L - 1}" r="6.2" fill="${skin}" stroke="${ln}" stroke-width="1.3"/></g>
+      <g transform="rotate(-10 83 ${bodyTop + 18})"><rect x="76" y="${bodyTop + 18}" width="14" height="${L}" rx="7" fill="url(#cl${uid})" stroke="${lc}" stroke-width="1.5"/><circle cx="83" cy="${bodyTop + 18 + L - 1}" r="6.2" fill="${skin}" stroke="${ln}" stroke-width="1.3"/></g>
+      <circle cx="50" cy="${headY}" r="${headR}" fill="url(#sk${uid})" stroke="${ln}" stroke-width="1.6"/>
+      <g stroke="${sh(hairC, .62)}" stroke-width="1.5" stroke-linejoin="round">${hair}</g>
+      <path d="M${50 - headR * .55} ${headY - headR + 3} q${headR * .45} -7 ${headR * .95} -2" stroke="#fff" stroke-opacity=".28" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${brow(50 - headR / 2.6)}${brow(50 + headR / 2.6)}${eye(50 - headR / 2.6)}${eye(50 + headR / 2.6)}
+      <path d="M${50 - 1.5} ${headY + 9} q1.5 1.6 3 0" stroke="${ln}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M${50 - 6} ${headY + 14} q6 6 12 0" stroke="#7a3a28" stroke-width="2.3" fill="#C9614A55" stroke-linecap="round"/>
+      <ellipse cx="${50 - headR / 1.6}" cy="${headY + 12}" rx="5.5" ry="3.2" fill="#E96A4A" opacity=".32"/><ellipse cx="${50 + headR / 1.6}" cy="${headY + 12}" rx="5.5" ry="3.2" fill="#E96A4A" opacity=".32"/>
       ${acc}
+      </g>
     </svg>`;
+  }
+  /* 顏色加深 / 調亮：f < 1 變深，f > 1 變亮 */
+  function sh(hex, f) {
+    const h = (hex || '#888888').replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f > 1 ? v + (255 - v) * (f - 1) * 2 : v * f))));
+    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
   }
 
   /* 主畫面三層背景（遠景山、中景丘陵、近景草地與風車） */
@@ -116,11 +139,21 @@ window.ART = (() => {
       const rad = d => d * Math.PI / 180, p = (r, d) => `${(Math.cos(rad(a + d)) * r).toFixed(1)} ${(Math.sin(rad(a + d)) * r).toFixed(1)}`;
       const dw = Math.atan2(w, r0) * 180 / Math.PI, dw1 = Math.atan2(w, r1) * 180 / Math.PI;
       const b = blades[k], on = b.on ? !!b.on[j] : j < b.n, isNew = fresh && fresh.k === k && fresh.j === j;
-      return `<path class="${isNew ? 'seg-new' : ''}" d="M${p(r0, -dw)} L${p(r1, -dw1)} L${p(r1, dw1)} L${p(r0, dw)}z" fill="${on ? b.color : '#fff8'}" stroke="${on ? '#4E342066' : '#B8A68A'}" stroke-width="2" ${on ? '' : 'stroke-dasharray="4 3"'}/>`;
+      return `<path class="${isNew ? 'seg-new' : ''}" d="M${p(r0, -dw)} L${p(r1, -dw1)} L${p(r1, dw1)} L${p(r0, dw)}z" fill="${on ? b.color : '#fff8'}" stroke="${on ? '#4E342088' : '#B8A68A'}" stroke-width="2" stroke-linejoin="round" ${on ? '' : 'stroke-dasharray="4 3"'}/>`;
     };
+    /* v0.5.7 水彩風：木頭塔身、石頭底座、紙紋邊緣；葉片格子的規則不變 */
     return `<svg viewBox="-100 -100 200 280" class="windmill" aria-hidden="true">
-      <path d="M-14 0 L-26 175 H26 L14 0z" fill="#B8643E"/><rect x="-10" y="120" width="20" height="55" rx="10" fill="#7A5C44"/>
-      <g class="wm-rot">${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}<circle r="14" fill="#F3EBDA" stroke="#B8643E" stroke-width="4"/></g></svg>`;
+      <defs><filter id="xflwm" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+        <linearGradient id="xflwood" x1="0" x2="1"><stop offset="0" stop-color="#9C5A38"/><stop offset=".45" stop-color="#C47A4E"/><stop offset="1" stop-color="#8A4D2F"/></linearGradient></defs>
+      <g filter="url(#xflwm)">
+      <path d="M-14 0 L-26 175 H26 L14 0z" fill="url(#xflwood)" stroke="#6E3F26" stroke-width="2" stroke-linejoin="round"/>
+      <g stroke="#6E3F26" stroke-width="1.2" opacity=".45">${[30, 60, 90, 120, 150].map(y => `<path d="M${-14 - y * 12 / 175} ${y} H${14 + y * 12 / 175}"/>`).join('')}</g>
+      <path d="M-18 6 L0 -10 L18 6z" fill="#7A4A30" stroke="#5A3220" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="-10" y="120" width="20" height="55" rx="10" fill="#5E4432" stroke="#3E2B1F" stroke-width="1.6"/><circle cx="5" cy="150" r="1.8" fill="#F2C14E"/>
+      <rect x="-6" y="62" width="12" height="14" rx="6" fill="#F3E6C2" stroke="#6E3F26" stroke-width="1.6"/>
+      <path d="M-34 175 q34 -14 68 0 v5 h-68z" fill="#A8A08E" stroke="#6F6858" stroke-width="1.5"/>
+      </g>
+      <g class="wm-rot">${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}<circle r="15" fill="#F3EBDA" stroke="#8A4D2F" stroke-width="4"/><circle r="6" fill="#C47A4E"/><circle cx="-3" cy="-3" r="2.4" fill="#fff" opacity=".7"/></g></svg>`;
   }
 
   return { wearOf, zoneIcon, nav, mood, person, layers, windmill };

@@ -1,12 +1,12 @@
 /* 心之風旅：離線快取。改版時把 VERSION 加一，手機就會抓新檔。 */
-const VERSION = 'xfl-v0.5.6';
+const VERSION = 'xfl-v0.5.7';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/content.js', 'js/chapters.js', 'js/errands.js', 'js/art.js', 'js/api.js', 'js/sound.js', 'js/admin.js', 'js/app.js',
-  'assets/map.webp', 'assets/icons/icon-192.png',
-  'assets/creatures/dragon-idle.svg', 'assets/creatures/dragon-calm.svg',
-  'assets/creatures/giant-idle.svg', 'assets/creatures/giant-calm.svg',
-  'assets/creatures/ghost-idle.svg', 'assets/creatures/ghost-calm.svg'
+  'assets/map.webp', 'assets/icons/icon-192.png', 'assets/bg/title.webp', 'assets/bg/scene.webp',
+  'assets/creatures/dragon-idle.webp', 'assets/creatures/dragon-calm.webp',
+  'assets/creatures/giant-idle.webp', 'assets/creatures/giant-calm.webp',
+  'assets/creatures/ghost-idle.webp', 'assets/creatures/ghost-calm.webp'
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

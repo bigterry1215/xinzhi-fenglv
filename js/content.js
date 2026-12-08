@@ -17,13 +17,16 @@ window.CONTENT = {
     { id: 'cross',  name: '岔路門', town: '橫山鄉',   sel: '負責任決策', color: '#4F6D8A', icon: 'compass', creature: 'keeper' }
   ],
 
-  /* 心風獸：每隻只需要「待機」「平靜」兩張圖。
-     換成正式美術時，只要把 idle / calm 換成新圖檔路徑。 */
+  /* 心風獸：idle 生氣（還沒平靜）、mid 稍微冷靜（據點完成 1、2 個；委託時）、calm 平靜（3 個據點都完成，變成好朋友）。
+     v0.8：初次登場時自己說出名字（first 裡的 hi），之後都用小名 nick 稱呼。
+     stg.meet：第 2、3 個據點和變成好朋友以後再來時的第一句話；stg.calm：第 1、2 個據點安撫完的話；stg.friend：第 3 個據點完成、變成好朋友。 */
   CREATURES: {
     dragon: {
       nick: '小焰', catch: '吼！……不是，我是說……',
       calmName: '火龍小焰', name: '生氣火龍', zone: 'fire', mood: 'angry', feel: '生氣',
-      first: '你、你們是誰？不要靠太近，我會噴到你們！', meet: '是你們！上次幫我點掉火星的那兩個人。',
+      first: '我、我是火龍小焰！你們是誰？不要靠太近，我會噴到你們！', meet: '是你們！上次幫我點掉火星的那兩個人。',
+      species: '火龍', hi: '我是火龍小焰。', mid: 'assets/creatures/dragon-mid.webp',
+      stg: { meet: ['你們又來了！上次陪我以後，我的火小了一點……可是失衡之風一吹，尾巴又開始冒火了！', '最後一次了！再陪我一次，我的火就能完全變成暖暖的小燈。', '好朋友，你們來了！失衡之風又讓我有點生氣了，可以再陪我一下嗎？'], calm: ['呼……我稍微冷靜下來了，謝謝你們。', '呼……火又小了一點，謝謝你們又來陪我。'], friend: '我完全平靜下來了！火變成暖暖的小燈。我要搬去風之家，跟你們一起住！' },
       idle: 'assets/creatures/dragon-idle.webp', calm: 'assets/creatures/dragon-calm.webp',
       appear: '吼！排好久的隊，還有人插隊！我的尾巴都冒火了！',
       right:  '對！我在生氣。被說中了，好像沒那麼燙了。',
@@ -35,7 +38,9 @@ window.CONTENT = {
       nick: '小岩', catch: '嗯……（小聲）你看得見我嗎？',
       calmName: '小巨人小岩', name: '孤單小巨人', zone: 'moss', mood: 'sad', feel: '孤單',
       by: 'dragon', intro: '小焰請你們幫忙送一封道歉信給牠最好的朋友小岩。',
-      first: '……是小焰叫你們來的嗎？我、我還沒準備好見牠。', meet: '你們真的來了……我以為不會有人來找我。',
+      first: '……我、我是小巨人小岩。是小焰叫你們來的嗎？我還沒準備好見牠。', meet: '你們真的來了……我以為不會有人來找我。',
+      species: '小巨人', hi: '我是小巨人小岩。', mid: 'assets/creatures/giant-mid.webp',
+      stg: { meet: ['你們又來看我了！可是失衡之風一吹，我又覺得大家好像都看不見我……', '再陪我一次就好，我想試著自己走到朋友身邊。', '好朋友，你們來了！失衡之風又讓我有點孤單了，可以陪我坐一下嗎？'], calm: ['我稍微好一點了……謝謝你們看見我。', '我的石頭心又軟了一點，謝謝你們又來找我。'], friend: '我不孤單了！我的石頭心變得軟軟的。我要搬去風之家，跟你們一起住！' },
       idle: 'assets/creatures/giant-idle.webp', calm: 'assets/creatures/giant-calm.webp',
       appear: '大家都好忙，走來走去……都沒有人看見我。',
       right:  '嗯，我有點難過。你們看見我了，真好。',
@@ -47,7 +52,9 @@ window.CONTENT = {
       nick: '霧霧', catch: '那個……我是不是……有點害怕？',
       calmName: '迷霧幽靈霧霧', name: '害怕迷霧幽靈', zone: 'mist', mood: 'scared', feel: '害怕',
       by: 'giant', intro: '小岩說霧霧以前都躲在牠身後，現在找不到了，請你們幫忙找找。',
-      first: '誰、誰在那裡？小岩說你們會來……可是我好害怕。', meet: '霧裡有兩個影子……是你們嗎？我記得你們的聲音。',
+      first: '誰、誰在那裡？我、我是迷霧幽靈霧霧……小岩說你們會來，可是我好害怕。', meet: '霧裡有兩個影子……是你們嗎？我記得你們的聲音。',
+      species: '迷霧幽靈', hi: '我是迷霧幽靈霧霧。', mid: 'assets/creatures/ghost-mid.webp',
+      stg: { meet: ['你們又來了！霧淡了一點，可是失衡之風一吹，霧又飄回來了……', '再陪我一次，我想把最後的霧都吹走。', '好朋友，你們來了！失衡之風又讓我有點害怕了，可以牽著我走一下嗎？'], calm: ['霧淡了一點，我稍微不那麼怕了，謝謝你們。', '霧又散了一點，我看得見更遠的地方了，謝謝你們。'], friend: '霧都散了！我看見天空，也看見你們了。我要搬去風之家，跟你們一起住！' },
       idle: 'assets/creatures/ghost-idle.webp', calm: 'assets/creatures/ghost-calm.webp',
       appear: '霧好大……我看不清楚自己在哪裡，心怦怦跳。一害怕，霧就變得更大了。',
       right:  '對，我好害怕。說出來以後，霧好像淡了一點。',
@@ -60,7 +67,9 @@ window.CONTENT = {
       nick: '藤藤', catch: '我先說！……啊，好啦，你先說。',
       calmName: '藤藤', name: '委屈藤藤', zone: 'vine', mood: 'sad', feel: '難過委屈',
       by: 'ghost', intro: '霧散開以後，霧霧聽見藤結林裡一直有人在嘆氣。',
-      first: '你們就是霧霧說的那一隊嗎？……嗚，小藤都不聽我說，我好委屈。', meet: '你們來了！我一直好想有人聽我說說話。',
+      first: '你們就是霧霧說的那一隊嗎？我是藤藤……嗚，小藤都不聽我說，我好委屈。', meet: '你們來了！我一直好想有人聽我說說話。',
+      species: '藤藤', hi: '我是藤藤。', mid: 'assets/creatures/vine-mid.webp',
+      stg: { meet: ['你們又來了！結鬆了一點，可是失衡之風一吹，我又想起被小藤打斷的事……', '再陪我一次，我想把最後一個結解開。', '好朋友，你們來了！失衡之風又讓我有點委屈了，可以聽我說說嗎？'], calm: ['結鬆了一點點，我稍微好過一些了，謝謝你們。', '又解開一個結了，謝謝你們好好聽我說。'], friend: '結都解開了！我要和小藤一起搬去風之家，跟你們一起住！' },
       idle: 'assets/creatures/vine-idle.webp', calm: 'assets/creatures/vine-calm.webp',
       appear: '我跟小藤吵架了，牠都不聽我說完就走掉……我好難過、好委屈，眼淚一直掉，藤蔓也跟著打結，動都動不了！',
       right:  '對，我好委屈。有人懂我，結好像鬆了一點。',
@@ -72,7 +81,9 @@ window.CONTENT = {
       nick: '咕咕', catch: '等等，讓我再想一下……',
       calmName: '貓頭鷹咕咕', name: '緊張貓頭鷹', zone: 'cross', mood: 'scared', feel: '緊張擔心',
       by: 'vine', intro: '藤藤和小藤和好以後，說回風車村的路被岔路門擋住了。',
-      first: '停！你們是來問路的嗎？拜託不要問我，我好緊張，好擔心選錯……', meet: '是藤藤說的小旅人！你們可以陪我一起選嗎？',
+      first: '停！我、我是貓頭鷹咕咕。你們是來問路的嗎？拜託不要問我，我好緊張，好擔心選錯……', meet: '是藤藤說的小旅人！你們可以陪我一起選嗎？',
+      species: '貓頭鷹', hi: '我是貓頭鷹咕咕。', mid: 'assets/creatures/keeper-mid.webp',
+      stg: { meet: ['你們又來了！上次選完我安心一點，可是失衡之風一吹，我又開始擔心選錯……', '再陪我一次，我想自己選一次看看。', '好朋友，你們來了！失衡之風又讓我有點緊張了，可以陪我想一想嗎？'], calm: ['我稍微安心一點了，謝謝你們陪我選。', '我又敢多走一步了，謝謝你們。'], friend: '我不怕選錯了！我要搬去風之家幫你們看路，也跟你們一起住！' },
       idle: 'assets/creatures/keeper-idle.webp', calm: 'assets/creatures/keeper-calm.webp',
       appear: '往左？往右？上次我選錯，風就把葉片吹散了……我好擔心再選錯，緊張到頭一直轉，連一步都不敢走。',
       right:  '對，我好緊張、好擔心。被你們說中，心比較穩了。',
@@ -288,6 +299,25 @@ window.CONTENT = {
       { title: '手心畫圈圈', do: '嚮導在小旅人的手心慢慢畫圈圈，再交換。', ask: '慢慢的感覺，像什麼？' }
     ]
   },
+
+  /* 技能卡（v0.8，收在「背包」）：完成委託學到跟委託有關的技能。
+     第一次完成那封委託 → 學到新技能；再做一次同一封委託，或在生活中用了 3 次（背包按「我們用了」）→ 升級成加強版。
+     據點安撫時也能出一張卡：fits 裡有那隻心風獸的心情，就是「選對了」，牠會冷靜得更快。
+     from：哪一封委託（balloon 是序章小風教的）。 */
+  SKILLS: {
+    balloon: { name: '氣球呼吸', from: 'prologue', zone: 'fire', fits: ['angry', 'scared'], when: '生氣、緊張、心怦怦跳的時候', how: '用鼻子吸氣數 1、2、3，把肚子裡的氣球吹大；用嘴巴慢慢吐氣數 1、2、3、4。做 3 次。', plus: '吐氣的時候，在心裡說「我可以慢慢來」。' },
+    wait:    { name: '等待數數', from: 'E01', zone: 'fire', fits: ['angry'], when: '排隊、等紅燈、等不及的時候', how: '一邊等，一邊數看到的紅色東西，數到 5。', plus: '數之前先做一次氣球呼吸，再開始數。' },
+    snail:   { name: '蝸牛慢走', from: 'E02', zone: 'fire', fits: ['angry'], when: '心急、想用衝的時候', how: '用最慢的速度走 10 步，看看身邊有什麼。', plus: '慢慢走的時候，說出看到的 3 樣東西。' },
+    detect:  { name: '表情偵探', from: 'E03', zone: 'moss', fits: ['sad'], when: '不知道別人在想什麼的時候', how: '看眼睛、嘴巴、眉毛，猜猜他的心情。', plus: '猜完問一句：「你是不是覺得……？」' },
+    invite:  { name: '一起邀請', from: 'E04', zone: 'moss', fits: ['sad'], when: '看到有人一個人的時候', how: '走過去說：「要不要一起玩？」', plus: '對方說不要，也可以笑著說：「沒關係，下次再找你。」' },
+    sounds:  { name: '五種聲音', from: 'E05', zone: 'mist', fits: ['scared'], when: '害怕、心慌慌的時候', how: '閉上眼睛（大人陪著），數出聽到的五種聲音。', plus: '再說出身體三個地方的感覺。' },
+    weather: { name: '心情天氣', from: 'E06', zone: 'mist', fits: ['scared', 'sad'], when: '說不出自己是什麼感覺的時候', how: '用天氣說說看：晴天、多雲、下雨、打雷還是起霧？', plus: '說完天氣，再說「因為……」。' },
+    greet:   { name: '微笑招呼', from: 'E07', zone: 'vine', fits: ['sad'], when: '想跟人說話、又不敢開口的時候', how: '看著對方的眼睛，微笑說「你好」。', plus: '說完你好，再多說一句「謝謝你」。' },
+    team:    { name: '先說好分工', from: 'E08', zone: 'vine', fits: ['sad', 'angry'], when: '一起做事、怕吵架的時候', how: '開始前先說好：誰做什麼。', plus: '意見不一樣時說：「我們都想做好，怎麼辦？」' },
+    reason:  { name: '想一想再選', from: 'E09', zone: 'cross', fits: ['scared'], when: '要做決定、怕選錯的時候', how: '先說出原因，再選一個。', plus: '走錯了也可以說：「沒關係，可以再回頭。」' },
+    letgo:   { name: '選一個，放一個', from: 'E10', zone: 'cross', fits: ['scared', 'sad'], when: '兩個都想要、只能選一個的時候', how: '選一個，說出對放下的那一個有什麼感覺。', plus: '跟大人約好，下次做放下的那一個。' }
+  },
+  SKILL_UP: 3,
 
   /* 創角資料：稱謂、性別、年齡 */
   PROFILE: {

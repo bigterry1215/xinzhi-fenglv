@@ -15,23 +15,26 @@
 window.SND = (() => {
   let ac = null, master, musicBus, synthBus, sfxBus, echo;
   let mode = +(localStorage.getItem('xfl-sound') || 0); // 0 全開 1 只有音效 2 靜音
-  let want = null, cur = null, timer = 0, nextT = 0, step = 0;
+  let want = null, cur = null, timer = 0, nextT = 0, step = 0, musicVol;
+  /* v0.8 三種聲音各自調整（設定 ⚙️ 裡的滑桿）：m 音樂、s 音效、v 語音。預設把語音調小、音樂音效調大，三種聽起來比較平均 */
+  const vol = Object.assign({ m: 0.8, s: 0.9, v: 0.6 }, (() => { try { return JSON.parse(localStorage.getItem('xfl-vol') || '{}'); } catch (e) { return {}; } })());
+  const sfxLevel = () => mode < 2 ? vol.s : 0;
 
   const midi = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
     if (ac) return true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     ac = new AC();
-    master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
-    musicBus = ac.createGain(); sfxBus = ac.createGain();
-    musicBus.gain.value = 0; sfxBus.gain.value = mode < 2 ? 0.55 : 0;
+    master = ac.createGain(); master.gain.value = 1; master.connect(ac.destination);
+    musicBus = ac.createGain(); sfxBus = ac.createGain(); musicVol = ac.createGain(); musicVol.gain.value = vol.m * 1.2;
+    musicBus.gain.value = 0; sfxBus.gain.value = sfxLevel();
     // 輕輕的回聲，讓音樂聽起來比較柔
     echo = ac.createDelay(); echo.delayTime.value = 0.27;
     const fb = ac.createGain(); fb.gain.value = 0.22; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(master);
     // 合成音樂經過回聲；錄好的音檔直接出聲，不加回聲
     synthBus = ac.createGain(); synthBus.connect(musicBus); synthBus.connect(echo);
-    musicBus.connect(master); sfxBus.connect(master);
+    musicBus.connect(musicVol); musicVol.connect(master); sfxBus.connect(master);
     return true;
   }
   function unlock() { if (!init()) return; if (ac.state === 'suspended') ac.resume(); preload(); if (want && !cur) start(want); }
@@ -50,7 +53,7 @@ window.SND = (() => {
       fanfare: ['jingles/fanfare.mp3', 0.9], cheer: ['jingles/fanfare-short.mp3', 0.8], open: ['sfx/open.mp3', 0.5], correct: ['sfx/correct.mp3', 0.55]
     }
   };
-  const MUSIC_VOL = 0.42; // 錄音音樂比合成音樂飽滿，音量稍低
+  const MUSIC_VOL = 0.7; // v0.8 調大（原本 0.42，跟語音比起來太小聲）
   const bufs = {}, loading = {};
   function load(path) {
     if (bufs[path]) return Promise.resolve(bufs[path]);
@@ -243,9 +246,10 @@ window.SND = (() => {
     if (mode >= 2 || !window.speechSynthesis || !text) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/[「」『』]/g, '').replace(/…+/g, '，').replace(/～/g, ''));
-    const v = VOICE[who] || VOICE.narr; u.pitch = v.pitch; u.rate = v.rate; u.lang = 'zh-TW';
+    const v = VOICE[who] || VOICE.narr; u.pitch = v.pitch; u.rate = v.rate; u.lang = 'zh-TW'; u.volume = vol.v;
+    if (vol.v <= 0) return;
     if (zhVoice || pickVoice()) u.voice = zhVoice;
-    if (cur && musicBus) { musicBus.gain.setTargetAtTime(0.15, ac.currentTime, 0.2); u.onend = u.onerror = () => { if (cur) musicBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); }; }
+    if (cur && musicBus) { musicBus.gain.setTargetAtTime(0.25, ac.currentTime, 0.2); u.onend = u.onerror = () => { if (cur) musicBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); }; }
     speechSynthesis.speak(u);
   }
   const hush = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
@@ -271,7 +275,7 @@ window.SND = (() => {
 
   function setMode(m) {
     mode = m; localStorage.setItem('xfl-sound', String(m));
-    if (ac) sfxBus.gain.value = m < 2 ? 0.55 : 0;
+    if (ac) sfxBus.gain.value = sfxLevel();
     if (m === 2) hush();
     if (m === 0) { const w = want; cur = null; if (w) { unlock(); start(w); } } else stop();
     paintBtn();
@@ -297,5 +301,11 @@ window.SND = (() => {
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBtn); else mountBtn();
 
-  return { sfx, bgm, say, hush, setMode, get mode() { return mode; } };
+  function setVol(k, x) {
+    vol[k] = Math.max(0, Math.min(1, +x || 0)); localStorage.setItem('xfl-vol', JSON.stringify(vol));
+    if (!ac) return;
+    if (k === 'm') musicVol.gain.setTargetAtTime(vol.m * 1.2, ac.currentTime, 0.05);
+    if (k === 's') sfxBus.gain.value = sfxLevel();
+  }
+  return { sfx, bgm, say, hush, setMode, setVol, vol, get mode() { return mode; } };
 })();

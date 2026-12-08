@@ -50,7 +50,7 @@ textarea{min-height:90px;resize:vertical}
 .demo-flag{position:fixed;top:calc(6px + var(--safe-t));left:50%;transform:translateX(-50%);z-index:50;background:#4E3420e0;color:#fff;font-size:12px;padding:2px 10px;border-radius:99px;pointer-events:none}
 
 /* 底部導覽 */
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(6,1fr);
   background:var(--paper2);border-top:2px solid var(--line);padding:6px 6px calc(6px + var(--safe-b));z-index:20}
 .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:64px;border-radius:14px;color:var(--ink2);font-size:14px;font-weight:700;cursor:pointer}
 .nav svg{width:34px;height:34px}
@@ -787,3 +787,61 @@ textarea{min-height:70px}
 img.face-l{transform:scaleX(-1)}
 /* v0.7.1 主畫面風車站到前景草坡上，不再浮在遠山前面 */
 .kv-mill2{top:27%;filter:none}
+/* v0.8 安撫：把手放在心風獸頭頂（正式頭頂圖 cr.head 到了以後加 .art） */
+.cohold.head{position:relative;display:block;width:100%;max-width:380px;aspect-ratio:1;margin:4px auto 0;max-height:calc(100dvh - 330px);border-radius:24px;background:radial-gradient(circle at 50% 45%,#fff9 0,#fff0 65%)}
+.cohold.head.art{aspect-ratio:4/3}
+.cohold.head #ci{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 16px var(--hc))}
+.cohold.head .dotp{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:2;font-size:13px;padding:0;line-height:1.05;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#FFF3C8cc,#F2B04Acc)}
+.cohold.head .dotp .hp{font-size:22px;opacity:.35;transition:opacity .15s,transform .15s}
+.cohold.head .dotp.on .hp{opacity:1;transform:scale(1.25)}
+/* v0.8 風之家：背景鋪滿全螢幕，物件都在背景裡 */
+#app[data-bg="home"]{background-image:linear-gradient(180deg,rgba(251,246,234,.55) 0,rgba(251,246,234,0) 22%),url(../assets/bg/meadow.webp);background-size:cover;background-position:center 70%}
+.screen.homefull{padding:0}
+.screen.homefull>.fit{flex:1 1 auto;display:flex;min-height:0}
+.home-world{position:relative;flex:1;min-height:0;overflow:hidden}
+.home-top{position:absolute;left:16px;right:16px;top:34px;z-index:3}
+.hw-next{position:absolute;left:12px;top:100px;z-index:3;max-width:62%;display:flex;gap:10px;align-items:center;text-align:left;padding:8px 14px 8px 8px;border-radius:18px;border:2px solid var(--c,#B9A88C);background:#FFFBF2ee;box-shadow:0 4px 14px #4E342026;cursor:pointer;color:var(--ink)}
+.hw-next.done{padding:10px 14px}
+.hw-next .dot{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.hw-next .dot .ic-img{width:30px;height:30px}
+.hw-next small{display:block;font-size:12px;color:var(--ink2)}.hw-next b{font-size:17px}
+.hw-note{position:absolute;left:12px;top:168px;z-index:3;max-width:62%;margin:0;padding:4px 10px;border-radius:12px;background:#FFFBF2cc;font-size:13px;color:var(--ink2)}
+.hw-mill{position:absolute;right:-2%;bottom:17%;height:50%;aspect-ratio:200/280;z-index:1}
+.hw-mill .mill{position:static;width:100%;height:100%}.hw-mill .windmill{width:100%;height:100%}
+.hw-duo{position:absolute;left:4%;bottom:5%;height:30%;display:flex;align-items:flex-end;z-index:2}
+.hw-duo svg.person{height:100%;width:auto}
+.hw-duo svg.person.kid{height:84%;margin-right:-2%}
+.hw-duo.many svg.person.kid{height:80%;margin-right:-10%}
+.hw-beasts{position:absolute;left:44%;bottom:4%;height:17%;display:flex;align-items:flex-end;gap:0;z-index:2;flex-wrap:nowrap}
+.hw-beasts img{height:100%;width:auto;margin-right:-8%;filter:drop-shadow(0 4px 4px #4E342033)}
+/* v0.8 底部 6 個分頁：字小一點 */
+.nav button{font-size:12px;letter-spacing:-.02em}
+.nav .ic-img{width:32px;height:32px}
+.pro-beasts.five img{width:18%}
+/* v0.8 技能卡、背包 */
+.skill-card{background:#FFF8EC;border:3px solid var(--c);border-radius:18px;padding:10px 14px;text-align:left;position:relative;margin:6px 0}
+.skill-card.lv2{background:linear-gradient(135deg,#FFF8EC,#FFEFC9);box-shadow:0 0 0 3px #F2C14E88,0 4px 14px #F2C14E55}
+.skill-card .sk-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--c);font-weight:700;letter-spacing:.08em}
+.skill-card .sk-head .ic-img{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
+.skill-card .sk-plus{background:#F2C14E;color:#5a3a10;border-radius:999px;padding:1px 10px;font-size:12px;letter-spacing:0}
+.skill-card .sk-name{font-size:26px;display:block;margin:0 0 2px}
+.skill-card p{margin:4px 0;font-size:15px}.skill-card small{display:block;color:#8a7560;font-size:12px}
+.skill-card .sk-up{border-top:1px dashed #d9c49a;padding-top:4px}
+.bag-slot{margin-bottom:8px}.bag-slot .used{min-height:42px;margin-top:2px}
+.skill-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.skill-pick button{border:3px solid var(--c);background:#FFF8EC;border-radius:16px;padding:10px;text-align:left;cursor:pointer;color:var(--ink);position:relative}
+.skill-pick b{display:block;font-size:20px}.skill-pick small{display:block;font-size:12px;color:#8a7560}
+.skill-pick i{position:absolute;top:6px;right:8px;font-style:normal;font-size:11px;background:#F2C14E;border-radius:999px;padding:0 6px}
+/* v0.8 蓋章：背景圖上看得清楚，章放在一張紙上 */
+.stamp-panel{background:#FFFBF2f2;border-radius:24px;padding:14px 12px 10px;box-shadow:0 6px 20px #4E342033;margin-top:8px}
+.stamp-panel .stamp.empty{background:#fff;border-style:dashed;border-width:4px}
+.stamp-btn .stamp:not(.empty){box-shadow:0 0 0 6px #fff,0 6px 18px #4E342055}
+.vol-box{background:#FFF8EC;border-radius:14px;padding:8px 12px}
+.vol-row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}
+.vol-row span{flex:0 0 68px}.vol-row input{flex:1;accent-color:var(--accent)}.vol-row output{flex:0 0 30px;text-align:right;font-size:13px;color:var(--ink2)}
+/* v0.8 長段落分句 */
+.pg-wait{display:none!important}
+.pg-nav{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 2px 6px}
+.pg-dots{display:flex;gap:4px;margin-right:auto}.pg-dots i{width:7px;height:7px;border-radius:50%;background:#d9c9ad}.pg-dots i.on{background:var(--accent)}
+.pg-next{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;padding:8px 18px;cursor:pointer;box-shadow:0 3px 0 #b5602a;animation:pgnudge 1.6s ease-in-out infinite}
+@keyframes pgnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}

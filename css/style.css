@@ -719,3 +719,20 @@ textarea{min-height:70px}
 .scene{background:url(../assets/bg/scene.webp) center 70%/cover no-repeat,#DCE6E2}
 .scene .sun,.scene .layer.far,.scene .layer.mid{display:none}
 .scene .layer.near svg>path:first-child{display:none}
+/* v0.6.1 水彩道具圖（assets/fx）：取代 CSS 畫的氣球、淚滴、汗滴、煙、石頭、火花與藤結 */
+.fx-ic{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.stamp .fx-ic{width:44%;height:auto;margin:0 auto}
+.spark .fx-ic{animation:wobble .5s ease-in-out infinite alternate;filter:drop-shadow(0 2px 3px #E0833F55)}
+.br-sparks .fx-ic{width:100%}
+.cactus{width:46px;height:46px}
+.g-stone{width:58px;height:58px;font-size:0}
+.balloon{background:url(../assets/fx/balloon-pink.webp) center/contain no-repeat;border-radius:0;box-shadow:none;padding-bottom:22%;box-sizing:border-box;text-shadow:0 1px 3px #a0405088}
+.balloon::after{display:none}
+.balloon-wrap .balloon{background-image:url(../assets/fx/balloon-orange.webp);padding-bottom:0}
+.tear,.sweat{background:url(../assets/fx/tear.webp) center/contain no-repeat;border-radius:0}
+.puff{background:url(../assets/fx/fog.webp) center/contain no-repeat;border-radius:0;filter:grayscale(.4) brightness(.92)}
+.kb-rock{background:url(../assets/fx/rock.webp) center/contain no-repeat;border-radius:0;height:7%;width:10%}
+.kb-crack{background:url(../assets/fx/flame.webp) center/contain no-repeat;clip-path:none;width:9%;height:11%}
+.knots i{background:url(../assets/fx/knot.webp) center/contain no-repeat;box-shadow:none;border-radius:0;width:30px;height:30px}
+.breath-stage .balloon{width:130px;height:150px;font-size:18px}
+.breath-stage .balloon{transform:scale(.95)}.breath-stage .balloon.big{transform:scale(1.6)}

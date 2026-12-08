@@ -156,7 +156,7 @@ function stampHTML(st, cls = '') {
   const z = Z(st.zone);
   const paper = (S.paper || []).includes(String(st.id)) ? '<span class="sticker-tag" style="position:absolute;bottom:-6px">已貼貼紙</span>' : '';
   const label = st.type === 'foot' ? (st.name || '委託章') : st.type === 'event' ? '活動章' : (st.name || '');
-  const ic = st.type === 'foot' ? '<svg viewBox="0 0 48 48"><g fill="currentColor"><ellipse cx="18" cy="30" rx="7" ry="10"/><ellipse cx="32" cy="20" rx="7" ry="10"/><circle cx="12" cy="17" r="3"/><circle cx="26" cy="7" r="3"/></g></svg>' : zIcon(st.zone);
+  const ic = st.type === 'foot' ? FOOT : zIcon(st.zone);
   const stars = st.type === 'site' && st.stars ? `<span class="stamp-stars">${'★'.repeat(st.stars)}</span>` : '';
   return `<div class="stamp ${cls}" style="--c:${z.color}">${ic}<span>${esc(label)}</span>${stars}${paper}</div>`;
 }
@@ -733,7 +733,7 @@ function worldSVG() {
   </svg>`;
 }
 /* 執行到一半：輸入過密語解鎖、或章節玩到一半先離開，但還沒蓋章 */
-const FOOT = '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor"><ellipse cx="18" cy="30" rx="7" ry="10"/><ellipse cx="32" cy="20" rx="7" ry="10"/><circle cx="12" cy="17" r="3"/><circle cx="26" cy="7" r="3"/></g></svg>';
+const FOOT = '<img src="assets/fx/foot.webp" alt="" class="fx-ic">';
 function locDoing(id) {
   const p = P(); if (p.stamps.some(s => s.id === id)) return false;
   return !!(p.unlocked || {})[id] || !!(p.run && p.run.loc === id) || (p.tasks[id] || []).some(Boolean);
@@ -1265,7 +1265,7 @@ async function village(cached) {
    第一次打開時玩一次（約 10 分鐘）。不用元氣。
    吹氣只用麥克風量「音量大小」，不錄音、不存檔；不能用時改成手指轉圈。 */
 const WISP = '<img src="assets/wisp.webp" alt="" class="wisp-img">'; /* v0.6 水彩小風 */
-const FLAME = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c2 9 13 13 13 25a13 13 0 0 1-26 0c0-7 4-11 6-15 1 4 3 6 5 6-1-6 0-11 2-16z" fill="#F26B3A"/><path d="M24 22c1 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-6 4-8 1 2 2 3 3 3z" fill="#FFD166"/></svg>`;
+const FLAME = '<img src="assets/fx/flame.webp" alt="" class="fx-ic">';
 /* t 要是已經處理過的 HTML */
 const wispSay = (t, id = '') => `<div class="wisp"><div class="wisp-pic">${WISP}</div><div class="wisp-bubble" data-auto ${id ? `id="${id}"` : ''}>${t}</div></div>`;
 const greyBlades = () => ZONE_ORDER.map(z => ({ color: Z(z).color, n: 0 }));
@@ -1496,7 +1496,7 @@ function miniGame(key, done, hard) {
 
   if (key === 'giant') {
     const friend = C.CREATURES.ghost;
-    shell(`<div class="g-roll" id="gr"><img class="g-friend" src="${friend.calm}" alt=""><div class="g-target"></div>${hard ? '<div class="cactus c1">🌵</div><div class="cactus c2">🌵</div><div class="cactus c3">🌵</div>' : ''}<div class="g-stone" id="gs">🪨</div><img class="g-giant" src="${cr.idle}" alt=""></div>`);
+    shell(`<div class="g-roll" id="gr"><img class="g-friend" src="${friend.calm}" alt=""><div class="g-target"></div>${hard ? '<div class="cactus c1"><img src="assets/fx/cactus.webp" alt="" class="fx-ic"></div><div class="cactus c2"><img src="assets/fx/cactus.webp" alt="" class="fx-ic"></div><div class="cactus c3"><img src="assets/fx/cactus.webp" alt="" class="fx-ic"></div>' : ''}<div class="g-stone" id="gs"><img src="assets/fx/rock.webp" alt="" class="fx-ic"></div><img class="g-giant" src="${cr.idle}" alt=""></div>`);
     bindSkip();
     const gr = $('#gr'), gs = $('#gs'); let drag = false, rot = 0, lx = 0;
     const place = (x, y) => { const r = gr.getBoundingClientRect(); const cx = Math.max(24, Math.min(r.width - 24, x - r.left)), cy = Math.max(24, Math.min(r.height - 24, y - r.top)); rot += (cx - lx) * 3; lx = cx; gs.style.left = cx + 'px'; gs.style.top = cy + 'px'; gs.style.transform = `translate(-50%,-50%) rotate(${rot}deg)`;

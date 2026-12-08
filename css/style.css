@@ -785,3 +785,5 @@ textarea{min-height:70px}
 .talk-fam .person.kid+.person.kid{margin-left:-14px!important}
 .talk .beast img{max-width:min(220px,52vw)}
 img.face-l{transform:scaleX(-1)}
+/* v0.7.1 主畫面風車站到前景草坡上，不再浮在遠山前面 */
+.kv-mill2{top:27%;filter:none}

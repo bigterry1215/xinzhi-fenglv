@@ -143,24 +143,25 @@ window.ART = (() => {
 
   /* 大風車：五片葉片，每片分 3 格（3 根風之羽）。blades：[{ color, n }]，n 為 0 到 3 */
   function windmill(blades, fresh) {
-    const seg = (k, j) => {
-      const a = k * 72 - 90, r0 = 16 + j * 26, r1 = r0 + 24, w = 13 + j * 3;
-      const rad = d => d * Math.PI / 180, p = (r, d) => `${(Math.cos(rad(a + d)) * r).toFixed(1)} ${(Math.sin(rad(a + d)) * r).toFixed(1)}`;
-      const dw = Math.atan2(w, r0) * 180 / Math.PI, dw1 = Math.atan2(w, r1) * 180 / Math.PI;
-      const b = blades[k], on = b.on ? !!b.on[j] : j < b.n, isNew = fresh && fresh.k === k && fresh.j === j;
-      const quad = `M${p(r0, -dw)} L${p(r1, -dw1)} L${p(r1, dw1)} L${p(r0, dw)}z`, rm = (r0 + r1) / 2, dm = Math.atan2(w, rm) * 180 / Math.PI;
-      /* v0.5.8 還沒集到的格子是「空的木頭框」，集到了就掛上水彩帆布，不再用白色虛線 */
-      if (!on) return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="#F3E6C255" stroke="#8A5A3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="#8A5A3A" stroke-width="1.6" opacity=".8"/></g>`;
-      return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="${b.color}" stroke="${sh(b.color, -.35)}" stroke-width="2" stroke-linejoin="round"/><path d="M${p(r0 + 3, -dw * .35)} L${p(r1 - 3, -dw1 * .35)}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="${sh(b.color, -.35)}" stroke-width="1.2" opacity=".5"/></g>`;
-    };
-    /* v0.6 水彩畫塔身（assets/mill-tower.webp），葉片是木頭框＋水彩帆布，軸心再疊一次畫的木頭軸 */
+    /* v0.7.1 葉片改成主視覺風格的水彩帆布（assets/mill/sail-cloth 灰階可上色、sail-frame 木框）。
+       每片帆沿半徑切成 3 格：集到的格子染上領地色，還沒集到的是淡米色半透明空帆。 */
     const T = 'assets/mill-tower.webp', sc = .338, tw = 480 * sc, th = 721 * sc, tx = -240 * sc, ty = -194 * sc;
-    const spar = k => { const a = (k * 72 - 90) * Math.PI / 180; return `<path d="M0 0 L${(Math.cos(a) * 94).toFixed(1)} ${(Math.sin(a) * 94).toFixed(1)}" stroke="#7A4A30" stroke-width="3.2" stroke-linecap="round"/>`; };
+    const SW = 170, SH = 228, ss = 84 / SH, sx = -82 * ss, R1 = 98, BAND = [[14, 42], [42, 70], [70, 102]];
+    const hx = c => c.replace('#', '').toLowerCase();
+    const ff = c => { const h = hx(c), n = i => (parseInt(h.slice(i, i + 2), 16) / 255 * 2).toFixed(3);
+      return `<filter id="xfls${h}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${n(0)} 0 0 0 0 0 ${n(2)} 0 0 0 0 0 ${n(4)} 0 0 0 0 0 1 0"/></filter>`; };
+    const img = (f, x) => `<image href="assets/mill/sail-${f}.webp" x="${sx.toFixed(1)}" y="${-R1}" width="${(SW * ss).toFixed(1)}" height="${(SH * ss).toFixed(1)}"${x || ''}/>`;
+    const blade = k => {
+      const b = blades[k], on = j => b.on ? !!b.on[j] : j < b.n;
+      const segs = [0, 1, 2].map(j => on(j) ? `<g class="${fresh && fresh.k === k && fresh.j === j ? 'seg-new' : ''}" clip-path="url(#xflband${j})">${img('cloth', ` filter="url(#xfls${hx(b.color)})"`)}</g>` : '').join('');
+      return `<g transform="rotate(${k * 72})"><path d="M0 0 V${-R1 + 4}" stroke="#7A4A30" stroke-width="3.2" stroke-linecap="round"/>${img('cloth', ' filter="url(#xflsefe6d2)" opacity=".5"')}${segs}${img('frame')}</g>`;
+    };
+    const cols = [...new Set(['#efe6d2', ...blades.map(b => b.color)])];
     return `<svg viewBox="-100 -100 200 280" class="windmill" aria-hidden="true">
-      <defs><filter id="xflwm" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+      <defs>${cols.map(ff).join('')}${BAND.map(([r0, r1], j) => `<clipPath id="xflband${j}"><rect x="-40" y="${-r1}" width="80" height="${r1 - r0}"/></clipPath>`).join('')}
         <clipPath id="xflhub"><circle r="12.6"/></clipPath></defs>
       <image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/>
-      <g class="wm-rot"><g filter="url(#xflwm)">${blades.map((_, k) => spar(k)).join('')}${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}</g>
+      <g class="wm-rot">${blades.map((_, k) => blade(k)).join('')}
       <g clip-path="url(#xflhub)"><image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/></g><circle r="12.6" fill="none" stroke="#5A3A24" stroke-width="1.4" opacity=".6"/></g></svg>`;
   }
 

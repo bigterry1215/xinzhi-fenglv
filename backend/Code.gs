@@ -31,6 +31,8 @@ function doGet() {
 function doPost(e) {
   let req = {};
   try { req = JSON.parse(e.postData.contents || '{}'); } catch (err) { return out({ error: '資料格式錯誤' }); }
+  /* 忘了執行 setup 也沒關係：第一次有人連線時自動建立分頁 */
+  if (!sh('teams')) { const lock = LockService.getScriptLock(); lock.waitLock(20000); try { if (!sh('teams')) setup(); } finally { lock.releaseLock(); } }
   const fn = ACTIONS[req.action];
   if (!fn) return out({ error: '未知的動作' });
   try { return out(fn(req)); } catch (err) { return out({ error: String(err.message || err) }); }
@@ -340,7 +342,7 @@ function setup() {
     ['SALT', Utilities.getUuid(), '密碼加密用，設定後請勿修改，否則所有人要重設密碼'],
     ['VILLAGE_TARGET', 100, '全村足跡目標章數']
   ]);
-  SpreadsheetApp.getUi().alert('心之風旅分頁建立完成！\n社工管理密碼在「設定」分頁的 ADMIN_PIN。');
+  try { SpreadsheetApp.getUi().alert('心之風旅分頁建立完成！\n社工管理密碼在「設定」分頁的 ADMIN_PIN。'); } catch (e) { Logger.log('心之風旅分頁建立完成！社工管理密碼在「設定」分頁的 ADMIN_PIN。'); }
 }
 
 /* 預設內容（只在分頁是空的時候寫入一次）。之後請直接改試算表。 */

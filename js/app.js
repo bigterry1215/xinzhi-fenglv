@@ -151,7 +151,7 @@ function paginate(root) {
       el.innerHTML = chunks[i];
       nav.innerHTML = `<span class="pg-dots">${chunks.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>${i < chunks.length - 1 ? '<button type="button" class="pg-next">下一句 ▸</button>' : ''}`;
       const b = nav.querySelector('.pg-next'); if (b) b.onclick = e => { e.stopPropagation(); i++; SND.sfx('page'); paint(); fitSoon(); };
-      if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
+      if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; if (chunks.length > 1 && i > 0) nav.hidden = true; box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
     };
     /* 「下一句」放在畫面最下面（主要按鈕的位置），讀完才換回主要按鈕 */
     const dock = el.closest('.overlay > .card') ? box.firstElementChild || box : (root.querySelector('main > .fit') || root);
@@ -185,13 +185,48 @@ function fit() {
   if (f) {
     m.classList.remove('scroll');
     const cs = getComputedStyle(m), avail = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    spreadReset(f);
     fitBox(m, f, avail);
     if (f.getBoundingClientRect().height > avail + 2) m.classList.add('scroll');
+    else if (!m.classList.contains('homefull')) spread(f, avail);
   }
   document.querySelectorAll('.overlay > .card').forEach(c => {
     c.style.zoom = ''; const avail = innerHeight - 40, need = c.getBoundingClientRect().height;
     if (need > avail + 1) c.style.zoom = Math.max(FIT_MIN, Math.floor(avail / need * 100) / 100);
   });
+}
+/* 畫面內容比較少時：主要按鈕放到最下面，中間的圖（心風獸、氣球…）放大一點、置中，
+   不要讓下半部整片空白。 */
+function spreadReset(f) {
+  f.classList.remove('spread'); f.style.minHeight = '';
+  f.querySelectorAll('.sp-col,.sp-bot,.sp-art').forEach(e => { e.classList.remove('sp-col', 'sp-bot', 'sp-art'); e.style.zoom = ''; });
+}
+const TEXTY = '.wisp,.bubble,.role-ribbon,h1,h2,h3,p,.clue,.btn';
+function spread(f, avail) {
+  const vis = e => e && e.offsetParent !== null && e.getBoundingClientRect().height > 0;
+  const anchor = [...f.querySelectorAll(':scope > .pg-nav')].find(vis)
+    || [...f.querySelectorAll('.btn:not(.ghost):not(.soft):not(.mini)')].filter(vis).filter(b => !b.closest('.ch-top,.overlay')).pop();
+  if (!anchor) return;
+  const z = parseFloat(f.style.zoom) || 1, extra = (avail - f.getBoundingClientRect().height) / z;
+  f.classList.add('spread'); f.style.minHeight = (avail / z) + 'px';
+  const chain = new Set();
+  for (let e = anchor.parentElement; e && e !== f; e = e.parentElement) { chain.add(e); e.classList.add('sp-col'); }
+  anchor.classList.add('sp-bot');
+  /* 最大的一張圖所在的區塊，用多出來的空間放大 */
+  const img = [...f.querySelectorAll('img, svg.person')].filter(vis).filter(i => !i.closest('.wisp-pic,.ch-top,.sp-bot,button'))
+    .sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
+  if (!img || img.getBoundingClientRect().height < 80) return;
+  const up = () => { let b = img; while (b.parentElement && b.parentElement !== f && !chain.has(b.parentElement)) b = b.parentElement; return b; };
+  let blk = up();
+  /* 圖所在的大區塊（例如整段說明＋圖）就再往裡面一層，只放大圖的那一塊 */
+  for (let k = 0; k < 4 && blk !== img && blk.children.length > 1 && blk.querySelector(TEXTY); k++) { chain.add(blk); blk.classList.add('sp-col'); blk = up(); }
+  if (chain.has(blk) || blk === f) return;
+  const prev = anchor.previousElementSibling, a = anchor.getBoundingClientRect();
+  const gap = Math.max(extra, (a.top - (prev ? prev.getBoundingClientRect().bottom : a.top)) / z);
+  const h = blk.getBoundingClientRect().height / z;
+  if (gap < 40 || h < 60) { blk.classList.add('sp-art'); return; }
+  blk.style.zoom = Math.min(1.5, 1 + gap * .7 / h).toFixed(2);
+  blk.classList.add('sp-art');
 }
 let fitRaf = 0;
 function fitSoon() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); }

@@ -845,3 +845,11 @@ img.face-l{transform:scaleX(-1)}
 .pg-dots{display:flex;gap:4px}.pg-dots i{width:7px;height:7px;border-radius:50%;background:#d9c9ad}.pg-dots i.on{background:var(--accent)}
 .pg-next{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;padding:12px 34px;font-size:19px;cursor:pointer;box-shadow:0 3px 0 #b5602a;animation:pgnudge 1.6s ease-in-out infinite}
 @keyframes pgnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+/* 內容少的畫面：按鈕放到最下面、中間的圖放大置中 */
+.fit.spread{display:flex;flex-direction:column}
+.fit.spread .sp-col{display:flex;flex-direction:column;flex:1 0 auto}
+.fit.spread .sp-col>*{flex-shrink:0}
+.fit.spread .sp-bot{margin-top:auto!important}
+.fit.spread .sp-art{margin-top:auto!important;margin-bottom:auto!important}
+.fit.spread .stack.sp-col>*+*{margin-top:12px}
+.pg-nav[hidden]{display:none}

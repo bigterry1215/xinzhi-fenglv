@@ -765,3 +765,6 @@ textarea{min-height:70px}
 .pro-mill .windmill{width:100%;display:block}
 .pro .pro-beasts,.pro .duo-static{z-index:2}
 .pro.beasts .pro-mill{right:1%;width:22%;bottom:30%;opacity:.9}
+/* v0.6.6 水彩雙手與路標 */
+.cohold.hands .hands-svg{object-fit:contain;filter:drop-shadow(0 0 14px var(--hc))}
+.kb-sign img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 3px #5a403033)}

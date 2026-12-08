@@ -203,7 +203,7 @@ function welcome() {
       <i class="gust g1"></i><i class="gust g2"></i><i class="gust g3"></i>
       ${on('ghost') ? `<div class="kb kb-ghost${cl('ghost')}"><img src="${im('ghost')}" alt=""></div>` : ''}
       <div class="kv-mill2">${A.windmill(blades)}</div>
-      ${on('keeper') ? `<div class="kb-sign"><i class="pole"></i><i class="arrow a1"></i><i class="arrow a2"></i></div><div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
+      ${on('keeper') ? `<div class="kb-sign"><img src="assets/fx/signpost.webp" alt=""></div><div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
       ${on('dragon') ? `<div class="kb kb-dragon${cl('dragon')}"><img src="${im('dragon')}" alt=""><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></div>` : ''}
       ${on('dragon') && on('vine') && !(tb.dragon === 'calm' && tb.vine === 'calm') ? '<i class="kb-crack"></i>' : ''}
       ${on('vine') ? `<div class="kb kb-vine${cl('vine')}"><img src="${im('vine')}" alt=""><i class="tear"></i></div>` : ''}
@@ -1630,18 +1630,8 @@ function chapterIntro(l) {
 
 /* 心風獸的兩隻手（掌心朝上），座標 360×270 */
 function handsSVG() {
-  const hand = flip => `<g transform="${flip ? 'translate(360 0) scale(-1 1)' : ''}">
-    <path d="M150 70 C120 90 95 120 92 150" fill="none" stroke="var(--hc)" stroke-width="34" stroke-linecap="round" opacity=".9"/>
-    <g fill="var(--hc)" stroke="#fff" stroke-width="4" stroke-linejoin="round">
-      <rect x="2" y="150" width="34" height="84" rx="17" transform="rotate(-28 19 192)"/>
-      <rect x="24" y="128" width="34" height="80" rx="17" transform="rotate(-14 41 168)"/>
-      <rect x="54" y="120" width="34" height="74" rx="17" transform="rotate(-2 71 157)"/>
-      <rect x="84" y="128" width="32" height="64" rx="16" transform="rotate(10 100 160)"/>
-      <path d="M150 210 C176 196 182 178 172 170 C160 164 150 180 140 186 Z"/>
-      <path d="M22 196 C18 168 40 150 80 150 C120 150 158 164 162 196 C166 236 130 262 88 262 C50 262 26 236 22 196 Z"/>
-    </g>
-    <ellipse cx="92" cy="208" rx="52" ry="30" fill="#fff" opacity=".18"/></g>`;
-  return `<svg class="hands-svg" viewBox="0 0 360 270" aria-hidden="true">${hand(false)}${hand(true)}</svg>`;
+  /* v0.6.6 水彩雙手（assets/fx/hands.webp，左手＋鏡像右手，掌心位置與舊圖相同，光點仍落在掌心） */
+  return '<img class="hands-svg" src="assets/fx/hands.webp" alt="" aria-hidden="true">';
 }
 /* 光點的位置：分在兩隻手上（左右輪流），同一隻手兩個時一上一下錯開，再加一點隨機，每次都不太一樣 */
 function handSlots(n) {

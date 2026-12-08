@@ -139,7 +139,10 @@ window.ART = (() => {
       const rad = d => d * Math.PI / 180, p = (r, d) => `${(Math.cos(rad(a + d)) * r).toFixed(1)} ${(Math.sin(rad(a + d)) * r).toFixed(1)}`;
       const dw = Math.atan2(w, r0) * 180 / Math.PI, dw1 = Math.atan2(w, r1) * 180 / Math.PI;
       const b = blades[k], on = b.on ? !!b.on[j] : j < b.n, isNew = fresh && fresh.k === k && fresh.j === j;
-      return `<path class="${isNew ? 'seg-new' : ''}" d="M${p(r0, -dw)} L${p(r1, -dw1)} L${p(r1, dw1)} L${p(r0, dw)}z" fill="${on ? b.color : '#fff8'}" stroke="${on ? '#4E342088' : '#B8A68A'}" stroke-width="2" stroke-linejoin="round" ${on ? '' : 'stroke-dasharray="4 3"'}/>`;
+      const quad = `M${p(r0, -dw)} L${p(r1, -dw1)} L${p(r1, dw1)} L${p(r0, dw)}z`, rm = (r0 + r1) / 2, dm = Math.atan2(w, rm) * 180 / Math.PI;
+      /* v0.5.8 還沒集到的格子是「空的木頭框」，集到了就掛上水彩帆布，不再用白色虛線 */
+      if (!on) return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="#F3E6C255" stroke="#8A5A3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="#8A5A3A" stroke-width="1.6" opacity=".8"/></g>`;
+      return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="${b.color}" stroke="${sh(b.color, -.35)}" stroke-width="2" stroke-linejoin="round"/><path d="M${p(r0 + 3, -dw * .35)} L${p(r1 - 3, -dw1 * .35)}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="${sh(b.color, -.35)}" stroke-width="1.2" opacity=".5"/></g>`;
     };
     /* v0.5.7 水彩風：木頭塔身、石頭底座、紙紋邊緣；葉片格子的規則不變 */
     return `<svg viewBox="-100 -100 200 280" class="windmill" aria-hidden="true">
@@ -153,7 +156,7 @@ window.ART = (() => {
       <rect x="-6" y="62" width="12" height="14" rx="6" fill="#F3E6C2" stroke="#6E3F26" stroke-width="1.6"/>
       <path d="M-34 175 q34 -14 68 0 v5 h-68z" fill="#A8A08E" stroke="#6F6858" stroke-width="1.5"/>
       </g>
-      <g class="wm-rot">${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}<circle r="15" fill="#F3EBDA" stroke="#8A4D2F" stroke-width="4"/><circle r="6" fill="#C47A4E"/><circle cx="-3" cy="-3" r="2.4" fill="#fff" opacity=".7"/></g></svg>`;
+      <g class="wm-rot" filter="url(#xflwm)">${blades.map((_, k) => `<path d="M0 0 L${(Math.cos((k * 72 - 90) * Math.PI / 180) * 94).toFixed(1)} ${(Math.sin((k * 72 - 90) * Math.PI / 180) * 94).toFixed(1)}" stroke="#7A4A30" stroke-width="3.2" stroke-linecap="round"/>`).join('')}${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}<circle r="15" fill="#F3EBDA" stroke="#8A4D2F" stroke-width="4"/><circle r="6" fill="#C47A4E"/><circle cx="-3" cy="-3" r="2.4" fill="#fff" opacity=".7"/></g></svg>`;
   }
 
   return { wearOf, zoneIcon, nav, mood, person, layers, windmill };

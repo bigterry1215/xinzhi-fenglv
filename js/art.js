@@ -25,11 +25,16 @@ window.ART = (() => {
 
   /* 角色：kid=小旅人、guide=嚮導 */
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
-  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147] } };
+  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147], shoeY: 124 },
+    guide: { dir: 'assets/av/guide/', x: 10, w: 80, h: 200, H: 200, feet: [40, 70, 197], shoeY: 170 } };
   const ACC = { kid: {
     hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
-    boots: [0, 0, 27, 'feet'], owlboots: [0, 0, 28, 'feet'], windpal: [72, 10, 26] } };
+    boots: [0, 0, 27, 'feet'], owlboots: [0, 0, 28, 'feet'], windpal: [72, 10, 26] },
+    guide: {   /* v0.8.1 成套冒險裝的嚮導（長褲）：頭小一點、身體長一點 */
+    hat: [34, -5, 32], star: [55, 9, 12], leafcrown: [34, -2, 32], glasses: [39.5, 17.5, 21], scarf: [38, 41, 24], knot: [39, 49, 22],
+    bracelet: [71, 97, 14], lantern: [67, 102, 26], bag: [14, 48, 44, 'back'], cloudcape: [5, 50, 90, 'back'], pouch: [51, 77, 22],
+    boots: [0, 0, 38, 'feet'], owlboots: [0, 0, 38, 'feet'], windpal: [70, 2, 22] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
@@ -71,8 +76,8 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${shoes ? '<clipPath id="xflnoshoe"><rect x="0" y="-20" width="100" height="144"/></clipPath>' : ''}
-      ${back}<g${shoes ? ' clip-path="url(#xflnoshoe)"' : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+      ${shoes ? `<clipPath id="xflnoshoe${kind}"><rect x="0" y="-20" width="100" height="${P.shoeY + 20}"/></clipPath>` : ''}
+      ${back}<g${shoes ? ` clip-path="url(#xflnoshoe${kind})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
     </svg>`;
   }
 

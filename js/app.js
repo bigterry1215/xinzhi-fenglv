@@ -158,6 +158,8 @@ function paginate(root) {
     if (card) card.appendChild(nav);
     else if (main) { nav.classList.add('pg-dock'); main.appendChild(nav); main.classList.add('has-pg'); }
     else root.appendChild(nav);
+    /* 每一句的框都一樣高，換句子時下面的圖和按鈕不會跟著跳動 */
+    if (el.offsetParent !== null) { let mh = 0; chunks.forEach(c => { el.innerHTML = c + '<button type="button" class="say">🔈</button>'; mh = Math.max(mh, el.offsetHeight); }); el.style.minHeight = mh + 'px'; el.style.boxSizing = 'border-box'; }
     paint();
   });
 }

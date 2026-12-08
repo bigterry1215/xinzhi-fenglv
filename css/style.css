@@ -736,3 +736,18 @@ textarea{min-height:70px}
 .knots i{background:url(../assets/fx/knot.webp) center/contain no-repeat;box-shadow:none;border-radius:0;width:30px;height:30px}
 .breath-stage .balloon{width:130px;height:150px;font-size:18px}
 .breath-stage .balloon{transform:scale(.95)}.breath-stage .balloon.big{transform:scale(1.6)}
+/* v0.6.2 水彩圖示尺寸（對應原本的 svg 規則） */
+.ic-img{display:inline-block;vertical-align:middle;object-fit:contain}
+.tag .ic-img{width:18px;height:18px}
+.nav .ic-img{width:36px;height:36px}.nav button.on .ic-img{transform:scale(1.12);filter:drop-shadow(0 2px 3px #E0833F66)}
+.nav .locked .ic-img{filter:grayscale(.8)}
+.next .ic .ic-img{width:36px;height:36px}
+.pin-b .ic-img{width:20px;height:20px}
+.loc .dot .ic-img{width:26px;height:26px}
+.stamp .ic-img{width:46%;height:auto}
+.page .head .ic .ic-img{width:30px;height:30px}
+.hunt .tagm .ic-img{width:100%;height:100%}
+.dex-top .ic-img{width:18px;height:18px}
+.doing-ic .ic-img{width:13px;height:13px}
+.key i .ic-img{width:11px;height:11px}
+.wm .ic-img{width:100%;height:auto}

@@ -3,22 +3,11 @@ window.ART = (() => {
   const s = (vb, body) => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 
   /* 五區圖示 */
-  const zoneIcon = {
-    cloud:   s('0 0 48 48', '<path d="M14 34h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z" fill="currentColor"/>'),
-    flame:   s('0 0 48 48', '<path d="M24 6c2 8 12 12 12 24a12 12 0 0 1-24 0c0-7 4-10 6-14 1 4 3 6 5 6-1-6 0-11 1-16z" fill="currentColor"/>'),
-    leaf:    s('0 0 48 48', '<path d="M10 38C10 18 22 8 40 8c0 20-10 30-28 30z" fill="currentColor"/><path d="M12 36L32 16" stroke="#fff8" stroke-width="2.5"/>'),
-    knot:    s('0 0 48 48', '<path d="M10 24c0-8 10-8 14 0s14 8 14 0-10-8-14 0-14 8-14 0z" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'),
-    compass: s('0 0 48 48', '<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 12l5 12-5 12-5-12z" fill="currentColor"/>')
-  };
+  /* v0.6.2 水彩圖示（assets/ic），鍵名不變 */
+  const zoneIcon = { cloud: '<img src="assets/ic/cloud.webp" alt="" class="ic-img">', flame: '<img src="assets/ic/flame.webp" alt="" class="ic-img">', leaf: '<img src="assets/ic/leaf.webp" alt="" class="ic-img">', knot: '<img src="assets/ic/knot.webp" alt="" class="ic-img">', compass: '<img src="assets/ic/compass.webp" alt="" class="ic-img">' };
 
-  /* 底部導覽四圖示：提燈、背袋、小屋、風車村 */
-  const nav = {
-    go:   s('0 0 48 48', '<path d="M24 4v6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M16 12h16l-2 4H18z" fill="currentColor"/><rect x="15" y="16" width="18" height="22" rx="5" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.5"/><path d="M24 22c3 4 3 8 0 10-3-2-3-6 0-10z" fill="#F2B04A"/><path d="M16 40h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
-    pass: s('0 0 48 48', '<path d="M10 18h28l-2 22H12z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 18c0-8 14-8 14 0" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="29" r="4" fill="currentColor"/>'),
-    home: s('0 0 48 48', '<path d="M6 24L24 9l18 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 21v18h26V21" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.5"/><rect x="20" y="28" width="8" height="11" fill="currentColor"/>'),
-    mail: s('0 0 48 48', '<rect x="7" y="13" width="34" height="24" rx="4" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.5"/><path d="M8 15l16 12 16-12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>'),
-    vill: s('0 0 48 48', '<path d="M24 22L24 42" stroke="currentColor" stroke-width="3"/><g transform="translate(24 22)"><path d="M0 0 L3.5 -14.0 L-3.5 -14.0z" fill="currentColor"/><path d="M0 0 L14.4 -1.0 L12.2 -7.7z" fill="currentColor"/><path d="M0 0 L5.4 13.4 L11.1 9.3z" fill="currentColor"/><path d="M0 0 L-11.1 9.3 L-5.4 13.4z" fill="currentColor"/><path d="M0 0 L-12.2 -7.7 L-14.4 -1.0z" fill="currentColor"/></g><circle cx="24" cy="22" r="3" fill="#F2B04A"/><path d="M8 42h32" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>')
-  };
+  /* 底部導覽：提燈、背袋、小屋、信、風車村 */
+  const nav = { go: '<img src="assets/ic/lantern.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
 
   /* 心情臉 */
   function mood(id, color) {

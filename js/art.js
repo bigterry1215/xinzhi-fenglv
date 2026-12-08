@@ -6,8 +6,8 @@ window.ART = (() => {
   /* v0.6.2 水彩圖示（assets/ic），鍵名不變 */
   const zoneIcon = { cloud: '<img src="assets/ic/cloud.webp" alt="" class="ic-img">', flame: '<img src="assets/ic/flame.webp" alt="" class="ic-img">', leaf: '<img src="assets/ic/leaf.webp" alt="" class="ic-img">', knot: '<img src="assets/ic/knot.webp" alt="" class="ic-img">', compass: '<img src="assets/ic/compass.webp" alt="" class="ic-img">' };
 
-  /* 底部導覽：提燈、背袋、小屋、信、風車村 */
-  const nav = { go: '<img src="assets/ic/lantern.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
+  /* 底部導覽：捲軸地圖、背袋、小屋、信、風車村 */
+  const nav = { go: '<img src="assets/ic/scroll.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
 
   /* 心情臉：v0.6.4 水彩圖 assets/mood/<id>.webp（color 參數保留相容） */
   function mood(id, color) {
@@ -24,7 +24,42 @@ window.ART = (() => {
   }
 
   /* 角色：kid=小旅人、guide=嚮導 */
+  /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
+  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147] } };
+  const ACC = { kid: {
+    hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [35, 54, 30], knot: [37, 60, 26],
+    bracelet: [64, 88, 16], lantern: [62, 90, 28], bag: [14, 58, 44, 'back'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
+    boots: [0, 0, 36, 'feet'], owlboots: [0, 0, 36, 'feet'], windpal: [72, 10, 26] } };
+  function tintF(id, hex) {
+    const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
+    return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${c[0]} 0 0 0 0 0 ${c[1]} 0 0 0 0 0 ${c[2]} 0 0 0 0 0 1 0"/></filter>`;
+  }
+  function painted(a, kind) {
+    const P = PAINT[kind], d = P.dir, hi = Math.max(0, Math.min(4, a.hair | 0));
+    const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
+    const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
+    const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '';
+    (C().accSlots || []).forEach(([slot]) => {
+      const id = w[slot], g = id && A[id]; if (!g) return;
+      const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
+      if (g[3] === 'back') back += t;
+      else if (g[3] === 'feet') {   /* 一雙鞋的圖分成左右兩半，各自套到兩隻腳上 */
+        const W = g[2], y = P.feet[2] - W * .86;
+        front += `<svg x="${(P.feet[0] - .36 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W / 2}" height="${W}" viewBox="0 0 ${W / 2} ${W}"><image href="assets/acc/${id}.webp" width="${W}" height="${W}"/></svg>`
+               + `<svg x="${(P.feet[1] - .14 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W / 2}" height="${W}" viewBox="${W / 2} 0 ${W / 2} ${W}"><image href="assets/acc/${id}.webp" width="${W}" height="${W}"/></svg>`;
+      }
+      else front += t;
+    });
+    return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
+      <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
+      <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
+      ${back}${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+    </svg>`;
+  }
+
   function person(a, kind) {
+    if (PAINT[kind]) return painted(a, kind);
     const tall = kind === 'guide';
     const H = tall ? 200 : 150, headR = tall ? 30 : 32, headY = tall ? 46 : 52;
     const skin = a.skin, cloth = a.outfit, hairC = a.hc || '#4a3426';

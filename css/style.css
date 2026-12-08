@@ -768,3 +768,20 @@ textarea{min-height:70px}
 /* v0.6.6 水彩雙手與路標 */
 .cohold.hands .hands-svg{object-fit:contain;filter:drop-shadow(0 0 14px var(--hc))}
 .kb-sign img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 3px #5a403033)}
+
+/* v0.7 場景背景（依領地／信件任務），上方淡一層紙色讓字好讀 */
+#app[data-bg]:not([data-bg=""]){background-size:cover;background-position:center bottom;background-repeat:no-repeat}
+#app[data-bg="fire"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/fire.webp)}
+#app[data-bg="moss"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/moss.webp)}
+#app[data-bg="mist"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/mist.webp)}
+#app[data-bg="vine"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/vine.webp)}
+#app[data-bg="cross"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/cross.webp)}
+#app[data-bg="meadow"]{background-image:linear-gradient(180deg,rgba(251,246,234,.78) 0,rgba(251,246,234,.5) 40%,rgba(251,246,234,.1) 75%,rgba(251,246,234,0)),url(../assets/bg/meadow.webp)}
+/* 對象感：親子在左，心風獸在右面向他們 */
+.talk{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:6px auto 4px}
+.talk .beast{margin:0}
+.talk-fam{display:flex;align-items:flex-end;flex:0 0 auto}
+.talk-fam .person.kid{width:clamp(56px,15dvh,92px)!important;margin:0!important}
+.talk-fam .person.kid+.person.kid{margin-left:-14px!important}
+.talk .beast img{max-width:min(220px,52vw)}
+img.face-l{transform:scaleX(-1)}

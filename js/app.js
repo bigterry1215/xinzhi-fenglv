@@ -111,8 +111,19 @@ function paged(key, list, per) {
   return { items: list.slice(i * per, i * per + per), bar: n > 1 ? `<div class="pager"><button class="btn soft" data-pg="${key}" data-d="-1" ${i ? '' : 'disabled'} aria-label="上一頁">‹</button><span>${i + 1} / ${n}</span><button class="btn soft" data-pg="${key}" data-d="1" ${i < n - 1 ? '' : 'disabled'} aria-label="下一頁">›</button></div>` : '' };
 }
 function bindPager(redraw) { $$('[data-pg]').forEach(b => b.onclick = () => { PG[b.dataset.pg] = (PG[b.dataset.pg] || 0) + +b.dataset.d; SND.sfx && SND.sfx('page'); redraw(); }); }
+/* v0.7 場景背景：據點、劇情、安撫心風獸用該領地的背景；信件任務用草地家常背景；其他畫面是紙張 */
+let BG = '';
+const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
+function setBg(k) { BG = k || ''; }
+/* 對象感：親子在左邊，心風獸在右邊並轉頭面向他們。FACE_R 是原圖朝右的圖，放右邊時要左右翻轉 */
+const FACE_R = /dragon-(idle|calm)|giant-calm/;
+function beastTalk(src, alt = '', cls = '', imgCls = '') {
+  const fam = S.avatar ? `<div class="talk-fam">${KIDS().slice(0, 2).map(k => A.person(k, 'kid')).join('')}</div>` : '';
+  return `<div class="talk">${fam}<div class="beast ${cls}"${cls.includes('calm') ? ' id="bx"' : ''}><img src="${src}" alt="${esc(alt)}" class="${imgCls}${FACE_R.test(src) ? ' face-l' : ''}"></div></div>`;
+}
 function show(html, opt = {}) {
   window.scrollTo(0, 0); SND.hush();
+  app.dataset.bg = BG_OK.has(opt.bg || BG) ? (opt.bg || BG) : '';
   app.innerHTML = `${API.mode === 'local' ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   app.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast('🔒 ' + b.dataset.lock));
@@ -165,7 +176,7 @@ function back(to = 'go') { return `<button class="btn ghost back" data-go="${to}
 /* ---------- 路由 ---------- */
 const routes = { home, house: home, go: goMap, mail: () => walk(), pass: passport, village };
 function go(r) {
-  CUR = null; delete document.body.dataset.who; SND.bgm('village');
+  CUR = null; BG = ''; delete document.body.dataset.who; SND.bgm('village');
   if (LOCKED[r] && !feat(LOCKED[r][0])) r = 'home';
   if (location.hash !== '#' + r) history.replaceState(null, '', '#' + r);
   (routes[r] || home)();
@@ -767,6 +778,7 @@ function goMap() {
 
 /* ---------- 領地頁：同一章的 3 個地點任選一個 ---------- */
 function zonePage(zone) {
+  setBg(zone);
   const z = Z(zone), spots = zoneSpots(zone), cr = C.CREATURES[z.creature], lead = spots.find(x => x.lead) || spots[0], ch = CH(lead);
   const did = x => P().stamps.some(s => s.id === x.id);
   show(`${back()}<div class="taskcard has-beast" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(zone)}${esc(z.name)}＝${esc(z.town || '')}</span>
@@ -780,6 +792,7 @@ function zonePage(zone) {
 /* ---------- 據點頁 ---------- */
 function locPage(id) {
   const l = LOC(id), z = Z(l.zone);
+  setBg(l.zone);
   if (l.active && P().unlocked[id] && !CH(l)) revealBeast(z.creature);
   if (!l.active) {
     show(`${back()}<div class="taskcard" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}</span><div class="big hand">${esc(l.name)}</div><div class="gd">這個據點還在準備中，之後的活動會開放。現在可以先試試「附近走走」。</div></div>`, { nav: 'go' });
@@ -829,18 +842,19 @@ function locPage(id) {
 
 /* ---------- 安撫心風獸（一回合） ---------- */
 function soothe(l) {
+  setBg(l.zone);
   const cr = C.CREATURES[Z(l.zone).creature];
   if (!cr) return toast('這區的心風獸還在路上');
   let guess = null, method = null;
   const s1 = () => {
     if (!s1.played) { s1.played = true; const key = Z(l.zone).creature; return miniGame(key, s1, siteDone(l.zone) && !P().stamps.some(x => x.id === l.id)); }
-    show(`<div class="beast"><img src="${cr.idle}" alt="${esc(cr.name)}"></div><h2 class="center">${esc(cr.name)}</h2><div class="bubble">${esc(cr.appear)}</div>
+    show(`${beastTalk(cr.idle, cr.name)}<h2 class="center">${esc(cr.name)}</h2><div class="bubble">${esc(cr.appear)}</div>
     <h3>牠現在是什麼心情？</h3><p class="hint">小旅人點一個心情臉。</p><div class="moods">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>`);
     $$('[data-m]').forEach(b => b.onclick = () => { guess = b.dataset.m; s2(); });
   };
   const s2 = () => {
     const right = guess === cr.mood;
-    show(`<div class="beast"><img src="${cr.idle}" alt=""></div><div class="bubble">${esc(right ? cr.right : cr.wrong)}</div>
+    show(`${beastTalk(cr.idle)}<div class="bubble">${esc(right ? cr.right : cr.wrong)}</div>
     ${right ? '' : `<p class="hint">嚮導可以問問：「你剛剛為什麼覺得牠是${esc(MOOD(guess).name)}？」</p>`}
     <h3>要用什麼方法陪牠？</h3><div class="methods">${C.SOOTHE.map(m => `<button data-s="${m.id}">${esc(m.name)}</button>`).join('')}</div><div id="how"></div>`);
     $$('[data-s]').forEach(b => b.onclick = () => {
@@ -850,7 +864,7 @@ function soothe(l) {
     });
   };
   const s3 = () => {
-    show(`<div class="beast calm" id="bx"><img src="${cr.calm}" alt=""></div><h2 class="center">${esc(cr.name)}平靜下來了</h2><div class="bubble">${esc(cr.calmed)}</div><button class="btn" id="st">蓋上據點章</button>`);
+    show(`${beastTalk(cr.calm, '', 'calm')}<h2 class="center">${esc(cr.name)}平靜下來了</h2><div class="bubble">${esc(cr.calmed)}</div><button class="btn" id="st">蓋上據點章</button>`);
     sparks($('#bx'), 24);
     $('#st').onclick = () => {
       const tk = P().tasks[l.id] || [];
@@ -1080,10 +1094,11 @@ function lampOut() {
   o.querySelector('#c').onclick = () => { o.remove(); home(); };
 }
 function errandIntro(e) {
+  setBg('meadow');
   const z = Z(e.zone), cr = C.CREATURES[e.creature];
   show(nm(`${back()}<div class="envelope" style="--c:${z.color}"><div class="seal">${zIcon(e.zone)}</div>
     <small>${esc(z.name)}・${esc(z.sel)}</small><div class="big hand">${esc(e.title)}</div><div>寄件者：${esc(cr.name)}</div></div>
-    <div class="beast" style="margin:-6px auto 4px"><img src="${cr.idle}" alt="${esc(cr.name)}" class="env-beast"></div>
+    ${beastTalk(cr.idle, cr.name, '', 'env-beast')}
     <div class="card"><div class="role-ribbon guide mini">給嚮導</div>
       <p>🔗 ${esc(e.link)}</p><p>⏱ 大約 <b>${e.minutes} 分鐘</b>　📍 ${esc(e.where)}</p>
       <p class="hint">看色帶就知道輪到誰，照著念就好。${friendDone(e.zone) ? `${esc(cr.name)}已經是你們的好朋友了，這次幫忙會收進故事書。` : errandState().some(d => d.id === e.id) ? `這封做過了，再做一次不會再亮格子，但會收進故事書，${esc(cr.name)}也會很開心。` : `第一次做這封，${esc(cr.name)}的葉片會亮一格。`}</p></div>
@@ -1618,6 +1633,7 @@ const ROLE = { guide: ['guide', '嚮導念給小旅人聽'], kid: ['kid', '交�
 
 function chapterIntro(l) {
   const ch = CH(l), cr = C.CREATURES[ch.creature], z = Z(l.zone);
+  setBg(l.zone);
   show(nm(`${back()}<div class="taskcard has-beast" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}・${esc(z.sel)}</span><div class="big hand">${esc(ch.title)}</div><div style="font-size:18px">${esc(ch.sub)}</div><img class="tc-beast" src="${cr.idle}" alt="${esc(cr.name)}"></div>
   <div class="card intro-facts"><p>⏱ 大約 <b>${ch.minutes} 分鐘</b></p><p>🎒 ${esc(ch.need)}</p><p>🌱 ${esc(ch.skill)}</p><p>⭐ 找到${esc(cr.name)}→挑戰→一起安撫，就能蓋章。</p>${l.lead && l.stage === 1 && !siteDone(l.zone) ? '<p class="sw-note">🧑‍🏫 第一章建議在<b>第一次月課</b>，跟社工老師和其他旅隊一起去。之後的章節，由你們自己找時間去。</p>' : ''}${KIDS().length > 1 ? `<p>👫 ${esc(kidsName())}會自動輪流拿手機。</p>` : ''}
     <details class="tip"><summary>💡 給嚮導的說明</summary><p>${esc(ch.guideIntro)}</p>${(P().errands || []).some(e => e.creature === ch.creature) || (P().met || {})[ch.creature] ? `<p>你們已經認識${esc(cr.name)}了，牠一開始就沒那麼${esc(cr.feel || '不安')}。</p>` : ''}</details></div>
@@ -1647,6 +1663,7 @@ function handSlots(n) {
 }
 function runChapter(l, resume, opt = {}) {
   const ch = opt.ch || CH(l), cr = C.CREATURES[ch.creature], z = Z(l.zone);
+  setBg(opt.ch ? 'meadow' : l.zone);
   const flat = []; ch.stages.forEach((s, si) => s.steps.forEach(st => flat.push(Object.assign({ stage: si }, st))));
   const key = opt.runKey || 'run', boss = !opt.ch;
   if (boss) revealBeast(ch.creature); /* 第一次進入據點任務：心風獸現出真面目 */

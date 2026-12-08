@@ -7,7 +7,7 @@ window.ART = (() => {
   const zoneIcon = { cloud: '<img src="assets/ic/cloud.webp" alt="" class="ic-img">', flame: '<img src="assets/ic/flame.webp" alt="" class="ic-img">', leaf: '<img src="assets/ic/leaf.webp" alt="" class="ic-img">', knot: '<img src="assets/ic/knot.webp" alt="" class="ic-img">', compass: '<img src="assets/ic/compass.webp" alt="" class="ic-img">' };
 
   /* 底部導覽：捲軸地圖、背袋、小屋、信、風車村 */
-  const nav = { go: '<img src="assets/ic/scroll.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
+  const nav = { go: '<img src="assets/ic/scroll.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/passport.webp" alt="" class="ic-img">', bag: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
 
   /* 心情臉：v0.6.4 水彩圖 assets/mood/<id>.webp（color 參數保留相容） */
   function mood(id, color) {
@@ -28,8 +28,14 @@ window.ART = (() => {
   const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147] } };
   const ACC = { kid: {
     hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [35, 54, 30], knot: [37, 60, 26],
-    bracelet: [64, 88, 16], lantern: [62, 90, 28], bag: [14, 58, 44, 'back'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
-    boots: [0, 0, 36, 'feet'], owlboots: [0, 0, 36, 'feet'], windpal: [72, 10, 26] } };
+    bracelet: [64, 88, 16], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
+    boots: [0, 0, 30, 'feet'], owlboots: [0, 0, 27, 'feet'], windpal: [72, 10, 26] } };
+  /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
+     feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
+     pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
+     之後 Canva 畫好正式的穿戴圖，放 assets/acc/<id>-worn.webp（跟 assets/av/kid 同一張畫布 320×680），在 WORN 列出來就會改用它。 */
+  const WORN = new Set([]);
+  const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
   function tintF(id, hex) {
     const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
     return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${c[0]} 0 0 0 0 0 ${c[1]} 0 0 0 0 0 ${c[2]} 0 0 0 0 0 1 0"/></filter>`;
@@ -39,22 +45,29 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
-    const w = wearOf(a), A = ACC[kind]; let back = '', front = '';
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', shoes = false;
     (C().accSlots || []).forEach(([slot]) => {
       const id = w[slot], g = id && A[id]; if (!g) return;
+      if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') shoes = true; return; }
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
-      else if (g[3] === 'feet') {   /* 一雙鞋的圖分成左右兩半，各自套到兩隻腳上 */
-        const W = g[2], y = P.feet[2] - W * .86;
-        front += `<svg x="${(P.feet[0] - .36 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W / 2}" height="${W}" viewBox="0 0 ${W / 2} ${W}"><image href="assets/acc/${id}.webp" width="${W}" height="${W}"/></svg>`
-               + `<svg x="${(P.feet[1] - .14 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W / 2}" height="${W}" viewBox="${W / 2} 0 ${W / 2} ${W}"><image href="assets/acc/${id}.webp" width="${W}" height="${W}"/></svg>`;
+      else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
+        back += t; const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];
+        front += `<g fill="none" stroke-linecap="round"><path d="M41 60 q-5 9 -5 21" stroke="${c2}" stroke-width="3.6"/><path d="M41 60 q-5 9 -5 21" stroke="${c1}" stroke-width="2.2"/><path d="M59 60 q5 9 5 21" stroke="${c2}" stroke-width="3.6"/><path d="M59 60 q5 9 5 21" stroke="${c1}" stroke-width="2.2"/></g>`;
+      }
+      else if (g[3] === 'feet') {   /* 單隻鞋的圖：右腳照原圖、左腳鏡像，原本的鞋子遮掉 */
+        shoes = true;
+        const H = g[2], W = H * .724, y = P.feet[2] - H + 1, u = `assets/acc/${id}-1.webp`;
+        front += `<image href="${u}" x="${(P.feet[1] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/>`
+               + `<g transform="translate(${(P.feet[0] * 2).toFixed(1)} 0) scale(-1 1)"><image href="${u}" x="${(P.feet[0] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/></g>`;
       }
       else front += t;
     });
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${back}${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+      ${shoes ? '<clipPath id="xflnoshoe"><rect x="0" y="-20" width="100" height="148.5"/></clipPath>' : ''}
+      ${back}<g${shoes ? ' clip-path="url(#xflnoshoe)"' : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
     </svg>`;
   }
 

@@ -153,7 +153,9 @@ function paginate(root) {
       const b = nav.querySelector('.pg-next'); if (b) b.onclick = e => { e.stopPropagation(); i++; SND.sfx('page'); paint(); fitSoon(); };
       if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
     };
-    el.insertAdjacentElement('afterend', nav); paint();
+    /* 「下一句」放在畫面最下面（主要按鈕的位置），讀完才換回主要按鈕 */
+    const dock = el.closest('.overlay > .card') ? box.firstElementChild || box : (root.querySelector('main > .fit') || root);
+    dock.appendChild(nav); paint();
   });
 }
 function show(html, opt = {}) {
@@ -2211,7 +2213,7 @@ function runChapter(l, resume, opt = {}) {
        只接受試算表上的「開放」開關和地址、費用、時間、備註，方便社工臨時關閉某個據點。 */
     try { const c = await API.call('content'); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); }); } catch (e) {}
   }
-  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, setPassTab: t => { passTab = t; } } };
+  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, setPassTab: t => { passTab = t; } } };
   boot();
 })();
 

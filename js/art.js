@@ -27,9 +27,9 @@ window.ART = (() => {
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
   const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147] } };
   const ACC = { kid: {
-    hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [35, 54, 30], knot: [37, 60, 26],
-    bracelet: [64, 88, 16], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
-    boots: [0, 0, 30, 'feet'], owlboots: [0, 0, 27, 'feet'], windpal: [72, 10, 26] } };
+    hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
+    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
+    boots: [0, 0, 27, 'feet'], owlboots: [0, 0, 28, 'feet'], windpal: [72, 10, 26] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
@@ -45,7 +45,7 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
-    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', shoes = false;
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false;
     (C().accSlots || []).forEach(([slot]) => {
       const id = w[slot], g = id && A[id]; if (!g) return;
       if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') shoes = true; return; }
@@ -53,8 +53,13 @@ window.ART = (() => {
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
         back += t; const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];
-        front += `<g fill="none" stroke-linecap="round"><path d="M41 60 q-5 9 -5 21" stroke="${c2}" stroke-width="3.6"/><path d="M41 60 q-5 9 -5 21" stroke="${c1}" stroke-width="2.2"/><path d="M59 60 q5 9 5 21" stroke="${c2}" stroke-width="3.6"/><path d="M59 60 q5 9 5 21" stroke="${c1}" stroke-width="2.2"/></g>`;
+        strap += `<g fill="none" stroke-linecap="round"><path d="M41 60 q-5 9 -5 21" stroke="${c2}" stroke-width="3.6"/><path d="M41 60 q-5 9 -5 21" stroke="${c1}" stroke-width="2.2"/><path d="M59 60 q5 9 5 21" stroke="${c2}" stroke-width="3.6"/><path d="M59 60 q5 9 5 21" stroke="${c1}" stroke-width="2.2"/></g>`;
       }
+      else if (g[3] === 'wrist') {   /* 手環：在手腕上畫一圈彩色珠子（前半圈），看起來是戴在手上 */
+        const cols = ['#C9614A', '#E0A93F', '#6E9A5A', '#5B86A8', '#C9614A', '#E0A93F', '#6E9A5A'];
+        front += `<g stroke="#5a3a24" stroke-width=".25">${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * 3).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
+      }
+      else if (g[3] === 'neck') neck += t;   /* 圍巾畫在身體和頭之間：下巴蓋住圍巾上緣，看起來是圍在脖子上 */
       else if (g[3] === 'feet') {   /* 單隻鞋的圖：右腳照原圖、左腳鏡像，原本的鞋子遮掉 */
         shoes = true;
         const H = g[2], W = H * .724, y = P.feet[2] - H + 1, u = `assets/acc/${id}-1.webp`;
@@ -66,8 +71,8 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${shoes ? '<clipPath id="xflnoshoe"><rect x="0" y="-20" width="100" height="148.5"/></clipPath>' : ''}
-      ${back}<g${shoes ? ' clip-path="url(#xflnoshoe)"' : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+      ${shoes ? '<clipPath id="xflnoshoe"><rect x="0" y="-20" width="100" height="144"/></clipPath>' : ''}
+      ${back}<g${shoes ? ' clip-path="url(#xflnoshoe)"' : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
     </svg>`;
   }
 

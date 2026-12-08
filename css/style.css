@@ -371,7 +371,7 @@ textarea{min-height:90px;resize:vertical}
 .intro .role-ribbon{margin:0 -18px 4px}
 .wisp{display:flex;align-items:flex-start;gap:10px;text-align:left}
 .wisp-pic{flex:0 0 64px;animation:float 2.6s ease-in-out infinite}
-.wisp-pic svg{width:64px;height:auto;display:block}
+.wisp-pic svg,.wisp-pic img{width:64px;height:auto;display:block;filter:drop-shadow(0 3px 3px #5a403022)}
 .wisp-bubble{flex:1;background:#EAF6FB;border:2px solid #8EC5DA;border-radius:4px 18px 18px 18px;padding:10px 14px;font-size:18px;line-height:1.55}
 .blow-mill{width:min(230px,62vw);margin:0 auto;touch-action:none;user-select:none;position:relative}
 .blow-mill .windmill{width:100%;display:block}

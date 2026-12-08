@@ -1264,7 +1264,7 @@ async function village(cached) {
 /* ---------- 序章：小風帶路，吹風車、點火星、氣球呼吸，認識小焰 ----------
    第一次打開時玩一次（約 10 分鐘）。不用元氣。
    吹氣只用麥克風量「音量大小」，不錄音、不存檔；不能用時改成手指轉圈。 */
-const WISP = `<svg viewBox="0 0 80 70" aria-hidden="true"><path d="M14 46c-9 0-12-12-3-16 0-12 16-16 22-8 6-10 26-8 26 6 10 0 12 14 2 18z" fill="#EAF6FB" stroke="#8EC5DA" stroke-width="3" stroke-linejoin="round"/><path d="M61 47q12 2 14-9" fill="none" stroke="#8EC5DA" stroke-width="3" stroke-linecap="round"/><path d="M8 52q-6 4-4 10" fill="none" stroke="#8EC5DA" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="35" r="3.6" fill="#3b2a20"/><circle cx="46" cy="35" r="3.6" fill="#3b2a20"/><circle cx="31" cy="34" r="1.2" fill="#fff"/><circle cx="47" cy="34" r="1.2" fill="#fff"/><path d="M34 42q4 4 8 0" stroke="#3b2a20" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="23" cy="41" rx="4" ry="2.4" fill="#F7B6A8"/><ellipse cx="53" cy="41" rx="4" ry="2.4" fill="#F7B6A8"/></svg>`;
+const WISP = '<img src="assets/wisp.webp" alt="" class="wisp-img">'; /* v0.6 水彩小風 */
 const FLAME = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c2 9 13 13 13 25a13 13 0 0 1-26 0c0-7 4-11 6-15 1 4 3 6 5 6-1-6 0-11 2-16z" fill="#F26B3A"/><path d="M24 22c1 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-6 4-8 1 2 2 3 3 3z" fill="#FFD166"/></svg>`;
 /* t 要是已經處理過的 HTML */
 const wispSay = (t, id = '') => `<div class="wisp"><div class="wisp-pic">${WISP}</div><div class="wisp-bubble" data-auto ${id ? `id="${id}"` : ''}>${t}</div></div>`;

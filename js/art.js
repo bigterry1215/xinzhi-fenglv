@@ -144,19 +144,15 @@ window.ART = (() => {
       if (!on) return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="#F3E6C255" stroke="#8A5A3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="#8A5A3A" stroke-width="1.6" opacity=".8"/></g>`;
       return `<g class="${isNew ? 'seg-new' : ''}"><path d="${quad}" fill="${b.color}" stroke="${sh(b.color, -.35)}" stroke-width="2" stroke-linejoin="round"/><path d="M${p(r0 + 3, -dw * .35)} L${p(r1 - 3, -dw1 * .35)}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/><path d="M${p(rm, -dm)} L${p(rm, dm)}" stroke="${sh(b.color, -.35)}" stroke-width="1.2" opacity=".5"/></g>`;
     };
-    /* v0.5.7 水彩風：木頭塔身、石頭底座、紙紋邊緣；葉片格子的規則不變 */
+    /* v0.6 水彩畫塔身（assets/mill-tower.webp），葉片是木頭框＋水彩帆布，軸心再疊一次畫的木頭軸 */
+    const T = 'assets/mill-tower.webp', sc = .338, tw = 480 * sc, th = 721 * sc, tx = -240 * sc, ty = -194 * sc;
+    const spar = k => { const a = (k * 72 - 90) * Math.PI / 180; return `<path d="M0 0 L${(Math.cos(a) * 94).toFixed(1)} ${(Math.sin(a) * 94).toFixed(1)}" stroke="#7A4A30" stroke-width="3.2" stroke-linecap="round"/>`; };
     return `<svg viewBox="-100 -100 200 280" class="windmill" aria-hidden="true">
       <defs><filter id="xflwm" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
-        <linearGradient id="xflwood" x1="0" x2="1"><stop offset="0" stop-color="#9C5A38"/><stop offset=".45" stop-color="#C47A4E"/><stop offset="1" stop-color="#8A4D2F"/></linearGradient></defs>
-      <g filter="url(#xflwm)">
-      <path d="M-14 0 L-26 175 H26 L14 0z" fill="url(#xflwood)" stroke="#6E3F26" stroke-width="2" stroke-linejoin="round"/>
-      <g stroke="#6E3F26" stroke-width="1.2" opacity=".45">${[30, 60, 90, 120, 150].map(y => `<path d="M${-14 - y * 12 / 175} ${y} H${14 + y * 12 / 175}"/>`).join('')}</g>
-      <path d="M-18 6 L0 -10 L18 6z" fill="#7A4A30" stroke="#5A3220" stroke-width="2" stroke-linejoin="round"/>
-      <rect x="-10" y="120" width="20" height="55" rx="10" fill="#5E4432" stroke="#3E2B1F" stroke-width="1.6"/><circle cx="5" cy="150" r="1.8" fill="#F2C14E"/>
-      <rect x="-6" y="62" width="12" height="14" rx="6" fill="#F3E6C2" stroke="#6E3F26" stroke-width="1.6"/>
-      <path d="M-34 175 q34 -14 68 0 v5 h-68z" fill="#A8A08E" stroke="#6F6858" stroke-width="1.5"/>
-      </g>
-      <g class="wm-rot" filter="url(#xflwm)">${blades.map((_, k) => `<path d="M0 0 L${(Math.cos((k * 72 - 90) * Math.PI / 180) * 94).toFixed(1)} ${(Math.sin((k * 72 - 90) * Math.PI / 180) * 94).toFixed(1)}" stroke="#7A4A30" stroke-width="3.2" stroke-linecap="round"/>`).join('')}${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}<circle r="15" fill="#F3EBDA" stroke="#8A4D2F" stroke-width="4"/><circle r="6" fill="#C47A4E"/><circle cx="-3" cy="-3" r="2.4" fill="#fff" opacity=".7"/></g></svg>`;
+        <clipPath id="xflhub"><circle r="12.6"/></clipPath></defs>
+      <image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/>
+      <g class="wm-rot"><g filter="url(#xflwm)">${blades.map((_, k) => spar(k)).join('')}${blades.map((_, k) => [0, 1, 2].map(j => seg(k, j)).join('')).join('')}</g>
+      <g clip-path="url(#xflhub)"><image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/></g><circle r="12.6" fill="none" stroke="#5A3A24" stroke-width="1.4" opacity=".6"/></g></svg>`;
   }
 
   return { wearOf, zoneIcon, nav, mood, person, layers, windmill };

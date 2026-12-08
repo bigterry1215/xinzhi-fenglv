@@ -9,26 +9,11 @@ window.ART = (() => {
   /* 底部導覽：提燈、背袋、小屋、信、風車村 */
   const nav = { go: '<img src="assets/ic/lantern.webp" alt="" class="ic-img">', pass: '<img src="assets/ic/bag.webp" alt="" class="ic-img">', home: '<img src="assets/ic/house.webp" alt="" class="ic-img">', mail: '<img src="assets/ic/mail.webp" alt="" class="ic-img">', vill: '<img src="assets/ic/village.webp" alt="" class="ic-img">' };
 
-  /* 心情臉 */
+  /* 心情臉：v0.6.4 水彩圖 assets/mood/<id>.webp（color 參數保留相容） */
   function mood(id, color) {
-    const eyes = {
-      happy: '<path d="M17 26q4-5 8 0M39 26q4-5 8 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>',
-      angry: '<path d="M15 21l10 4M49 21l-10 4" stroke="#3b2a20" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="29" r="3" fill="#3b2a20"/><circle cx="43" cy="29" r="3" fill="#3b2a20"/>',
-      sad:   '<path d="M15 24l10-3M49 24l-10-3" stroke="#3b2a20" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="29" r="3" fill="#3b2a20"/><circle cx="43" cy="29" r="3" fill="#3b2a20"/><path d="M19 34q-2 4 0 6 2-2 0-6z" fill="#4F86A8"/>',
-      scared:'<circle cx="21" cy="27" r="5" fill="#fff" stroke="#3b2a20" stroke-width="2"/><circle cx="43" cy="27" r="5" fill="#fff" stroke="#3b2a20" stroke-width="2"/><circle cx="21" cy="27" r="2" fill="#3b2a20"/><circle cx="43" cy="27" r="2" fill="#3b2a20"/>',
-      surprised:'<circle cx="21" cy="26" r="4" fill="#3b2a20"/><circle cx="43" cy="26" r="4" fill="#3b2a20"/><path d="M16 18q5-4 10 0M38 18q5-4 10 0" stroke="#3b2a20" stroke-width="2.5" fill="none"/>',
-      calm:  '<path d="M16 28q5 4 10 0M38 28q5 4 10 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    }[id];
-    const mouth = {
-      happy: '<path d="M22 40q10 10 20 0z" fill="#7a2a18"/>',
-      angry: '<path d="M24 45q8-6 16 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>',
-      sad:   '<path d="M24 46q8-7 16 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>',
-      scared:'<path d="M23 44q3-3 6 0t6 0t6 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>',
-      surprised:'<ellipse cx="32" cy="43" rx="5" ry="6" fill="#7a2a18"/>',
-      calm:  '<path d="M25 42q7 5 14 0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    }[id];
-    return s('0 0 64 64', `<circle cx="32" cy="32" r="28" fill="${color}"/><circle cx="32" cy="32" r="28" fill="url(#none)" stroke="#fff6" stroke-width="3"/><ellipse cx="14" cy="38" rx="5" ry="3" fill="#E96A4A55"/><ellipse cx="50" cy="38" rx="5" ry="3" fill="#E96A4A55"/>${eyes}${mouth}`);
+    return `<img src="assets/mood/${id}.webp" alt="" class="mood-img">`;
   }
+
 
   /* 配飾：每個部位一件。舊存檔只有一個 acc 編號，就換算成新的部位 */
   const C = () => (window.CONTENT && window.CONTENT.AVATAR) || {};

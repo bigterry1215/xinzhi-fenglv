@@ -2026,7 +2026,7 @@ function runChapter(l, resume, opt = {}) {
         const m = MOOD(mood);
         if (!m) return res(c.toDataURL('image/jpeg', .72));
         const sv = new Image(); sv.onload = () => { g.drawImage(sv, S2 - 140, S2 - 140, 110, 110); res(c.toDataURL('image/jpeg', .72)); }; sv.onerror = () => res(c.toDataURL('image/jpeg', .72));
-        sv.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(A.mood(m.id, m.color).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110" '));
+        sv.src = 'assets/mood/' + m.id + '.webp';
       };
       img.onerror = () => res(photo); img.src = photo;
     });

@@ -1,9 +1,9 @@
 /* 心之風旅：離線快取。改版時把 VERSION 加一，手機就會抓新檔。 */
-const VERSION = 'xfl-v0.6.3';
+const VERSION = 'xfl-v0.6.4';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/config.js', 'js/content.js', 'js/chapters.js', 'js/errands.js', 'js/art.js', 'js/api.js', 'js/sound.js', 'js/admin.js', 'js/app.js',
-  'assets/map.webp', 'assets/icons/icon-192.png', 'assets/bg/title.webp', 'assets/bg/scene.webp', 'assets/bg/world.webp', 'assets/wisp.webp', 'assets/mill-tower.webp', 'assets/fx/flame.webp', 'assets/fx/balloon-pink.webp', 'assets/fx/balloon-orange.webp', 'assets/fx/rock.webp', 'assets/fx/cactus.webp', 'assets/fx/fog.webp', 'assets/fx/knot.webp', 'assets/fx/foot.webp', 'assets/fx/tear.webp', 'assets/ic/cloud.webp', 'assets/ic/flame.webp', 'assets/ic/leaf.webp', 'assets/ic/knot.webp', 'assets/ic/compass.webp', 'assets/ic/lantern.webp', 'assets/ic/bag.webp', 'assets/ic/house.webp', 'assets/ic/mail.webp', 'assets/ic/village.webp',
+  'assets/map.webp', 'assets/icons/icon-192.png', 'assets/bg/title.webp', 'assets/bg/scene.webp', 'assets/bg/world.webp', 'assets/mood/happy.webp', 'assets/mood/angry.webp', 'assets/mood/sad.webp', 'assets/mood/scared.webp', 'assets/mood/surprised.webp', 'assets/mood/calm.webp', 'assets/wisp.webp', 'assets/mill-tower.webp', 'assets/fx/flame.webp', 'assets/fx/balloon-pink.webp', 'assets/fx/balloon-orange.webp', 'assets/fx/rock.webp', 'assets/fx/cactus.webp', 'assets/fx/fog.webp', 'assets/fx/knot.webp', 'assets/fx/foot.webp', 'assets/fx/tear.webp', 'assets/ic/cloud.webp', 'assets/ic/flame.webp', 'assets/ic/leaf.webp', 'assets/ic/knot.webp', 'assets/ic/compass.webp', 'assets/ic/lantern.webp', 'assets/ic/bag.webp', 'assets/ic/house.webp', 'assets/ic/mail.webp', 'assets/ic/village.webp',
   'assets/creatures/dragon-idle.webp', 'assets/creatures/dragon-calm.webp',
   'assets/creatures/giant-idle.webp', 'assets/creatures/giant-calm.webp',
   'assets/creatures/ghost-idle.webp', 'assets/creatures/ghost-calm.webp'

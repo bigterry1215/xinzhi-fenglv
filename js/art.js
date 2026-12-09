@@ -30,16 +30,16 @@ window.ART = (() => {
   const ACC = { kid: {
     hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
-    boots: [0, 0, 27, 'feet'], owlboots: [0, 0, 28, 'feet'], windpal: [72, 10, 26] },
+    boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
     hat: [30, -3, 40], star: [60, 18, 14], leafcrown: [29, 2, 42], glasses: [34, 28.5, 30], scarf: [35, 50.5, 29, 'neck'], knot: [38.5, 62, 22],
     bracelet: [71.6, 119, 0, 'wrist'], lantern: [64, 116, 28], bag: [12, 62, 46, 'back'], cloudcape: [2, 58, 96, 'back'], pouch: [52, 97, 22],
-    boots: [0, 0, 31, 'feet'], owlboots: [0, 0, 34, 'feet'], windpal: [72, 10, 24] } };
+    boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
-     之後 Canva 畫好正式的穿戴圖，放 assets/acc/<id>-worn.webp（跟 assets/av/kid 同一張畫布 320×680），在 WORN 列出來就會改用它。 */
-  const WORN = new Set([]);
+     有 Canva 畫好的整雙穿戴圖時放 assets/acc/<id>-worn-<kid|guide>.webp（跟 assets/av/<kind> 同一張畫布），在 WORN 列出來就會改用它；第 5 個數字是原本鞋子要遮掉的高度（剛好在新鞋上緣）。 */
+  const WORN = new Set(['boots', 'owlboots']);   /* Canva 畫好的整雙穿戴圖（每種身形一張：<id>-worn-kid / -guide） */
   const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
   function tintF(id, hex) {
     const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
@@ -50,10 +50,10 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
-    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false;
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY;
     (C().accSlots || []).forEach(([slot]) => {
       const id = w[slot], g = id && A[id]; if (!g) return;
-      if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') shoes = true; return; }
+      if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn-${kind}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') { shoes = true; if (g[4]) shoeY = g[4]; } return; }
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
@@ -77,7 +77,7 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${shoes ? `<clipPath id="xflnoshoe${kind}"><rect x="0" y="-20" width="100" height="${P.shoeY + 20}"/></clipPath>` : ''}
+      ${shoes ? `<clipPath id="xflnoshoe${kind}"><rect x="0" y="-20" width="100" height="${shoeY + 20}"/></clipPath>` : ''}
       ${back}<g${shoes ? ` clip-path="url(#xflnoshoe${kind})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
     </svg>`;
   }

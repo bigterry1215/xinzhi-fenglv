@@ -824,7 +824,7 @@ function home() {
     <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
     <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${esc(bh.map(c => c.name).join('、'))}住在這裡` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
     <div class="hw-mill">${millHTML()}</div>
-    <div class="hw-beasts">${bh.map(c => `<img src="${c.calm}" alt="${esc(c.name)}">`).join('')}</div>
+    ${[bh.slice(0, 2), bh.slice(2)].map((row, r) => row.length ? `<div class="hw-beasts${r ? ' back' : ''}">${row.map((c, i) => `<button type="button" class="hwb" data-k="${beastKey(c)}" style="--d:${-(i + r * 2) * 1.3}s" aria-label="${esc(c.name)}"><img src="${c.calm}" alt="${esc(c.name)}"></button>`).join('')}</div>` : '').join('')}
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
@@ -835,7 +835,153 @@ function home() {
   const ht = $('.home-top'), hl = $('.hw-left'); if (ht && hl) hl.style.top = Math.max(100, ht.offsetTop + ht.offsetHeight + 10) + 'px';
   spinMill(); handMill($('.hw-mill'));
   if (nextLoc) $('#nx').onclick = () => zonePage(nextLoc.zone);
+  homePlay();
   announce();
+}
+
+/* ---------- 風之家互動（v0.9.4）：好朋友心風獸跟親子玩 ----------
+   不算進度、不給獎勵，只存在這支手機（ls.homePlay），單純好玩。
+   1. 陪伴：會呼吸、飄動，偶爾跑到親子旁邊；點牠會跳一下、說一句話。
+   2. 心事：隨機一隻有心事（同一隻至少隔 3 小時），頭上冒小雲、換回不開心的圖；親子點牠才開始猜心情、選安撫方法，安撫完換回平靜的圖。
+   3. 一起玩：擊掌（兩個人同時按住）、餵風（輪流吹）、聊回憶（牠想起去過的據點）。 */
+const beastKey = c => Object.keys(C.CREATURES).find(k => C.CREATURES[k] === c) || '';
+const HP_REDUCE = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+let hpTimer = 0;
+/* 心事：每次回到風之家，如果現在沒有誰有心事，就隨機決定要不要讓一隻有心事；
+   同一隻安撫完以後至少隔 3 小時才會再有心事（使用者指定）。沒被點的心事會一直留著，等親子有空 */
+const SULK_GAP = 3 * 3600e3, SULK_CHANCE = 0.4;
+function hpState(keys) {
+  const st = ls.get('homePlay', {}); st.last = st.last || {};
+  if (st.sulk && !keys.includes(st.sulk)) st.sulk = '';
+  if (!st.sulk && Math.random() < SULK_CHANCE) {
+    const ok = keys.filter(k => Date.now() - (st.last[k] || 0) >= SULK_GAP);
+    if (ok.length) st.sulk = ok[Math.floor(Math.random() * ok.length)];
+  }
+  ls.set('homePlay', st);
+  return st;
+}
+function homePlay() {
+  const box = $('.home-world'), btns = [...document.querySelectorAll('.hw-beasts .hwb')]; if (!box || !btns.length) return;
+  /* 按鈕寬度跟著圖片實際寬度（百分比高度的圖片，按鈕會撐成原圖寬） */
+  const fitW = () => btns.forEach(b => { const im = b.querySelector('img'); if (im.complete && im.naturalHeight) b.style.width = (b.clientHeight * im.naturalWidth / im.naturalHeight) + 'px'; });
+  btns.forEach(b => b.querySelector('img').addEventListener('load', fitW)); fitW();
+  const st = hpState(btns.map(b => b.dataset.k));
+  if (st.sulk) { const b = box.querySelector(`[data-k="${st.sulk}"]`); if (b) { b.classList.add('sulk'); b.querySelector('img').src = C.CREATURES[st.sulk].idle; b.insertAdjacentHTML('beforeend', '<span class="hwb-cloud" aria-hidden="true">💭</span>'); b.setAttribute('aria-label', C.CREATURES[st.sulk].name + '好像有心事，點牠看看'); } }
+  btns.forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k; b.classList.contains('sulk') ? sulkFlow(k, b) : beastTap(k, b); });
+  /* 偶爾有一隻跑去親子旁邊，再走回來 */
+  clearInterval(hpTimer);
+  if (!HP_REDUCE()) hpTimer = setInterval(() => {
+    if (!document.body.contains(box)) return clearInterval(hpTimer);
+    if (document.querySelector('.overlay') || document.querySelector('.hwb-say')) return;
+    const free = btns.filter(b => !b.classList.contains('sulk') && !b.classList.contains('visit'));
+    if (!free.length || Math.random() < 0.4) return;
+    const b = free[Math.floor(Math.random() * free.length)]; b.classList.add('visit');
+    setTimeout(() => b.classList.remove('visit'), 5200);
+  }, 9000);
+}
+/* 心風獸頭上的對話泡泡；chips 是可以一起玩的按鈕 */
+function hpSay(b, text, k, chips = []) {
+  const box = b.closest('.home-world') || b.parentElement; box.querySelectorAll('.hwb-say').forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'hwb-say';
+  d.innerHTML = `<p>${esc(text)}</p>${chips.length ? `<div class="hwb-chips">${chips.map(([id, t]) => `<button type="button" data-p="${id}">${t}</button>`).join('')}</div>` : ''}`;
+  const r = b.getBoundingClientRect(), pr = box.getBoundingClientRect();
+  d.style.left = Math.max(8, Math.min(r.left - pr.left + r.width / 2 - 110, pr.width - 228)) + 'px';
+  d.style.bottom = (pr.bottom - r.top + 6) + 'px';
+  box.appendChild(d); SND.say(text, k);
+  const close = ev => { if (!d.contains(ev.target)) { d.remove(); document.removeEventListener('pointerdown', close, true); } };
+  setTimeout(() => document.addEventListener('pointerdown', close, true), 0);
+  d.querySelectorAll('[data-p]').forEach(x => x.onclick = ev => { ev.stopPropagation(); d.remove(); document.removeEventListener('pointerdown', close, true);
+    ({ five: highFive, feed: feedWind, mem: () => memoryTalk(k, b) })[x.dataset.p](k); });
+  return d;
+}
+function hpHop(b) { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); setTimeout(() => b.classList.remove('hop'), 700); }
+function beastTap(k, b) {
+  const t = (C.HOME_PLAY[k] || {}).talk || ['你們好！']; SND.sfx('tap'); hpHop(b);
+  hpSay(b, t[Math.floor(Math.random() * t.length)], k, [['five', '🙌 擊掌'], ['feed', '🌬️ 餵風'], ['mem', '💭 聊回憶']]);
+}
+/* 回憶：牠想起一起去過的據點（先找牠自己領地的），帶出親子對話 */
+function memoryTalk(k, b) {
+  const c = C.CREATURES[k], ss = P().stamps.filter(s => s.type === 'site' && s.name);
+  const mine = ss.filter(s => s.zone === c.zone), pool = mine.length ? mine : ss;
+  const st = pool[Math.floor(Math.random() * pool.length)];
+  const qs = ['你們還記得那裡有什麼嗎？', '那天你們最喜歡哪一段？', '那天誰最勇敢？', '下次想跟誰一起再去？'];
+  hpHop(b); hpSay(b, st ? `我想起上次在${st.name}，好好玩喔！${qs[Math.floor(Math.random() * qs.length)]}` : '我們一起去的地方，我都會記得喔！', k);
+}
+/* 擊掌：兩個人各按住一隻手，同時按住一下下才算 */
+function highFive(k) {
+  const c = C.CREATURES[k];
+  const o = overlay(`<div class="center stack hp-five"><h2>跟${esc(c.name)}擊掌！</h2><p class="hint">小旅人和嚮導各按住一隻手，兩個人<b>一起按住</b>不要放。</p>
+    <div class="hp-stage"><button class="hp-hand l" data-h="0" aria-label="小旅人的手">✋<small>小旅人</small></button><img src="${c.calm}" alt="" class="hp-beast"><button class="hp-hand r" data-h="1" aria-label="嚮導的手">🤚<small>嚮導</small></button></div>
+    <div class="hp-bar"><i></i></div><button class="btn soft" id="x">先不玩了</button></div>`);
+  const on = [false, false], bar = o.querySelector('.hp-bar i'); let held = 0, raf = 0, last = 0, fin = false;
+  const tick = t => { if (fin) return; const dt = last ? t - last : 0; last = t; held = on[0] && on[1] ? held + dt : Math.max(0, held - dt * 2);
+    bar.style.width = Math.min(100, held / 12) + '%';
+    if (held >= 1200) { fin = true; o.querySelector('.hp-stage').classList.add('done'); celebrate(null);
+      o.querySelector('h2').textContent = '啪！擊掌成功！'; o.querySelector('.hint').textContent = `${c.name}：「你們兩個好有默契！」`; SND.say('你們兩個好有默契！', k); o.querySelector('#x').textContent = '好開心'; return; }
+    raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  o.querySelectorAll('.hp-hand').forEach(h => { const i = +h.dataset.h;
+    h.onpointerdown = e => { e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (er) {} on[i] = true; h.classList.add('on'); if (!fin) SND.sfx('tap'); };
+    h.onpointerup = h.onpointercancel = h.onlostpointercapture = () => { on[i] = false; h.classList.remove('on'); };
+    h.oncontextmenu = e => e.preventDefault(); });
+  o.querySelector('#x').onclick = () => { fin = true; cancelAnimationFrame(raf); o.remove(); };
+}
+/* 餵風：小旅人、嚮導輪流吹，吹滿 6 口，心風獸開心地轉圈 */
+function feedWind(k) {
+  const c = C.CREATURES[k], who = ['小旅人', '嚮導'], N = 6; let n = 0;
+  const o = overlay(`<div class="center stack"><h2>一起餵${esc(c.name)}吃風</h2><p class="hint">輪流吹一口風給牠，按一下換下一個人。</p>
+    <div class="hp-stage solo"><img src="${c.calm}" alt="" class="hp-beast"></div><div class="hp-bar"><i></i></div>
+    <button class="btn" id="b"></button><button class="btn soft" id="x">先不玩了</button></div>`);
+  const btn = o.querySelector('#b'), img = o.querySelector('.hp-beast'), bar = o.querySelector('.hp-bar i');
+  const lab = () => { btn.textContent = `🌬️ 換${who[n % 2]}吹`; }; lab();
+  btn.onclick = () => { if (n >= N) return o.remove(); n++; SND.sfx('whoosh'); bar.style.width = n / N * 100 + '%';
+    img.classList.remove('gulp'); void img.offsetWidth; img.classList.add('gulp');
+    if (n >= N) { SND.sfx('chime'); img.classList.add('spin'); o.querySelector('h2').textContent = '吃飽飽了！'; o.querySelector('.hint').textContent = `${c.name}：「謝謝你們輪流餵我，肚子好暖！」`; SND.say('謝謝你們輪流餵我，肚子好暖！', k); btn.textContent = '不客氣！'; o.querySelector('#x').remove(); }
+    else lab(); };
+  o.querySelector('#x').onclick = () => o.remove();
+}
+/* 今天的心事：猜心情 → 牠說發生了什麼事 → 選一種安撫方法一起做 → 換回平靜 */
+function sulkFlow(k, b) {
+  const c = C.CREATURES[k], why = (C.HOME_PLAY[k] || {}).why || '';
+  SND.sfx('soft');
+  const o = overlay(`<div class="stack"><div class="center"><img src="${c.idle}" alt="" class="hp-beast sm"></div><h2>${esc(c.name)}今天好像怪怪的</h2>
+    <p class="hint">大家一起看看牠的樣子，牠現在是什麼心情？小旅人點一個。</p><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>
+    <button class="btn ghost" id="x">等一下再陪牠</button></div>`);
+  o.querySelector('#x').onclick = () => o.remove();
+  o.querySelectorAll('[data-m]').forEach(x => x.onclick = () => {
+    const right = x.dataset.m === c.mood || (c.feel && c.feel.includes((MOOD(x.dataset.m) || {}).name || '#'));
+    const line = (right ? `對，我今天有點${c.feel}……被你們看出來了。` : `謝謝你們猜猜看。其實我今天有點${c.feel}……`) + why;
+    SND.sfx(right ? 'correct' : 'soft'); SND.say(line, k);
+    o.querySelector('.card').innerHTML = `<div class="stack"><div class="center"><img src="${c.idle}" alt="" class="hp-beast sm"></div><p class="bubble">${esc(line)}</p>
+      <h3>我們可以怎麼陪牠？選一個一起做：</h3><div class="hp-soothe">${C.SOOTHE.map(s => `<button class="chip" data-s="${s.id}">${esc(s.name)}</button>`).join('')}</div></div>`;
+    o.querySelectorAll('[data-s]').forEach(y => y.onclick = () => soothePlay(o, k, b, C.SOOTHE.find(s => s.id === y.dataset.s)));
+  });
+}
+function soothePlay(o, k, b, s) {
+  const c = C.CREATURES[k], card = o.querySelector('.card');
+  const done = () => {
+    const st = ls.get('homePlay', {}); st.last = st.last || {}; st.last[k] = Date.now(); st.sulk = ''; ls.set('homePlay', st);
+    const line = `呼……我好多了。謝謝你們陪我${s.name}。`; SND.sfx('chime'); SND.say(line, k);
+    card.innerHTML = `<div class="stack center"><img src="${c.calm}" alt="" class="hp-beast sm glow"><h2>${esc(c.name)}平靜下來了</h2><p class="bubble">${esc(line)}</p><button class="btn" id="ok">太好了</button></div>`;
+    card.querySelector('#ok').onclick = () => o.remove();
+    b.classList.remove('sulk'); b.querySelector('img').src = c.calm; b.querySelector('.hwb-cloud')?.remove(); b.setAttribute('aria-label', c.name); hpHop(b);
+  };
+  const head = `<div class="center"><img src="${c.idle}" alt="" class="hp-beast sm"></div><h2>${esc(s.name)}</h2>`;
+  if (s.id === 'breath') {
+    card.innerHTML = `<div class="stack center">${head}<div class="hp-breath"><span>準備</span></div><p class="hint">跟著圓圈一起：圓圈變大時用鼻子吸氣，變小時用嘴巴慢慢吐氣。做 2 次。</p><button class="btn soft" id="sk">做好了</button></div>`;
+    const ci = card.querySelector('.hp-breath'), lb = ci.querySelector('span'); let i = 0, tm = 0;
+    const step = () => { if (!document.body.contains(ci)) return; if (i >= 4) return done();
+      const inh = i % 2 === 0; lb.textContent = inh ? '吸氣…' : '吐氣…'; ci.className = 'hp-breath ' + (inh ? 'in' : 'out'); SND.sfx(inh ? 'breathIn' : 'breathOut'); i++; tm = setTimeout(step, inh ? 4000 : 5000); };
+    tm = setTimeout(step, 800); card.querySelector('#sk').onclick = () => { clearTimeout(tm); done(); };
+  } else if (s.id === 'stay') {
+    card.innerHTML = `<div class="stack center">${head}<p>${esc(s.how)}</p><p class="hint">輕輕點牠，每個人輪流拍拍。</p><b class="hp-count">0 / 10</b></div>`;
+    const im = card.querySelector('.hp-beast'), ct = card.querySelector('.hp-count'); let n = 0; im.classList.add('pat');
+    im.onclick = () => { if (n >= 10) return; n++; ct.textContent = `${n} / 10`; SND.sfx('soft'); im.classList.remove('gulp'); void im.offsetWidth; im.classList.add('gulp'); if (n >= 10) setTimeout(done, 500); };
+  } else {
+    const say = s.id === 'say' ? `一起對${c.name}說：「你是不是覺得${c.feel}？沒關係，我們陪你。」` : `每個人說一件今天開心的小事，送給${c.name}聽。`;
+    card.innerHTML = `<div class="stack center">${head}<p class="bubble">${esc(say)}</p><p class="hint">說完了再按下面的按鈕。</p><button class="btn" id="ok">我們說好了</button></div>`;
+    card.querySelector('#ok').onclick = done;
+  }
 }
 
 function installTip() {

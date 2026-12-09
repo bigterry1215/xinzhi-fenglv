@@ -849,7 +849,7 @@ img.face-l{transform:scaleX(-1)}
 .hw-beasts img{height:100%;width:auto;filter:drop-shadow(0 4px 4px #4E342033);pointer-events:none}
 /* v0.9.4 風之家互動：呼吸飄動、跑去親子旁邊、點了跳一下、有心事時頭上冒小雲 */
 @keyframes hwbFloat{0%,100%{translate:0 0;scale:1 1}50%{translate:0 -5%;scale:1.02 .98}}
-@keyframes hwbVisit{0%,100%{transform:translateX(0)}35%,65%{transform:translateX(-36vw)}}
+@keyframes hwbVisit{0%,100%{transform:translateX(0)}35%,65%{transform:translateX(var(--vx,-36vw))}}
 .hw-beasts .hwb.visit{animation:hwbVisit 5s ease-in-out both}
 @keyframes hwbHop{0%,100%{transform:none}30%{transform:translateY(-18%) rotate(-6deg)}60%{transform:translateY(-6%) rotate(5deg)}}
 .hw-beasts .hwb.hop{animation:hwbHop .6s ease-out both}
@@ -962,3 +962,7 @@ img.face-l{transform:scaleX(-1)}
 .hw-next b{white-space:nowrap;font-size:clamp(15px,4.6vw,17px)}
 .hw-note{max-width:min(100%,300px)}
 .duo-tag{left:0;transform:none;z-index:3;bottom:auto;top:-30px}
+
+/* v0.9.7 心風獸靠近親子時，雙方頭上冒開心臉 */
+.hp-emo{position:absolute;width:25px;height:25px;margin:-30px 0 0 -12.5px;z-index:6;pointer-events:none;padding:2.5px;border-radius:50%;background:#FFFBF2;box-shadow:0 3px 8px #4E342030;opacity:0;animation:hpEmo 2.4s ease-out both}
+@keyframes hpEmo{0%{opacity:0;transform:translateY(10px) scale(.4)}15%{opacity:1;transform:translateY(0) scale(1.1)}25%{transform:scale(1)}80%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-14px)}}

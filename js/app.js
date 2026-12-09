@@ -955,10 +955,30 @@ function homePlay(lu) {
     if (!document.body.contains(box)) return clearInterval(hpTimer);
     if (document.querySelector('.overlay') || document.querySelector('.hwb-say')) return;
     const free = btns.filter(b => !b.classList.contains('sulk') && !b.classList.contains('visit') && !b.classList.contains('perch'));
-    if (!free.length || Math.random() < 0.4) return;
-    const b = free[Math.floor(Math.random() * free.length)]; b.classList.add('visit');
+    if (!free.length || Math.random() < 0.5) return;   /* 每 15 秒抽一次、一半機會：平均約 30 秒一次（使用者指定） */
+    const b = free[Math.floor(Math.random() * free.length)];
+    /* 走到嚮導右手邊（不會走到親子身上） */
+    const g = document.querySelector('#duo svg.person.guide') || document.querySelector('#duo'), br = b.getBoundingClientRect();
+    if (g) b.style.setProperty('--vx', Math.min(0, g.getBoundingClientRect().right - br.left - br.width * .12) + 'px');
+    b.classList.add('visit');
+    setTimeout(() => hpEmote(b), 1700);
     setTimeout(() => b.classList.remove('visit'), 5200);
-  }, 9000);
+  }, 15000);
+}
+/* 心風獸走到親子旁邊時，牠和親子頭上都冒出開心臉（v0.9.7）。有心事的那隻不會主動靠近，要親子自己去點牠 */
+/* 開心符號：水彩開心臉、愛心、音符、星星，隨機混用 */
+const EMO = ['assets/mood/happy.webp', 'assets/fx/emo-heart.webp', 'assets/fx/emo-notes.webp', 'assets/fx/emo-note.webp', 'assets/ic/star.webp'];
+function hpEmote(b) {
+  const w = b.closest('.home-world'); if (!w || !b.isConnected || document.querySelector('.overlay')) return;
+  const wr = w.getBoundingClientRect(), heads = [b, ...document.querySelectorAll('#duo svg.person')];
+  heads.forEach((el, i) => {
+    const r = el.getBoundingClientRect(), d = document.createElement('img');
+    d.src = EMO[Math.floor(Math.random() * EMO.length)]; d.alt = ''; d.className = 'hp-emo';
+    d.style.left = (r.left - wr.left + r.width / 2) + 'px'; d.style.top = (r.top - wr.top + r.height * (el === b ? .08 : .07)) + 'px';
+    d.style.animationDelay = (i * .15) + 's';
+    w.appendChild(d); setTimeout(() => d.remove(), 2600);
+  });
+  SND.sfx('star');
 }
 /* 心風獸頭上的對話泡泡；chips 是可以一起玩的按鈕 */
 function hpSay(b, text, k, chips = []) {

@@ -276,7 +276,6 @@ window.CONTENT = {
       knot:      { name: '和好結項鍊', slot: 'neck', zone: 'vine' },
       bracelet:  { name: '彩色手環',   slot: 'hand' },
       lantern:   { name: '小火種提燈', slot: 'hand', zone: 'fire' },
-      bag:       { name: '小背包',     slot: 'back' },
       cloudcape: { name: '雲朵披風',   slot: 'back', zone: 'mist' },
       boots:     { name: '雨鞋',       slot: 'feet' },
       owlboots:  { name: '羽毛小靴',   slot: 'feet', zone: 'cross' },

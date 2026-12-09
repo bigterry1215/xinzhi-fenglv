@@ -29,11 +29,11 @@ window.ART = (() => {
     guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
     hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
-    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], bag: [27, 55, 46, 'pack', [41, 60, 36, 81], [59, 60, 64, 81]], cloudcape: [14, 54, 72, 'back'], pouch: [49, 80, 24],
+    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [14, 54, 72, 'back'], pouch: [49, 80, 24],
     boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
     hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
-    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], bag: [12, 62, 46, 'pack', [41.5, 66, 37, 92], [58.5, 66, 63, 92]], cloudcape: [2, 58, 96, 'back'], pouch: [47, 93, 22],
+    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], cloudcape: [2, 58, 96, 'back'], pouch: [47, 93, 22],
     boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
@@ -50,7 +50,7 @@ window.ART = (() => {
   const EYES = { kid: [[50, 42.2, 16.2], [50.4, 42.1, 16.1], [50.1, 42.1, 16.6], [50.1, 42.1, 16.3], [49.9, 42.2, 16.1]],
     guide: [[49.2, 41.3, 15], [52.5, 41.3, 15.8], [50, 46.3, 14.2], [48.3, 44.6, 15.9], [48.1, 42.9, 16.3]] };
   let SEQ = 0;
-  const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
+  const STRAP = {};
   function tintF(id, hex) {
     const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
     return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${c[0]} 0 0 0 0 0 ${c[1]} 0 0 0 0 0 ${c[2]} 0 0 0 0 0 1 0"/></filter>`;
@@ -82,7 +82,7 @@ window.ART = (() => {
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
-        back += t; const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];
+        const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];   /* 背包本體完全在身體後面，從正面看不到，只畫兩條背帶 */
         const sp = ([x0, y0, x1, y1]) => `M${x0} ${y0} Q${x0 + (x1 - x0) * .2} ${(y0 + y1) / 2} ${x1} ${y1}`;   /* 肩帶：從肩膀上緣沿著胸前往下 */
         strap += `<g fill="none" stroke-linecap="round">${[g[4], g[5]].map(l => `<path d="${sp(l)}" stroke="${c2}" stroke-width="3.6"/><path d="${sp(l)}" stroke="${c1}" stroke-width="2.2"/>`).join('')}</g>`;
       }
@@ -143,7 +143,6 @@ window.ART = (() => {
       knot:      () => `<path d="M${50 - 16} ${bodyTop + 6} q16 22 32 0" fill="none" stroke="#6E8F4E" stroke-width="2.5"/><g transform="translate(50 ${bodyTop + 19})"><path d="M-9 0c0-6 6-6 9 0s9 6 9 0-6-6-9 0-9 6-9 0z" fill="none" stroke="#C97B9A" stroke-width="3" stroke-linecap="round"/><circle r="2.6" fill="#E96A4A"/></g>`,
       bracelet:  () => `<g transform="rotate(10 17 ${bodyTop + 18})">${['#E96A4A', '#F2C14E', '#86A367', '#8FB0C4'].map((c, k) => `<rect x="${9 + k * 4}" y="${bodyTop + 18 + armL - 14}" width="4" height="6" fill="${c}"/>`).join('')}</g>`,
       lantern:   () => `<g transform="translate(${tall ? 86 : 88} ${handY - 6}) scale(1.3)"><path d="M0 -4v6" stroke="#5b4a3e" stroke-width="2"/><rect x="-7" y="2" width="14" height="16" rx="4" fill="#F3EBDA" stroke="#B8643E" stroke-width="2"/><path d="M0 6c3 3 3 7 0 9-3-2-3-6 0-9z" fill="#E0833F"/><path d="M-8 2h16" stroke="#B8643E" stroke-width="2.5" stroke-linecap="round"/></g>`,
-      bag:       () => ({ back: `<rect x="26" y="${bodyTop + 2}" width="48" height="${torsoBot - bodyTop - 4}" rx="12" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2.5"/><rect x="16" y="${bodyTop + 30}" width="12" height="18" rx="4" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2"/><rect x="72" y="${bodyTop + 30}" width="12" height="18" rx="4" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2"/>`, front: `<g stroke="#4F6D8A" stroke-width="4" stroke-linecap="round" fill="none"><path d="M34 ${bodyTop + 12} q-2 ${(torsoBot - bodyTop) / 2} 2 ${torsoBot - bodyTop - 26}"/><path d="M66 ${bodyTop + 12} q2 ${(torsoBot - bodyTop) / 2} -2 ${torsoBot - bodyTop - 26}"/></g>` }),
       cloudcape: () => ({ back: `<path d="M22 ${bodyTop + 10} q28-16 56 0 l14 ${torsoBot - bodyTop + 4} ${[...Array(6)].map(() => 'q-7 9 -14 0').join(' ')}z" fill="#EEF4F8" stroke="#8FB0C4" stroke-width="2.5"/>`, front: `<path d="M${50 - 12} ${bodyTop + 10} q12 9 24 0" fill="none" stroke="#8FB0C4" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="${bodyTop + 16}" r="3.5" fill="#8FB0C4"/>` }),
       pouch:     () => `<path d="M24 ${torsoBot - 10} h52" stroke="#6E4A30" stroke-width="4" stroke-linecap="round"/><rect x="56" y="${torsoBot - 12}" width="16" height="13" rx="4" fill="#C97B9A" stroke="#6E4A30" stroke-width="1.5"/><circle cx="64" cy="${torsoBot - 6}" r="1.8" fill="#F2C14E"/>`,
       windpal:   () => `<g transform="translate(11 ${bodyTop - 8})"><path d="M-8 4q-4-10 4-12q4-6 9 0q8 0 6 10z" fill="#EEF4F8" stroke="#8FB0C4" stroke-width="1.8"/><circle cx="-2" cy="-1" r="1.4" fill="#3b2a20"/><circle cx="4" cy="-1" r="1.4" fill="#3b2a20"/><path d="M-1 2q2 2 4 0" stroke="#3b2a20" stroke-width="1.2" fill="none"/><path d="M8 -6q6-2 7 3" stroke="#8FB0C4" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>`,

@@ -892,3 +892,9 @@ img.face-l{transform:scaleX(-1)}
 .stamp span{white-space:nowrap}
 .stamp.long span{font-size:.86em}
 .stamp.xlong span{font-size:.76em}
+/* v0.8.6 iPhone：下一站地名不換行（Safari 算卡片寬度時會把最後一個字擠到下一行），卡片跟著地名變寬 */
+.hw-left{max-width:calc(100% - 24px)}
+.hw-next{width:max-content}
+.hw-next b{white-space:nowrap;font-size:clamp(15px,4.6vw,17px)}
+.hw-note{max-width:min(100%,300px)}
+.duo-tag{left:0;transform:none;z-index:3;bottom:auto;top:-30px}

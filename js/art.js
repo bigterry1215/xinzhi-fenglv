@@ -29,11 +29,11 @@ window.ART = (() => {
     guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
     hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
-    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [14, 54, 72, 'back'], pouch: [49, 80, 24],
+    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [24.3, 44.6, 51, 'cape'], pouch: [49, 80, 24],
     boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
     hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
-    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], cloudcape: [2, 58, 96, 'back'], pouch: [47, 93, 22],
+    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], cloudcape: [18.5, 49.5, 63, 'cape'], pouch: [47, 93, 22],
     boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
@@ -81,6 +81,7 @@ window.ART = (() => {
       if (onHead && hy) g = [g[0] + hx, g[1] + hy, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
+      else if (g[3] === 'cape') neck += t.replace(`${id}.webp`, `${id}-worn.webp`);   /* -worn：中間內裡挖空，露出身上的衣服 */   /* v0.8.6 雲朵披風：從正面包住肩膀和上手臂，畫在身體和頭之間（下巴蓋住領子），手上的東西照樣畫在最前面 */
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
         const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];   /* 背包本體完全在身體後面，從正面看不到，只畫兩條背帶 */
         const sp = ([x0, y0, x1, y1]) => `M${x0} ${y0} Q${x0 + (x1 - x0) * .2} ${(y0 + y1) / 2} ${x1} ${y1}`;   /* 肩帶：從肩膀上緣沿著胸前往下 */

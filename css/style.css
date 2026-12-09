@@ -873,3 +873,9 @@ img.face-l{transform:scaleX(-1)}
 #app[data-bg]:not([data-bg=""]) .ch-body > .btn.ghost{background:#fffd;border-radius:99px;padding:6px 16px;min-height:40px;align-self:center;margin-top:8px;text-decoration:none}
 /* 交手機頁：水彩雙手 */
 .handoff .hand-ic img{width:150px;height:auto;display:block}
+/* 家長須知 */
+.fac-btn{display:block;width:100%;margin-top:6px;padding:6px 10px;border:1.5px dashed var(--line);border-radius:12px;background:#fff8;font:inherit;font-size:14px;font-weight:700;color:var(--ink2);text-align:left;cursor:pointer}
+.fac-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.fac-q{margin:8px 0}.fac-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fac-opts button{padding:6px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.fac-opts button.on{background:var(--ink);border-color:var(--ink);color:#fff}

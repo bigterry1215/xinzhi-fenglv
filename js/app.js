@@ -218,6 +218,37 @@ function stampHTML(st, cls = '') {
 }
 function back(to = 'go') { return `<button class="btn ghost back" data-go="${to}" style="justify-content:flex-start;padding-left:0">← 返回</button>`; }
 
+/* ---------- 家長須知（v0.8.3）----------
+   去過的家長勾選廁所、停車、嬰兒車等；回報先進後台「設施回報」分頁，社工勾「社工確認」後才顯示給大家。 */
+let facCache = null;
+const facGuest = () => !!(S.session && S.session.token === 'guest');   /* 試玩隊不連後台，回報只留在這支手機 */
+async function facInfo() { if (facCache) return facCache; if (facGuest()) return (facCache = {}); try { facCache = (await API.call('facInfo')).info || {}; } catch (e) { facCache = {}; } return facCache; }
+async function facSheet(l, been) {
+  const o = overlay(`<h3>🚻 ${esc(l.name)}・家長須知</h3><div id="fi"><p class="hint">讀取中…</p></div><div id="fb"></div><button class="btn ghost" id="fx">關閉</button>`);
+  o.querySelector('#fx').onclick = () => o.remove();
+  const info = (await facInfo())[l.id], mine = (ls.get('facReports', {}) || {})[l.id];
+  const rowsHTML = d => C.FACILITY.map(([k, name]) => d[k] ? `<div class="fac-row"><span>${name}</span><b>${esc(d[k])}</b></div>` : '').join('') + (d.note ? `<p class="hint">${esc(d.note)}</p>` : '');
+  o.querySelector('#fi').innerHTML = info ? rowsHTML(info) + '<p class="hint">去過的家長提供、社工確認過。現場可能有變動。</p>'
+    : `<p class="hint">還沒有家長回報這裡的資訊。${mine ? '你們的回報已經送出，社工確認後就會顯示。' : ''}</p>`;
+  const fb = o.querySelector('#fb');
+  if (!been) { fb.innerHTML = '<p class="hint">到過這裡（解鎖以後）就可以幫忙回報。</p>'; fitSoon(); return; }
+  fb.innerHTML = `<button class="btn soft" id="fr">${mine ? '再回報一次' : '我們去過，幫忙回報'}</button>`;
+  o.querySelector('#fr').onclick = () => {
+    const pick = {};
+    fb.innerHTML = `<p class="hint">知道的才點，不確定可以跳過。</p>${C.FACILITY.map(([k, name, opts]) => `<div class="fac-q"><b>${name}</b><div class="fac-opts">${opts.map(v => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`).join('')}
+      <input id="fn" maxlength="60" placeholder="想補充的（例如：廁所在二樓）"><button class="btn" id="fs" disabled>送出</button>`;
+    fb.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; pick[k] = pick[k] === b.dataset.v ? undefined : b.dataset.v; fb.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', pick[k] === x.dataset.v)); fb.querySelector('#fs').disabled = !Object.values(pick).some(Boolean); });
+    fb.querySelector('#fs').onclick = async () => {
+      const items = {}; Object.keys(pick).forEach(k => { if (pick[k]) items[k] = pick[k]; });
+      fb.querySelector('#fs').disabled = true;
+      try { if (!facGuest()) await API.call('facReport', { locationId: l.id, items, note: fb.querySelector('#fn').value.trim() }); const all = ls.get('facReports', {}); all[l.id] = Object.assign({ at: Date.now() }, items); ls.set('facReports', all); o.remove(); toast('謝謝！社工確認後就會顯示給大家'); }
+      catch (e) { toast('沒有送出：' + e.message); fb.querySelector('#fs').disabled = false; }
+    };
+    fitSoon();
+  };
+  fitSoon();
+}
+
 /* ---------- 路由 ---------- */
 const routes = { home, house: home, go: goMap, mail: () => walk(), pass: passport, village, bag: () => backpack() };
 function go(r) {
@@ -845,7 +876,7 @@ function locPage(id) {
   const nav = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.navQ || (l.lat + ',' + l.lon))}`;
   const lockLeft = Math.max(0, P().lock.until - Date.now());
   show(`${back()}<div class="taskcard" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}・${esc(z.sel)}</span><div class="big hand">${esc(l.name)}</div>
-    <div class="gd"><div class="gd-row"><span>📍 ${esc(l.address || l.town)}</span><a class="navi" href="${nav}" target="_blank" rel="noopener">🧭 導航</a></div><div>💰 ${esc(l.fee || '')}　🕘 ${esc(l.hours || '')}</div>${l.note ? `<div class="hint clamp1">${esc(l.note)}</div>` : ''}</div><div class="wm">${zIcon(l.zone)}</div></div>
+    <div class="gd"><div class="gd-row"><span>📍 ${esc(l.address || l.town)}</span><a class="navi" href="${nav}" target="_blank" rel="noopener">🧭 導航</a></div><div>💰 ${esc(l.fee || '')}　🕘 ${esc(l.hours || '')}</div>${l.note ? `<div class="hint clamp1">${esc(l.note)}</div>` : ''}<button type="button" class="fac-btn" id="fac">🚻 家長須知：廁所、停車、嬰兒車 ▸</button></div><div class="wm">${zIcon(l.zone)}</div></div>
   ${siteDone(l.zone) && !stamped ? `<p class="hint" style="margin:6px 0 0">⭐ 這是${esc(z.name)}的第 ${spotsDone(l.zone) + 1} 個據點，完成葉片會再亮一格。</p>` : ''}
   ${zoneSpots(l.zone).length > 1 ? `<p class="hint" style="margin:8px 0 4px">這一章有 ${zoneSpots(l.zone).length} 個地點，順序隨你們，任選 3 個完成，心風獸就變成好朋友：</p><div class="spot-chips">${zoneSpots(l.zone).map(x => `<button class="chip ${x.id === id ? 'on' : ''}" data-sp="${x.id}">${esc(x.name)}${P().stamps.some(s => s.id === x.id) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
   ${!unlocked ? `<div class="card" style="margin-top:12px"><h3>到了嗎？輸入現場密語</h3><p class="hint" style="margin:4px 0">社工給的密語，或密語卡上的 6 位數（每組用一次）${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
@@ -857,6 +888,7 @@ function locPage(id) {
     : `<button class="btn" id="bs" ${doneAll ? '' : 'disabled'}>${doneAll ? C.CREATURES[z.creature]?.name + '出現了！去安撫牠' : '完成三個任務，心風獸就會出現'}</button>`}`}`, { nav: 'go' });
   $('[data-go]').onclick = () => go('go');
   $$('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp !== id) locPage(b.dataset.sp); });
+  $('#fac').onclick = () => facSheet(l, unlocked || stamped);
   const ul = $('#ul');
   if (ul) ul.onclick = async () => {
     const code = $('#code').value.trim(); if (!code) return;

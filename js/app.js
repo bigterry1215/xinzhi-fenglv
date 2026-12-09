@@ -966,12 +966,14 @@ function homePlay(lu) {
   }, 9000);
 }
 /* 心風獸走到親子旁邊時，牠和親子頭上都冒出開心臉（v0.9.7）。有心事的那隻不會主動靠近，要親子自己去點牠 */
+/* 開心符號：水彩開心臉、愛心、音符、星星，隨機混用 */
+const EMO = ['assets/mood/happy.webp', 'assets/fx/emo-heart.webp', 'assets/fx/emo-notes.webp', 'assets/fx/emo-note.webp', 'assets/ic/star.webp'];
 function hpEmote(b) {
   const w = b.closest('.home-world'); if (!w || !b.isConnected || document.querySelector('.overlay')) return;
   const wr = w.getBoundingClientRect(), heads = [b, ...document.querySelectorAll('#duo svg.person')];
   heads.forEach((el, i) => {
     const r = el.getBoundingClientRect(), d = document.createElement('img');
-    d.src = 'assets/mood/happy.webp'; d.alt = ''; d.className = 'hp-emo';
+    d.src = EMO[Math.floor(Math.random() * EMO.length)]; d.alt = ''; d.className = 'hp-emo';
     d.style.left = (r.left - wr.left + r.width / 2) + 'px'; d.style.top = (r.top - wr.top + r.height * (el === b ? .08 : .07)) + 'px';
     d.style.animationDelay = (i * .15) + 's';
     w.appendChild(d); setTimeout(() => d.remove(), 2600);

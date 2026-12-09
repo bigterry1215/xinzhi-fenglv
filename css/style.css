@@ -964,5 +964,5 @@ img.face-l{transform:scaleX(-1)}
 .duo-tag{left:0;transform:none;z-index:3;bottom:auto;top:-30px}
 
 /* v0.9.7 心風獸靠近親子時，雙方頭上冒開心臉 */
-.hp-emo{position:absolute;width:38px;height:38px;margin:-44px 0 0 -19px;z-index:6;pointer-events:none;padding:4px;border-radius:50%;background:#FFFBF2;box-shadow:0 3px 8px #4E342030;opacity:0;animation:hpEmo 2.4s ease-out both}
+.hp-emo{position:absolute;width:42px;height:42px;margin:-48px 0 0 -21px;z-index:6;pointer-events:none;padding:4px;border-radius:50%;background:#FFFBF2;box-shadow:0 3px 8px #4E342030;opacity:0;animation:hpEmo 2.4s ease-out both}
 @keyframes hpEmo{0%{opacity:0;transform:translateY(10px) scale(.4)}15%{opacity:1;transform:translateY(0) scale(1.1)}25%{transform:scale(1)}80%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-14px)}}

@@ -125,12 +125,18 @@ window.ART = (() => {
       }
       else front += t;
     });
+    /* v0.9.2 眨眼：眼皮是兩個膚色橢圓加一條睫毛線，平常收起來（scaleY 0），CSS 偶爾讓它闔上一下。位置照眼鏡用的兩眼中心（GLS／EYES），跟著頭的位移 */
+    const [lx, ly, lsp] = (GLS[kind] || EYES[kind])[hi], lr = lsp * (kind === 'guide' ? .26 : .3), lh = lsp * (kind === 'guide' ? .22 : .27), ldy = lsp * (kind === 'guide' ? .01 : .09);
+    const lum = [1, 3, 5].reduce((t, i) => t + parseInt(a.skin.substr(i, 2), 16), 0) / 765, lw = Math.max(0, (lum - .55) * .9);
+    const lsk = '#' + [1, 3, 5].map(i => Math.round(parseInt(a.skin.substr(i, 2), 16) * (1 - lw) + 255 * lw).toString(16).padStart(2, '0')).join('');
+    const lids = `<g class="lids">${[-1, 1].map(sd => { const cx = (lx + HX + sd * lsp / 2).toFixed(2), cy = (ly + HY + ldy).toFixed(2);
+      return `<g class="lid" style="transform-origin:${cx}px ${(ly + HY + ldy - lh).toFixed(2)}px"><ellipse cx="${cx}" cy="${cy}" rx="${lr.toFixed(2)}" ry="${lh.toFixed(2)}" fill="${lsk}"/><path d="M${(+cx - lr * .95).toFixed(2)} ${(+cy + lh * .55).toFixed(2)} q${(lr * .95).toFixed(2)} ${(lh * .5).toFixed(2)} ${(lr * 1.9).toFixed(2)} 0" fill="none" stroke="#3b2a20" stroke-width="${(lr * .16).toFixed(2)}" stroke-linecap="round"/></g>`; }).join('')}</g>`;
     /* aspect-ratio：iPhone Safari 在自動寬度的容器裡會把沒有寬度的 SVG 縮成一個小點（v0.8.5） */
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible;aspect-ratio:100/${P.H}" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}${sc ? `<clipPath id="${sc}"><path d="${P.shoulder}"/></clipPath>` : ''}${HY ? `<filter id="${k}k"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="${mk}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/></mask><mask id="${mk}h" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/>${sc ? `<image href="${d}b-shirt.webp" x="${P.x}" y="${-P.shoulderUp}" width="${P.w}" height="${P.h}" filter="url(#${k}k)" clip-path="url(#${sc})"/>` : ''}</mask>` : ''}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
       ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
-      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${ringFront}${front}
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${lids}${ringFront}${front}
     </svg>`;
   }
 

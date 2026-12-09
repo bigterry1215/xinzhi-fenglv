@@ -307,6 +307,12 @@ function welcome() {
     <button class="btn kv-enter" id="enter">點擊進入遊戲</button>
   </div>`);
   $('#enter').onclick = () => login();
+  /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
+  const t = $('.kv-title'); let lp = 0;
+  const up = () => clearTimeout(lp);
+  t.onpointerdown = () => { up(); lp = setTimeout(() => { toast('進入試玩模式'); startDemo(); }, 3000); };
+  t.onpointerup = t.onpointerleave = t.onpointercancel = up;
+  t.oncontextmenu = e => e.preventDefault();
 }
 /* 剪影：除了序章認識的火龍，其他心風獸在親子第一次進入牠的據點任務前，都只顯示剪影 */
 /* 這支手機見過／安撫過哪些心風獸：開場主畫面跟著解鎖（登出也保留） */
@@ -374,7 +380,6 @@ function register() {
 function login() {
   const saved = ls.get('lastTeam', ''), savedPin = saved && ls.get('savedPin', null);
   const pin0 = savedPin && savedPin.team === saved ? atob(savedPin.p) : '';
-  const guest = S.session && S.session.token === 'guest';
   show(`${back()}<h2>進入旅隊</h2>
   <form id="f"><label for="tn">旅隊名稱</label><input id="tn" required maxlength="12" autocomplete="username" placeholder="例如：小星星隊" value="${esc(saved)}">
   <label for="pn">4 位數密碼</label><input id="pn" class="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="current-password" value="${esc(pin0)}">
@@ -384,10 +389,8 @@ function login() {
   <p class="err" id="er" style="margin:4px 0"></p><button class="btn">進入遊戲</button></form>
   <button class="btn ghost" id="fg" style="min-height:40px">忘記密碼？</button>
   <div class="login-more"><p class="hint center" style="margin:0 0 6px">還沒有旅隊？</p>
-    <div class="row"><button class="btn soft" id="b-new">建立新旅隊</button><button class="btn soft" id="b-demo">${guest ? '繼續試玩' : '直接試玩'}</button></div></div>
-  <button class="staff-link" id="b-staff">社工登入</button>`);
-  $('#b-staff').onclick = openStaff;
-  $('[data-go]').onclick = welcome; $('#fg').onclick = recover; $('#b-new').onclick = register; $('#b-demo').onclick = startDemo;
+    <div class="row"><button class="btn soft" id="b-new">建立新旅隊</button></div></div>`);
+  $('[data-go]').onclick = welcome; $('#fg').onclick = recover; $('#b-new').onclick = register;
   if (saved && !pin0) setTimeout(() => $('#pn') && $('#pn').focus(), 50);
   $('#rp').onchange = () => { if ($('#rp').checked) $('#rm').checked = true; $('#rpw').hidden = !$('#rp').checked; };
   $('#f').onsubmit = async e => {
@@ -405,13 +408,13 @@ function login() {
   };
 }
 
-/* 社工登入（v0.5.5）：登入頁最下面的小字。要管理密碼才進得去，家長進不來 */
+/* 社工登入（v0.9.2 起放在風之家 ⚙️ 設定裡，原本登入頁下方的小字拿掉了）。要管理密碼才進得去，家長進不來 */
 function openStaff() {
   if (!window.XFL_ADMIN) return toast('社工管理還沒載入，請重新整理');
   const app = document.getElementById('app');
   const d = document.createElement('div'); d.className = 'staff-layer'; d.innerHTML = '<main class="screen" id="staffm"></main>';
   document.body.appendChild(d); app.hidden = true;
-  XFL_ADMIN.open(d.querySelector('main'), () => { d.remove(); app.hidden = false; login(); });
+  XFL_ADMIN.open(d.querySelector('main'), () => { d.remove(); app.hidden = false; boot(); });
 }
 
 /* 社工公告：回到風之家時，有新的公告就跳出來一次（14 天內、還沒看過的最新一則） */
@@ -825,7 +828,9 @@ function home() {
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
-  $('#duo').onclick = () => avatarEditor(false);
+  /* 點人物：大家先開心地跳一下，再打開換裝 */
+  $('#duo').onclick = e => { const d = e.currentTarget; if (d.classList.contains('hop')) return; d.classList.add('hop');
+    setTimeout(() => avatarEditor(false), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 480); };
   /* 隊名比較長、換成兩行時，下一站卡片跟著往下，不會蓋住隊名 */
   const ht = $('.home-top'), hl = $('.hw-left'); if (ht && hl) hl.style.top = Math.max(100, ht.offsetTop + ht.offsetHeight + 10) + 'px';
   spinMill(); handMill($('.hw-mill'));
@@ -1481,10 +1486,12 @@ function houseMenu() {
     <div class="row"><button class="btn soft" id="cc">清除暫存</button><button class="btn soft" id="lo">登出</button></div>
     ${API.mode === 'local' ? '<button class="btn soft" id="rs">試玩用：清空進度重新玩</button>' : ''}
     ${API.mode === 'local' || isPlay() || ls.get('strictSim', false) ? `<button class="btn soft" id="sim">${ls.get('strictSim', false) ? '✓ 模擬正式家庭中（不能跳過）・按這裡關掉' : '試玩用：模擬正式家庭（不能跳過）'}</button>` : ''}
+    <button class="btn ghost" id="stf" style="min-height:36px">🔒 社工登入</button>
     <button class="btn" id="cl">關閉</button>
     <p class="hint center" style="margin:0">回憶卡收在「護照・卡冊」　心之風旅 v${esc(CONFIG.VERSION)}</p></div>`);
   const q = k => o.querySelector(k), close = () => o.remove();
   q('#cl').onclick = close;
+  q('#stf').onclick = () => { close(); openStaff(); };
   o.querySelectorAll('[data-vol]').forEach(r => r.oninput = () => { SND.setVol(r.dataset.vol, r.value / 100); r.nextElementSibling.textContent = r.value; });
   o.querySelectorAll('[data-vol]').forEach(r => r.onchange = () => { if (r.dataset.vol === 's') SND.sfx('star'); if (r.dataset.vol === 'v') SND.say('這是語音的大小。', 'wisp'); });
   q('#vt').onclick = () => { SND.sfx('chime'); setTimeout(() => SND.say('音樂、音效和語音，這樣聽起來剛好嗎？', 'wisp'), 600); };

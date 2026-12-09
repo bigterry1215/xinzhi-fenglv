@@ -980,3 +980,4 @@ img.face-l{transform:scaleX(-1)}
 .hp-beast.m-angry{animation:hpCool 1.4s ease-in-out}
 @keyframes hpCool{15%,45%{transform:rotate(-5deg)}30%,60%{transform:rotate(5deg)}100%{transform:none}}
 .hp-tip{margin:0;padding:8px 12px;border-radius:12px;background:#EEF4E6;color:var(--ink2);font-size:14px;text-align:left}
+.overlay:has(.hp-feed){place-items:safe center;overflow-y:auto}

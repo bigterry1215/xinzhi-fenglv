@@ -1040,7 +1040,8 @@ const FEED_NEG = new Set(['sad', 'angry', 'scared']);
 /* 回傳 [心風獸說的話, 給大人的小提醒]。嚮導（家長）選了負面心情（難過、生氣、害怕）時，聊聊的對象一律是社工老師（使用者指定） */
 function feedLine(m1, m2) {
   const g = (S.avatar && S.avatar.guide && S.avatar.guide.title) || '嚮導', talk = FEED_NEG.has(m2.id) || Math.random() < 0.5 ? '社工老師' : g;
-  const ask = `想跟${talk}說說發生什麼事嗎？`;
+  /* 有人選了難過、生氣、害怕：問發生什麼事；都是開心、平靜、驚訝：邀請分享今天的事 */
+  const ask = FEED_NEG.has(m1.id) || FEED_NEG.has(m2.id) ? `想跟${talk}說說發生什麼事嗎？` : `想跟${talk}分享今天的事嗎？`;
   if (m1.id === 'angry' && m2.id === 'angry') return ['哇，兩股好燙的風！你們都生氣了，沒關係，生氣是在說「我很在意」。我們先一起再慢慢吐一口氣，讓風涼一點。等心情軟一點了，再輪流說說自己在意的是什麼吧～也可以找社工老師聊聊喔。',
     '大人小提醒：先照顧好自己的情緒，再陪孩子說說看。'];
   if (m1.id === m2.id) return [`你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, '你們')}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`, ''];
@@ -1068,6 +1069,7 @@ function feedWind(k) {
   /* 一口：吸氣 4 秒（同時量環境音）→ 吐氣（最多 7 秒，停下來 0.8 秒就算吐完） */
   const breath = () => {
     if (closed) return;
+    o.querySelector('.hp-feed > .hint')?.remove();   /* 開始以後把說明收起來，小手機才放得下 */
     if (turn >= FEED_TURNS) return finish();
     const p = who[turn % 2];
     step.innerHTML = `<p class="hp-who">換<b>${p}</b>：你現在是什麼心情？</p><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>`;
@@ -1118,7 +1120,7 @@ function feedWind(k) {
     stop(); const st = ls.get('homePlay', {}); st.fed = st.fed || {}; st.fed[k] = Date.now(); ls.set('homePlay', st);
     const line = '謝謝你們把心情分給我，我吃得飽飽的，心也好平靜！';
     SND.sfx('chime'); SND.say(line, k); bar.style.width = '100%'; img.classList.add('spin');
-    o.querySelector('h2').textContent = `${c.name}吃飽飽了！`; o.querySelector('.hint').remove(); o.querySelector('#x').remove();
+    o.querySelector('h2').textContent = `${c.name}吃飽飽了！`; o.querySelector('#x').remove();
     step.innerHTML = `<p class="bubble">${esc(line)}</p><p class="hint">說出心情、再慢慢吐氣，能讓身體和心都放鬆。下次生氣、難過或緊張的時候，也可以一起試試看。</p><button class="btn" id="ok">不客氣！</button>`;
     step.querySelector('#ok').onclick = () => o.remove();
   };

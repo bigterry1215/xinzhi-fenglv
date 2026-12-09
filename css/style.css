@@ -865,7 +865,7 @@ img.face-l{transform:scaleX(-1)}
 .hp-beast.sm{height:110px}
 .hp-beast.glow{filter:drop-shadow(0 0 14px #FFD166)}
 .hp-beast.gulp{animation:hwbHop .45s ease-out}
-.hp-beast.spin{animation:hpSpin 1s ease-in-out}
+.hp-beast.spin{animation:hpJoy 1.2s ease-in-out}
 .hp-beast.pat{cursor:pointer;height:150px}
 @keyframes hpSpin{to{transform:rotate(360deg)}}
 .hp-stage{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;user-select:none;-webkit-user-select:none}
@@ -973,7 +973,8 @@ img.face-l{transform:scaleX(-1)}
 .hp-beast.eat{animation:hpEat .6s ease-in-out infinite}
 @keyframes hpEat{50%{transform:scale(1.06,.95)}}
 #hold{touch-action:none;-webkit-user-select:none;user-select:none}#hold.on{background:#86A367;box-shadow:0 1px 0 #5c7a45;transform:translateY(3px)}
-.hp-beast.m-happy{animation:hpSpin 1s ease-in-out}
+.hp-beast.m-happy{animation:hpJoy 1.2s ease-in-out}
+@keyframes hpJoy{15%{transform:translateY(-14px) rotate(-6deg)}30%{transform:translateY(0) rotate(0)}45%{transform:translateY(-10px) rotate(6deg)}60%{transform:translateY(0)}75%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}100%{transform:none}}
 .hp-beast.m-sad{animation:hpLean 1.6s ease-in-out}
 @keyframes hpLean{50%{transform:translateY(6px) scale(1.1)}}
 .hp-beast.m-angry{animation:hpCool 1.4s ease-in-out}

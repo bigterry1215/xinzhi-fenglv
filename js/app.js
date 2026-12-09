@@ -967,6 +967,22 @@ function homePlay(lu) {
     setTimeout(() => hpEmote(b), 1700);
     setTimeout(() => b.classList.remove('visit'), 5200);
   }, 15000);
+  /* v0.9.9 偶爾有一隻自己換成新姿勢約 3 秒再換回來（小焰伸懶腰、小岩揮手、霧霧轉圈、藤藤捧小芽、咕咕拍翅膀）（使用者指定：偶爾自己換） */
+  clearInterval(hpPoseTimer);
+  if (!HP_REDUCE()) hpPoseTimer = setInterval(() => {
+    if (!document.body.contains(box)) return clearInterval(hpPoseTimer);
+    if (document.querySelector('.overlay') || document.querySelector('.hwb-say') || Math.random() < 0.6) return;
+    const free = btns.filter(b => HW_POSE[b.dataset.k] && !b.classList.contains('sulk') && !b.classList.contains('visit') && !b.classList.contains('posing'));
+    if (free.length) hwPose(free[Math.floor(Math.random() * free.length)]);
+  }, 12000);
+}
+let hpPoseTimer = 0;
+const HW_POSE = { dragon: 'assets/creatures/pose/dragon.webp', giant: 'assets/creatures/pose/giant.webp', ghost: 'assets/creatures/pose/ghost.webp', vine: 'assets/creatures/pose/vine.webp', keeper: 'assets/creatures/keeper-fly.webp' };
+function hwPose(b) {
+  const im = new Image(); im.className = 'hwb-pose'; im.alt = ''; im.src = HW_POSE[b.dataset.k];
+  const go = () => { if (!b.isConnected || b.classList.contains('sulk')) return; b.appendChild(im); b.classList.add('posing');
+    setTimeout(() => { b.classList.remove('posing'); im.remove(); }, 3200); };
+  im.complete ? go() : (im.onload = go);
 }
 /* 心風獸走到親子旁邊時，牠和親子頭上都冒出開心臉（v0.9.7）。有心事的那隻不會主動靠近，要親子自己去點牠 */
 /* 開心符號：水彩開心臉、愛心、音符、星星，隨機混用 */

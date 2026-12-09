@@ -1011,3 +1011,8 @@ img.face-l{transform:scaleX(-1)}
 .hw-beasts .hwb[data-k="keeper"] img{transform-origin:50% 92%;animation:ambOwl 8s ease-in-out var(--d,0s) infinite}
 @keyframes ambOwl{0%,18%,100%{transform:none}24%,36%{transform:rotate(-7deg)}42%,54%{transform:rotate(6deg)}60%{transform:none}78%,86%{transform:rotate(-13deg) translateX(-2%)}92%{transform:none}}
 @media (prefers-reduced-motion:reduce){.hw-beasts .amb{display:none}.hw-beasts .hwb img{animation:none!important}}
+/* v0.9.9 新姿勢：疊一張姿勢圖在原位，原圖和小動畫先藏起來，約 3 秒後換回 */
+.hw-beasts .hwb-pose{position:absolute;left:50%;bottom:0;height:94%;width:auto;max-width:none;translate:-50% 0;animation:hwbPoseIn .35s ease-out both}
+.hw-beasts .hwb[data-k="keeper"] .hwb-pose{height:80%;bottom:12%}
+.hw-beasts .hwb.posing > img:first-child,.hw-beasts .hwb.posing .amb{opacity:0;animation:none!important}
+@keyframes hwbPoseIn{0%{opacity:0;transform:scale(.85,1.1)}60%{opacity:1;transform:scale(1.05,.96)}100%{opacity:1;transform:none}}

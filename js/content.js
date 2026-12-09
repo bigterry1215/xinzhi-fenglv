@@ -263,7 +263,7 @@ window.CONTENT = {
   STICKERS: [
     { id: 'cheer', name: '加油' },
     { id: 'wow',   name: '讚嘆' },
-    { id: 'been',  name: '我也去過' }
+    { id: 'been',  name: '我也玩過' }
   ],
 
   /* 全村足跡共同目標 */

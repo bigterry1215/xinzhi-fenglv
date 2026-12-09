@@ -110,7 +110,8 @@ window.ART = (() => {
       }
       else front += t;
     });
-    return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
+    /* aspect-ratio：iPhone Safari 在自動寬度的容器裡會把沒有寬度的 SVG 縮成一個小點（v0.8.5） */
+    return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible;aspect-ratio:100/${P.H}" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
       ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
@@ -159,7 +160,7 @@ window.ART = (() => {
     const L = tall ? 60 : 46, hy = bodyTop + 18 + L * 0.985 - 2;
     const eye = x => `<ellipse cx="${x}" cy="${headY + 4}" rx="3" ry="3.8" fill="#3b2a20"/><circle cx="${x + 1}" cy="${headY + 2.6}" r="1.1" fill="#fff"/>`;
     const brow = x => `<path d="M${x - 4} ${headY - 4} q4 -3 8 0" stroke="${sh(hairC, .9)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>`;
-    return `<svg viewBox="0 0 100 ${H}" class="person ${kind}" aria-hidden="true">
+    return `<svg viewBox="0 0 100 ${H}" class="person ${kind}" style="aspect-ratio:100/${H}" aria-hidden="true">
       <defs>
         <filter id="xflwc" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter>
         <radialGradient id="sk${uid}" cx=".38" cy=".34" r=".8"><stop offset="0" stop-color="${sh(skin, 1.07)}"/><stop offset=".7" stop-color="${skin}"/><stop offset="1" stop-color="${sh(skin, .88)}"/></radialGradient>

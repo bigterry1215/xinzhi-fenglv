@@ -843,7 +843,7 @@ img.face-l{transform:scaleX(-1)}
 .hws.air{left:5%;bottom:58%}
 /* 個別大小（以嚮導身高為準：17% 約等於嚮導的 55%）：藤藤 60%、咕咕 45%，其他 55% */
 .hws.k-vine{height:18.5%}.hws.k-keeper{height:13.9%}
-.hws.roof{right:9%;bottom:55%;z-index:2}
+.hws.roof{right:19%;bottom:56%;z-index:0}
 .hw-beasts .hwb.perch{animation-duration:4.6s}
 .hw-beasts .hwb{position:relative;height:100%;flex:none;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:hwbFloat 3.4s ease-in-out var(--d,0s) infinite;transition:transform 2.4s ease-in-out}
 .hw-beasts img{height:100%;width:auto;filter:drop-shadow(0 4px 4px #4E342033);pointer-events:none}

@@ -834,10 +834,18 @@ img.face-l{transform:scaleX(-1)}
 @keyframes duoBlink{0%,93%,100%{transform:scaleY(0)}95.5%,96.5%{transform:scaleY(1)}}
 @keyframes duoHop{0%{translate:0 0;scale:1.04 .94}35%{translate:0 -11%;scale:.97 1.04}70%{translate:0 0;scale:1.05 .95}100%{translate:0 0;scale:1 1}}
 .hw-beasts{position:absolute;left:44%;bottom:4%;height:17%;display:flex;align-items:flex-end;gap:0;z-index:2;flex-wrap:nowrap}
-/* 3 隻以上：前兩隻站前排，其他站在風車門口的後排（小一點） */
-.hw-beasts{z-index:3}.hw-beasts.back{left:auto;right:2%;bottom:29%;height:9%;z-index:1}
-.hw-beasts .hwb:last-child{margin-right:0}
-.hw-beasts .hwb{position:relative;height:100%;flex:none;margin-right:-8%;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:hwbFloat 3.4s ease-in-out var(--d,0s) infinite;transition:transform 2.4s ease-in-out}
+/* v0.9.6 站位：每隻心風獸一個位置，大小都一樣（畫面高度 17%），分散在整個畫面。
+   s1 右下前景、s2 風車門前、s3 左邊山坡（親子後面）；團聚時 air 飄在左上空中、roof 停在風車頂 */
+.hw-beasts.hws{left:auto;right:auto;z-index:3}
+.hws.s1{right:1%;bottom:3%}
+.hws.s2{right:20%;bottom:17%;z-index:1}
+.hws.s3{left:2%;bottom:39%;z-index:1}
+.hws.air{left:5%;bottom:58%}
+/* 個別大小（以嚮導身高為準：17% 約等於嚮導的 55%）：藤藤 60%、咕咕 45%，其他 55% */
+.hws.k-vine{height:18.5%}.hws.k-keeper{height:13.9%}
+.hws.roof{right:19%;bottom:56%;z-index:0}
+.hw-beasts .hwb.perch{animation-duration:4.6s}
+.hw-beasts .hwb{position:relative;height:100%;flex:none;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:hwbFloat 3.4s ease-in-out var(--d,0s) infinite;transition:transform 2.4s ease-in-out}
 .hw-beasts img{height:100%;width:auto;filter:drop-shadow(0 4px 4px #4E342033);pointer-events:none}
 /* v0.9.4 風之家互動：呼吸飄動、跑去親子旁邊、點了跳一下、有心事時頭上冒小雲 */
 @keyframes hwbFloat{0%,100%{translate:0 0;scale:1 1}50%{translate:0 -5%;scale:1.02 .98}}

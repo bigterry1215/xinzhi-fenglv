@@ -869,14 +869,14 @@ function home() {
   /* 下一站：還沒開始的領地優先；都開始了，就找還沒變成好朋友的領地、還沒去過的據點 */
   const leads = C.LOCATIONS.filter(l => l.active && l.lead).sort((a, b) => a.stage - b.stage);
   const nextLoc = leads.find(l => !siteDone(l.zone)) || (() => { const z = ZONE_ORDER.find(z => !friendDone(z)); return z && zoneSpots(z).find(l => !P().stamps.some(s => s.id === l.id)); })();
-  const bh = beastsHome(), walkOn = feat('walk');
+  const bh = beastsHome(), walkOn = feat('walk'), lu = hpLineup(bh);
   /* v0.8 風之家：背景鋪滿整個畫面，風車、親子、好朋友心風獸都站在草地上；下一站的提示放在左上角，不壓縮畫面 */
   show(`<div class="home-world" id="sc">
     <div class="top home-top"><div><div class="hint">旅隊</div><h1 class="team">${esc(S.team.name)}</h1></div><span class="row" style="flex:none;gap:6px"><span class="badge">🌀 ${bladesDone()} / 5</span><button class="gear" id="gear" aria-label="設定">⚙️</button></span></div>
     <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
-    <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${esc(bh.map(c => c.name).join('、'))}住在這裡` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
+    <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${lu.note}` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
     <div class="hw-mill">${millHTML()}</div>
-    ${[bh.slice(0, 2), bh.slice(2)].map((row, r) => row.length ? `<div class="hw-beasts${r ? ' back' : ''}">${row.map((c, i) => `<button type="button" class="hwb" data-k="${beastKey(c)}" style="--d:${-(i + r * 2) * 1.3}s" aria-label="${esc(c.name)}"><img src="${c.calm}" alt="${esc(c.name)}"></button>`).join('')}</div>` : '').join('')}
+    ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${C.CREATURES[k].calm}" alt="${esc(C.CREATURES[k].name)}"></button></div>`).join('')}
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
@@ -887,7 +887,7 @@ function home() {
   const ht = $('.home-top'), hl = $('.hw-left'); if (ht && hl) hl.style.top = Math.max(100, ht.offsetTop + ht.offsetHeight + 10) + 'px';
   spinMill(); handMill($('.hw-mill'));
   if (nextLoc) $('#nx').onclick = () => zonePage(nextLoc.zone);
-  homePlay();
+  homePlay(lu);
   announce();
 }
 
@@ -912,12 +912,41 @@ function hpState(keys) {
   ls.set('homePlay', st);
   return st;
 }
-function homePlay() {
+/* 誰在家（v0.9.6）：好朋友 3 隻以內全部在家；4 隻以上平常隨機 2～3 隻在家、其他出去散步，
+   大約 1/6 的機會大家都回來（團聚：霧霧飄在空中、咕咕停在風車頂，大小都不縮）。
+   有心事的那隻一定在家。同一批維持 20 分鐘，切換分頁回來不會一直換。 */
+const HP_KEEP = 20 * 60e3, REUNION_CHANCE = 1 / 6;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function hpLineup(bh) {
+  const all = bh.map(beastKey).filter(Boolean), st = hpState(all), nm = k => esc(C.CREATURES[k].name);
+  let w = st.who, fresh = false;
+  const ok = w && Date.now() - w.at < HP_KEEP && w.keys.every(k => all.includes(k)) && (!st.sulk || w.keys.includes(st.sulk)) && (w.reunion ? w.keys.length === all.length : all.length > 3 || w.keys.length === all.length);
+  if (!ok) {
+    fresh = true;
+    const reunion = all.length > 3 && Math.random() < REUNION_CHANCE;
+    let keys = all;
+    if (all.length > 3 && !reunion) {
+      const m = Math.random() < 0.5 ? 2 : 3, rest = shuffle(all.filter(k => k !== st.sulk));
+      keys = (st.sulk ? [st.sulk] : []).concat(rest).slice(0, m);
+    }
+    w = st.who = { at: Date.now(), keys, reunion }; ls.set('homePlay', st);
+  }
+  const ground = ['s1', 's2', 's3'], list = [];
+  let gk = shuffle(w.keys);
+  if (w.reunion) { if (gk.includes('ghost')) list.push(['ghost', 'air']); if (gk.includes('keeper')) list.push(['keeper', 'roof']); gk = gk.filter(k => k !== 'ghost' && k !== 'keeper'); }
+  gk.forEach((k, i) => list.push([k, ground[i] || 's3']));
+  const out = all.filter(k => !w.keys.includes(k));
+  const note = w.reunion ? '今天大家都在家！' : out.length ? `${w.keys.map(nm).join('、')}在家，${out.map(nm).join('、')}出去散步了` : `${w.keys.map(nm).join('、')}住在這裡`;
+  return { list, note, reunion: w.reunion, party: w.reunion && fresh, st };
+}
+function homePlay(lu) {
   const box = $('.home-world'), btns = [...document.querySelectorAll('.hw-beasts .hwb')]; if (!box || !btns.length) return;
   /* 按鈕寬度跟著圖片實際寬度（百分比高度的圖片，按鈕會撐成原圖寬） */
   const fitW = () => btns.forEach(b => { const im = b.querySelector('img'); if (im.complete && im.naturalHeight) b.style.width = (b.clientHeight * im.naturalWidth / im.naturalHeight) + 'px'; });
   btns.forEach(b => b.querySelector('img').addEventListener('load', fitW)); fitW();
-  const st = hpState(btns.map(b => b.dataset.k));
+  const st = lu.st;
+  /* 團聚：大家輪流跳一下，打招呼 */
+  if (lu.party) setTimeout(() => { toast('🎉 心風獸大家都回家了！'); SND.sfx('cheer'); btns.forEach((b, i) => setTimeout(() => hpHop(b), 300 + i * 250)); }, 700);
   if (st.sulk) { const b = box.querySelector(`[data-k="${st.sulk}"]`); if (b) { b.classList.add('sulk'); b.querySelector('img').src = C.CREATURES[st.sulk].idle; b.insertAdjacentHTML('beforeend', '<span class="hwb-cloud" aria-hidden="true">💭</span>'); b.setAttribute('aria-label', C.CREATURES[st.sulk].name + '好像有心事，點牠看看'); } }
   btns.forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k; b.classList.contains('sulk') ? sulkFlow(k, b) : beastTap(k, b); });
   /* 偶爾有一隻跑去親子旁邊，再走回來 */
@@ -925,7 +954,7 @@ function homePlay() {
   if (!HP_REDUCE()) hpTimer = setInterval(() => {
     if (!document.body.contains(box)) return clearInterval(hpTimer);
     if (document.querySelector('.overlay') || document.querySelector('.hwb-say')) return;
-    const free = btns.filter(b => !b.classList.contains('sulk') && !b.classList.contains('visit'));
+    const free = btns.filter(b => !b.classList.contains('sulk') && !b.classList.contains('visit') && !b.classList.contains('perch'));
     if (!free.length || Math.random() < 0.4) return;
     const b = free[Math.floor(Math.random() * free.length)]; b.classList.add('visit');
     setTimeout(() => b.classList.remove('visit'), 5200);

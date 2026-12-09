@@ -299,7 +299,10 @@ function welcome() {
       <i class="gust g1"></i><i class="gust g2"></i><i class="gust g3"></i>
       ${on('ghost') ? `<div class="kb kb-ghost${cl('ghost')}"><img src="${im('ghost')}" alt=""></div>` : ''}
       <div class="kv-mill2">${A.windmill(blades)}</div>
-      ${on('keeper') ? `<div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
+      ${on('keeper') ? (tb.keeper === 'calm'
+        /* v0.9.9 平靜的咕咕在天空飛（張開翅膀的圖）；還在緊張的咕咕停在風車屋頂、冒汗 */
+        ? `<div class="kb kb-keeper fly"><img src="assets/creatures/keeper-fly.webp" alt=""></div>`
+        : `<div class="kb kb-keeper"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>`) : ''}
       ${on('dragon') ? `<div class="kb kb-dragon${cl('dragon')}"><img src="${im('dragon')}" alt=""><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></div>` : ''}
       ${on('dragon') && on('vine') && !(tb.dragon === 'calm' && tb.vine === 'calm') ? '<i class="kb-crack"></i>' : ''}
       ${on('vine') ? `<div class="kb kb-vine${cl('vine')}"><img src="${im('vine')}" alt=""><i class="tear"></i></div>` : ''}

@@ -976,3 +976,8 @@ img.face-l{transform:scaleX(-1)}
 @keyframes hpCool{15%,45%{transform:rotate(-5deg)}30%,60%{transform:rotate(5deg)}100%{transform:none}}
 .hp-tip{margin:0;padding:8px 12px;border-radius:12px;background:#EEF4E6;color:var(--ink2);font-size:14px;text-align:left}
 .overlay:has(.hp-feed){place-items:safe center;overflow-y:auto}
+/* v0.9.9 開場：平靜的咕咕在右上天空盤旋、拍翅膀 */
+.kv-stage2 .kb-keeper.fly{left:64%;top:9%;width:28%;z-index:4;animation:owlGlide 9s ease-in-out infinite}
+.kv-stage2 .kb-keeper.fly img{animation:owlFlap .9s ease-in-out infinite;transform-origin:50% 45%}
+@keyframes owlGlide{0%,100%{transform:translate(0,0) rotate(-3deg)}25%{transform:translate(-14%,10%) rotate(2deg)}50%{transform:translate(-30%,2%) rotate(4deg)}75%{transform:translate(-12%,-6%) rotate(-1deg)}}
+@keyframes owlFlap{0%,100%{transform:scale(1,1) translateY(0)}50%{transform:scale(.94,1.04) translateY(-4%)}}

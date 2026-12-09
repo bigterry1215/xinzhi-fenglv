@@ -299,7 +299,7 @@ window.CONTENT = {
       boots:     { name: '雨鞋',       slot: 'feet' },
       owlboots:  { name: '羽毛小靴',   slot: 'feet', zone: 'cross' },
       pouch:     { name: '小腰包',     slot: 'waist' },
-      windpal:   { name: '小風球',     slot: 'pal' }
+      windpal:   { name: '小風球',     slot: 'pal', solo: true }   /* solo：全隊只有一個人能戴（v0.9.0） */
     },
     /* 舊存檔的單一配飾編號 → 新配飾（0 不戴） */
     accOld: [null, 'hat', 'scarf', 'star', 'glasses', 'lantern', 'leafcrown', 'cloudcape', 'knot', 'owlboots'],

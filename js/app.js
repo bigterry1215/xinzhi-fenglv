@@ -602,6 +602,11 @@ function avatarEditor(first, given, onDone, onBack) {
   const CATS = [['hair', '髮型'], ['hc', '髮色'], ['skin', '膚色'], ['outfit', '衣服'], ['acc', '配飾']];
   const SLOTS = C.AVATAR.accSlots, ITEMS = C.AVATAR.accItems;
   let slot = SLOTS[0][0];
+  /* solo 配飾（小風球）全隊只能一個人戴：誰戴著，其他人的按鈕就顯示「已被誰配戴」，要先從那個人身上拿下來 */
+  const MEM = () => [...kl.map(k => [k, k.name || '小旅人']), [av.guide, (av.guide && av.guide.title) || '嚮導']];
+  const holder = (id, a) => { const m = MEM().find(([p]) => p && p !== a && p.wear && p.wear[ITEMS[id].slot] === id); return m && m[1]; };
+  Object.keys(ITEMS).filter(id => ITEMS[id].solo).forEach(id => { let seen = false;   /* 舊存檔可能好幾個人都戴著：留第一個 */
+    MEM().forEach(([p]) => { if (p && p.wear && p.wear[ITEMS[id].slot] === id) { if (seen) p.wear = Object.assign({}, p.wear, { [ITEMS[id].slot]: undefined }); seen = true; } }); });
   const draw = () => {
     const a = who === 'guide' ? av.guide : kl[+who.slice(1)];
     const OPT = {
@@ -610,7 +615,7 @@ function avatarEditor(first, given, onDone, onBack) {
       hc: () => `<div class="opts">${C.AVATAR.hairColor.map(c => `<button class="sw ${(a.hc || C.AVATAR.hairColor[0]) === c ? 'on' : ''}" data-k="hc" data-v="${c}" style="background:${c}" aria-label="髮色"></button>`).join('')}</div>`,
       acc: () => { const wr = a.wear || (a.wear = {});
         return `<div class="acc-slots">${SLOTS.map(([k, t]) => `<button data-slot="${k}" class="${slot === k ? 'on' : ''}">${t}${wr[k] ? '<i></i>' : ''}</button>`).join('')}</div>
-        <div class="opts"><button class="${!wr[slot] ? 'on' : ''}" data-acc="">不戴</button>${Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot).map(id => accUnlocked(id) ? `<button class="acc-opt ${wr[slot] === id ? 'on' : ''}" data-acc="${id}"><img src="assets/acc/${id}.webp" alt="">${esc(ITEMS[id].name)}</button>` : `<button class="acc-opt locked-opt" data-need="${esc(Z(ITEMS[id].zone).name)}"><img src="assets/acc/${id}.webp" alt="" class="sil">🔒 ${esc(ITEMS[id].name)}</button>`).join('')}</div>`; },
+        <div class="opts"><button class="${!wr[slot] ? 'on' : ''}" data-acc="">不戴</button>${Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot).map(id => accUnlocked(id) ? (ITEMS[id].solo && holder(id, a) ? `<button class="acc-opt locked-opt" data-taken="${esc(holder(id, a))}"><img src="assets/acc/${id}.webp" alt="">已被${esc(holder(id, a))}配戴</button>` : `<button class="acc-opt ${wr[slot] === id ? 'on' : ''}" data-acc="${id}"><img src="assets/acc/${id}.webp" alt="">${esc(ITEMS[id].name)}</button>`) : `<button class="acc-opt locked-opt" data-need="${esc(Z(ITEMS[id].zone).name)}"><img src="assets/acc/${id}.webp" alt="" class="sil">🔒 ${esc(ITEMS[id].name)}</button>`).join('')}</div>`; },
       outfit: () => `<div class="opts">${C.AVATAR.outfit.map(c => `<button class="sw ${a.outfit === c ? 'on' : ''}" data-k="outfit" data-v="${c}" style="background:${c}" aria-label="衣服顏色"></button>`).join('')}</div>`
     };
     show(`${first ? (given ? '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>' : '') : back('house')}<h2>${first ? '打扮我們的角色' : '換裝'}</h2>
@@ -624,6 +629,7 @@ function avatarEditor(first, given, onDone, onBack) {
     $$('[data-w]').forEach(b => b.onclick = () => { who = b.dataset.w; draw(); });
     $$('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; draw(); });
     $$('[data-need]').forEach(b => b.onclick = () => toast(`修好${b.dataset.need}的葉片就能戴`));
+    $$('[data-taken]').forEach(b => b.onclick = () => toast(`小風球只能跟著一個人，要先讓${b.dataset.taken}拿下來`));
     $$('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; a[k] = k === 'hair' ? +b.dataset.v : b.dataset.v; draw(); });
     $$('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot; draw(); });
     $$('[data-acc]').forEach(b => b.onclick = () => { a.wear = Object.assign({}, a.wear, { [slot]: b.dataset.acc || undefined }); draw(); });
@@ -822,7 +828,7 @@ function home() {
   $('#duo').onclick = () => avatarEditor(false);
   /* 隊名比較長、換成兩行時，下一站卡片跟著往下，不會蓋住隊名 */
   const ht = $('.home-top'), hl = $('.hw-left'); if (ht && hl) hl.style.top = Math.max(100, ht.offsetTop + ht.offsetHeight + 10) + 'px';
-  spinMill();
+  spinMill(); handMill($('.hw-mill'));
   if (nextLoc) $('#nx').onclick = () => zonePage(nextLoc.zone);
   announce();
 }
@@ -1056,6 +1062,41 @@ function spinMill(root) {
   const r = (root || app).querySelector('.wm-rot'); if (!r) return;
   r.style.animationDuration = Math.max(3, 20 - featherTotal()) + 's';
   r.style.animationPlayState = bladesDone() ? 'running' : 'paused';
+}
+/* 風之家的大風車可以用手轉（v0.9.0）：手指在風車上滑動，風葉跟著轉，放手後慢慢回到原本的速度。轉的時候有風聲。 */
+function handMill(box) {
+  const r = box && box.querySelector('.wm-rot'), svg = box && box.querySelector('svg'); if (!r || !svg) return;
+  const base = () => bladesDone() ? 360 / Math.max(3, 20 - featherTotal()) : 0;   /* 原本自己轉的速度（度／秒） */
+  let ang = 0, vel = base(), drag = null, moved = 0, t0 = performance.now(), lastSnd = 0;
+  const m = getComputedStyle(r).transform;
+  if (m && m.startsWith('matrix(')) { const [a1, b1] = m.slice(7, -1).split(',').map(Number); ang = Math.atan2(b1, a1) * 180 / Math.PI; }
+  r.style.animation = 'none';
+  const set = () => { r.style.transform = `rotate(${ang.toFixed(2)}deg)`; };
+  const whoosh = () => { const n = performance.now(); if (n - lastSnd > 900) { lastSnd = n; SND.sfx('whoosh'); } };
+  /* 手指對風車中心的角度（風車中心在 svg 座標 0,0） */
+  const at = e => { const b = svg.getBoundingClientRect(), cx = b.left + b.width * .5, cy = b.top + b.height * (100 / 280); return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI; };
+  const tick = now => {
+    if (!box.isConnected) return;
+    const dt = Math.min(.05, (now - t0) / 1000); t0 = now;
+    if (!drag) { const b = base(); vel += (b - vel) * Math.min(1, dt * .9); ang += vel * dt; }
+    set(); requestAnimationFrame(tick);
+  };
+  box.style.touchAction = 'none'; box.style.cursor = 'grab';
+  box.onpointerdown = e => { drag = { a: at(e), t: performance.now() }; moved = 0; try { box.setPointerCapture(e.pointerId); } catch (_) {} };
+  box.onpointermove = e => {
+    if (!drag) return;
+    let d = at(e) - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360;
+    const n = performance.now(), dt = Math.max(.016, (n - drag.t) / 1000);
+    ang += d; moved += Math.abs(d); vel = vel * .5 + (d / dt) * .5; drag = { a: at(e), t: n };
+    if (moved > 20) whoosh();
+  };
+  const up = () => {
+    if (!drag) return; drag = null;
+    vel = Math.max(-1440, Math.min(1440, vel));
+    if (Math.abs(vel) > 120) whoosh();
+  };
+  box.onpointerup = up; box.onpointercancel = up;
+  requestAnimationFrame(tick);
 }
 const accUnlocked = id => { const z = (C.AVATAR.accItems[id] || {}).zone; return !z || siteDone(z); };
 /* 做完一件事之後：哪一格要閃、是不是剛好平靜下來（送配飾）、是不是剛好變成好朋友 */

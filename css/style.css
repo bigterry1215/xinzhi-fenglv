@@ -865,7 +865,7 @@ img.face-l{transform:scaleX(-1)}
 .hp-beast.sm{height:110px}
 .hp-beast.glow{filter:drop-shadow(0 0 14px #FFD166)}
 .hp-beast.gulp{animation:hwbHop .45s ease-out}
-.hp-beast.spin{animation:hpSpin 1s ease-in-out}
+.hp-beast.spin{animation:hpJoy 1.2s ease-in-out}
 .hp-beast.pat{cursor:pointer;height:150px}
 @keyframes hpSpin{to{transform:rotate(360deg)}}
 .hp-stage{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;user-select:none;-webkit-user-select:none}
@@ -966,3 +966,18 @@ img.face-l{transform:scaleX(-1)}
 /* v0.9.7 心風獸靠近親子時，雙方頭上冒開心臉 */
 .hp-emo{position:absolute;width:25px;height:25px;margin:-30px 0 0 -12.5px;z-index:6;pointer-events:none;padding:2.5px;border-radius:50%;background:#FFFBF2;box-shadow:0 3px 8px #4E342030;opacity:0;animation:hpEmo 2.4s ease-out both}
 @keyframes hpEmo{0%{opacity:0;transform:translateY(10px) scale(.4)}15%{opacity:1;transform:translateY(0) scale(1.1)}25%{transform:scale(1)}80%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-14px)}}
+/* v0.9.8 呼吸風 */
+.hp-fstep{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-height:120px}
+.hp-fstep .hp-breath{width:120px;height:120px}
+.hp-who{margin:0;font-size:18px}
+.hp-beast.eat{animation:hpEat .6s ease-in-out infinite}
+@keyframes hpEat{50%{transform:scale(1.06,.95)}}
+#hold{touch-action:none;-webkit-user-select:none;user-select:none}#hold.on{background:#86A367;box-shadow:0 1px 0 #5c7a45;transform:translateY(3px)}
+.hp-beast.m-happy{animation:hpJoy 1.2s ease-in-out}
+@keyframes hpJoy{15%{transform:translateY(-14px) rotate(-6deg)}30%{transform:translateY(0) rotate(0)}45%{transform:translateY(-10px) rotate(6deg)}60%{transform:translateY(0)}75%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}100%{transform:none}}
+.hp-beast.m-sad{animation:hpLean 1.6s ease-in-out}
+@keyframes hpLean{50%{transform:translateY(6px) scale(1.1)}}
+.hp-beast.m-angry{animation:hpCool 1.4s ease-in-out}
+@keyframes hpCool{15%,45%{transform:rotate(-5deg)}30%,60%{transform:rotate(5deg)}100%{transform:none}}
+.hp-tip{margin:0;padding:8px 12px;border-radius:12px;background:#EEF4E6;color:var(--ink2);font-size:14px;text-align:left}
+.overlay:has(.hp-feed){place-items:safe center;overflow-y:auto}

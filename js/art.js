@@ -26,7 +26,7 @@ window.ART = (() => {
   /* 角色：kid=小旅人、guide=嚮導 */
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
   const PAINT = { kid: { dir: 'assets/av/kid/', cw: 320, ch: 680, x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
-    guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, headY: 4.5, feet: [40.5, 64, 197], shoeY: 168 } };
+    guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, headY: 4.5, headOff: [[0, 0], [0, 0], [-1.6, -3], [0, 0], [0, 0]], shoulder: 'M30.9 73.5 L31.2 71.6 C33 68.4 37.5 66.6 43.5 65.9 Q50 65.4 56.5 65.9 C62.5 66.6 67 68.4 68.8 71.6 L69.1 73.5 L63.5 68.6 L36.5 68.6 Z', shoulderUp: 4.6, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
     hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [24.3, 44.6, 51, 'cape'], pouch: [49, 80, 24],
@@ -62,8 +62,12 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     /* v0.8.7 嚮導的頭往下移一點，接上身體的脖子（原本兩層脖子中間露出一段淡色，看起來脖子很長、頭像浮著） */
-    const HY = P.headY || 0, mk = HY ? 'xn' + (++SEQ) : '';
-    const im = (n, f, y = 0) => `<image href="${d}${n}.webp" x="${P.x}" y="${y}" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
+    /* v0.8.8 捲捲頭的頭在原圖裡偏右下，單獨往左上挪，對齊身體中線 */
+    const HO = (P.headOff || [])[hi] || [0, 0], HX = HO[0];
+    const HY = (P.headY || 0) + HO[1], mk = HY ? 'xn' + (++SEQ) : '', sc = P.shoulder ? 'xs' + (++SEQ) : '';
+    /* 馬尾的髮尾垂在肩膀後面（用同一個衣服遮罩），不會有一條白線壓在衣服上。
+       v0.8.8 嚮導的衣服上緣原本是一條平平的橫線，肩膀上半部是空的。用同一件衣服往上挪一點，只露出脖子到肩膀那段圓弧，把肩膀補回來 */
+    const im = (n, f, y = 0, x = 0) => `<image href="${d}${n}.webp" x="${P.x + x}" y="${y}" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
     const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY, feetBack = '', defs = '', ringFront = '';
     (C().accSlots || []).forEach(([slot]) => {
       const id = w[slot]; let g = id && A[id]; if (!g) return;
@@ -78,11 +82,11 @@ window.ART = (() => {
       }
       if (g[3] === 'eyes') {   /* 眼鏡：鏡片中心距 = 圖寬一半，對準兩隻眼睛 */
         const [ex, ey, sp] = (GLS[kind] || EYES[kind])[hi], sz = sp * 2.02;
-        front += `<image href="assets/acc/${id}-worn.webp" x="${(ex - sz / 2).toFixed(2)}" y="${(ey + HY - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
+        front += `<image href="assets/acc/${id}-worn.webp" x="${(ex + HX - sz / 2).toFixed(2)}" y="${(ey + HY - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
       }
       /* 頭上的東西（帽子、髮夾、皇冠）跟著這個髮型的臉位置移動；座標是照 1 號髮型調的 */
       const onHead = slot === 'head', E = EYES[kind], hx = onHead ? E[hi][0] - E[1][0] : 0, hy = onHead ? E[hi][1] - E[1][1] : 0;
-      if ((onHead || slot === 'neck') && (hy || HY)) g = [g[0] + hx, g[1] + hy + HY, ...g.slice(2)];
+      if ((onHead || slot === 'neck') && (hx || hy || HY || HX)) g = [g[0] + hx + HX, g[1] + hy + HY, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'cape') neck += t.replace(`${id}.webp`, `${id}-worn.webp`);   /* -worn：中間內裡挖空，露出身上的衣服 */   /* v0.8.6 雲朵披風：從正面包住肩膀和上手臂，畫在身體和頭之間（下巴蓋住領子），手上的東西照樣畫在最前面 */
@@ -117,10 +121,10 @@ window.ART = (() => {
     });
     /* aspect-ratio：iPhone Safari 在自動寬度的容器裡會把沒有寬度的 SVG 縮成一個小點（v0.8.5） */
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible;aspect-ratio:100/${P.H}" aria-hidden="true">
-      <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}${HY ? `<filter id="${k}k"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="${mk}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/></mask>` : ''}</defs>
+      <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}${sc ? `<clipPath id="${sc}"><path d="${P.shoulder}"/></clipPath>` : ''}${HY ? `<filter id="${k}k"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="${mk}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/></mask><mask id="${mk}h" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/>${sc ? `<image href="${d}b-shirt.webp" x="${P.x}" y="${-P.shoulderUp}" width="${P.w}" height="${P.h}" filter="url(#${k}k)" clip-path="url(#${sc})"/>` : ''}</mask>` : ''}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
       ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
-      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-fix', '', HY)}${im('h' + hi + '-skin', 's', HY)}${HY ? '</g>' : ''}${im('h' + hi + '-hair', 'h', HY)}${ringFront}${front}
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${strap}${neck}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${ringFront}${front}
     </svg>`;
   }
 

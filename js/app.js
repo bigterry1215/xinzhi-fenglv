@@ -72,7 +72,7 @@ function save(push = true) {
   try { beastNames(); } catch (e) {}
   if (S.progress && typeof titleBeasts === 'function') try { titleBeasts(); } catch (e) {}
   ls.set('state', S);
-  if (push && S.session) { clearTimeout(saveT); saveT = setTimeout(() => API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).then(r => { if (r && r.paper) { S.paper = r.paper; ls.set('state', S); } }).catch(() => {}), 800); }
+  if (push && S.session && S.session.token !== 'guest') { clearTimeout(saveT); saveT = setTimeout(() => API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).then(r => { if (r && r.paper) { S.paper = r.paper; ls.set('state', S); } }).catch(() => {}), 800); }
 }
 const P = () => S.progress;
 /* 上傳到後台前拿掉照片、錄音（data: 開頭的字串）：試算表一格最多 5 萬字，照片只留在這支手機。 */
@@ -170,7 +170,7 @@ function show(html, opt = {}) {
   /* v0.8.5：換畫面就把「還沒讀完的句子」計數歸零。之前畫面讀到一半就重畫（例如先點星星），計數會留下來，主要按鈕就永遠不出現 */
   delete app.dataset.pgWait; voiceStop();
   app.dataset.bg = BG_OK.has(opt.bg || BG) ? (opt.bg || BG) : '';
-  app.innerHTML = `${API.mode === 'local' ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'} ${opt.cls || ''}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
+  app.innerHTML = `${API.mode === 'local' || facGuest() ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : P() && P().cleared ? '全通關示範・只存在這支手機' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'} ${opt.cls || ''}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   app.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast('🔒 ' + b.dataset.lock));
   paginate(app);
@@ -230,6 +230,7 @@ function back(to = 'go') { return `<button class="btn ghost back" data-go="${to}
    去過的家長勾選廁所、停車、嬰兒車等；回報先進後台「設施回報」分頁，社工勾「社工確認」後才顯示給大家。 */
 let facCache = null;
 const facGuest = () => !!(S.session && S.session.token === 'guest');   /* 試玩隊不連後台，回報只留在這支手機 */
+API.isGuest = facGuest;
 async function facInfo() { if (facCache) return facCache; if (facGuest()) { const all = ls.get('facReports', {}) || {}, o = {}; Object.keys(all).forEach(k => { if (all[k].ok && !all[k].no) o[k] = all[k]; }); return (facCache = o); } try { facCache = (await API.call('facInfo')).info || {}; } catch (e) { facCache = {}; } return facCache; }
 async function facSheet(l, been) {
   const o = overlay(`<h3>🚻 ${esc(l.name)}・家長須知</h3><div id="fi"><p class="hint">讀取中…</p></div><div id="fb"></div><button class="btn ghost" id="fx">關閉</button>`);
@@ -310,7 +311,7 @@ function welcome() {
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
   const up = () => clearTimeout(lp);
-  t.onpointerdown = () => { up(); lp = setTimeout(() => { toast('進入試玩模式'); startDemo(); }, 3000); };
+  t.onpointerdown = () => { up(); lp = setTimeout(demoMenu, 3000); };
   t.onpointerup = t.onpointerleave = t.onpointercancel = up;
   t.oncontextmenu = e => e.preventDefault();
 }
@@ -336,13 +337,64 @@ function silhouettes(root) {
 }
 new MutationObserver(() => { silhouettes(); fitSoon(); }).observe(document.body, { childList: true, subtree: true });
 
-function startDemo() {
+/* v0.9.5 長按標題 3 秒：選「全據點通關」或「從頭開始」。兩種都是試玩隊，資料只存在這支手機，不會送到後台 */
+function demoMenu() {
+  navigator.vibrate && navigator.vibrate(40);
+  const o = overlay(`<div class="center stack"><h2>試玩模式</h2><p class="hint">給社工示範和測試用，資料只存在這支手機，不會動到任何家庭的資料。</p>
+    <button class="btn" id="dm-all">全據點通關</button><p class="hint" style="margin:0 0 8px">所有據點和委託都完成了，五隻心風獸都是好朋友，直接看全部內容。</p>
+    <button class="btn soft" id="dm-new">從頭開始</button><p class="hint" style="margin:0 0 8px">從吹風車、序章和創角開始，一步一步玩。</p>
+    <button class="btn ghost" id="dm-no">取消</button></div>`);
+  o.querySelector('#dm-all').onclick = () => { o.remove(); toast('進入全據點通關模式'); startCleared(); };
+  o.querySelector('#dm-new').onclick = () => { o.remove(); toast('進入試玩模式，從頭開始'); startDemo(true); };
+  o.querySelector('#dm-no').onclick = () => o.remove();
+}
+const guestS = (avatar, progress) => ({ session: { token: 'guest', teamName: '試玩隊' }, team: { code: '試玩', name: '試玩隊', kid: '' }, avatar: avatar || null, progress });
+function startDemo(fresh) {
   entered = true;
-  if (S.session && S.session.token === 'guest' && (P().introDone || P().stamps.length)) return boot();
-  S = { session: { token: 'guest', teamName: '試玩隊' }, team: { code: '試玩', name: '試玩隊', kid: '' }, avatar: null,
-    progress: Object.assign(blank(), { tutorialDone: true, unlocked: { L04: Date.now() } }) };
+  if (!fresh && S.session && S.session.token === 'guest' && (P().introDone || P().stamps.length)) return boot();
+  if (fresh) ls.del('titleBeasts');
+  S = guestS(null, Object.assign(blank(), { tutorialDone: true, unlocked: { L04: Date.now() } }));
   save(false);
   onboarding(() => go('home'));
+}
+/* 全據點通關：每個據點都蓋好章（3 顆星）、委託都做過、五隻心風獸都是好朋友、禮物和配飾都拿到了 */
+function clearedProgress() {
+  const t0 = Date.now() - 30 * 864e5, day = 864e5, all = {};
+  const p = Object.assign(blank(), { tutorialDone: true, introDone: true, prologueDone: true, cleared: true,
+    seen: FEATURES.map(f => f.id), met: {}, revealed: {}, friends: {}, accGot: {}, gifts: [], errands: [], moves: ['balloon'] });
+  let k = 0;
+  ZONE_ORDER.forEach(z => {
+    const cr = Z(z).creature, c = C.CREATURES[cr];
+    p.met[cr] = p.revealed[cr] = t0;
+    C.LOCATIONS.filter(l => l.zone === z && l.active !== false).sort((a, b) => !!b.lead - !!a.lead).forEach(l => {
+      const at = t0 + (k++) * day;
+      all[l.id] = at; p.tasks[l.id] = [{ mood: 'calm', at }, { at }, { at }];
+      p.stamps.push({ type: 'site', id: l.id, zone: z, name: l.name, stars: 3, at });
+      p.cards.unshift({ id: l.id, zone: z, title: l.name, mood: 'calm', text: '全據點通關示範：這裡會放親子在據點寫下的回憶。', creature: c ? c.name : '', at });
+      const ch = STORY.CHAPTERS[l.id]; if (ch && ch.gift) p.gifts.push(ch.gift.id);
+    });
+    p.friends[z] = p.accGot[z] = t0 + k * day;
+  });
+  p.unlocked = all;
+  STORY.ERRANDS.forEach((e, i) => {
+    const at = t0 + i * day + 3600e3;
+    p.errands.push({ id: e.id, zone: e.zone, creature: e.creature, title: e.title, mood: 'happy', note: '', at });
+    p.stamps.push({ type: 'foot', id: 'E' + at, zone: e.zone, name: e.title, at });
+  });
+  p.skills = {}; Object.keys(C.SKILLS).forEach(id => { p.skills[id] = { lv: 2, uses: C.SKILL_UP || 0, at: t0 }; });
+  return p;
+}
+function startCleared() {
+  entered = true;
+  /* 已經是試玩隊、角色也做好了：沿用角色，不用再創一次 */
+  const av = S.session && S.session.token === 'guest' && S.avatar && S.avatar.guide && S.avatar.guide.title ? S.avatar : null;
+  S = guestS(av, clearedProgress());
+  save(false);
+  /* 五個領地的禮物配飾都送到了：小旅人一起戴上 */
+  const wearAll = () => { const w = {}; Object.keys(C.AVATAR.accItems).forEach(id => { const it = C.AVATAR.accItems[id]; if (it.zone) w[it.slot] = id; });
+    KIDS().forEach(k => { k.wear = Object.assign({}, A.wearOf(k), w); k.acc = undefined; }); save(false); };
+  if (av) { wearAll(); return go('home'); }
+  createCharacters(() => { wearAll(); go('home'); });
 }
 
 function register() {

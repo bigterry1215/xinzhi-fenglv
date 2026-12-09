@@ -420,6 +420,21 @@ const SEED = /*SEED*/{
    "tasks": []
   },
   {
+   "id": "L01",
+   "stage": 1,
+   "active": true,
+   "name": "竹東鐵道親子公園",
+   "zone": "fire",
+   "town": "竹東鎮",
+   "lon": 121.093,
+   "lat": 24.744,
+   "address": "新竹縣竹東鎮北興路一段（沛納海社區旁）",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "攀爬山丘、隧道、滾輪溜滑梯、鳥巢鞦韆；沒有附設停車場",
+   "tasks": []
+  },
+  {
    "id": "L02",
    "stage": 1,
    "active": true,

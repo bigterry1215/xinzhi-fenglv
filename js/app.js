@@ -299,7 +299,10 @@ function welcome() {
       <i class="gust g1"></i><i class="gust g2"></i><i class="gust g3"></i>
       ${on('ghost') ? `<div class="kb kb-ghost${cl('ghost')}"><img src="${im('ghost')}" alt=""></div>` : ''}
       <div class="kv-mill2">${A.windmill(blades)}</div>
-      ${on('keeper') ? `<div class="kb-sign"><img src="assets/fx/signpost.webp" alt=""></div><div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
+      ${on('keeper') ? (tb.keeper === 'calm'
+        /* v0.9.9 平靜的咕咕在天空飛（張開翅膀的圖）；還在緊張的咕咕停在風車屋頂、冒汗 */
+        ? `<div class="kb kb-keeper fly"><img src="assets/creatures/keeper-fly.webp" alt=""></div>`
+        : `<div class="kb kb-keeper"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>`) : ''}
       ${on('dragon') ? `<div class="kb kb-dragon${cl('dragon')}"><img src="${im('dragon')}" alt=""><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></div>` : ''}
       ${on('dragon') && on('vine') && !(tb.dragon === 'calm' && tb.vine === 'calm') ? '<i class="kb-crack"></i>' : ''}
       ${on('vine') ? `<div class="kb kb-vine${cl('vine')}"><img src="${im('vine')}" alt=""><i class="tear"></i></div>` : ''}
@@ -876,7 +879,7 @@ function home() {
     <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
     <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${lu.note}` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
     <div class="hw-mill">${millHTML()}</div>
-    ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${C.CREATURES[k].calm}" alt="${esc(C.CREATURES[k].name)}"></button></div>`).join('')}
+    ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${hwCalm(k)}" alt="${esc(C.CREATURES[k].name)}">${HW_AMB[k] || ''}</button></div>`).join('')}
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
@@ -964,6 +967,22 @@ function homePlay(lu) {
     setTimeout(() => hpEmote(b), 1700);
     setTimeout(() => b.classList.remove('visit'), 5200);
   }, 15000);
+  /* v0.9.9 偶爾有一隻自己換成新姿勢約 3 秒再換回來（小焰伸懶腰、小岩揮手、霧霧轉圈、藤藤捧小芽、咕咕拍翅膀）（使用者指定：偶爾自己換） */
+  clearInterval(hpPoseTimer);
+  if (!HP_REDUCE()) hpPoseTimer = setInterval(() => {
+    if (!document.body.contains(box)) return clearInterval(hpPoseTimer);
+    if (document.querySelector('.overlay') || document.querySelector('.hwb-say') || Math.random() < 0.6) return;
+    const free = btns.filter(b => HW_POSE[b.dataset.k] && !b.classList.contains('sulk') && !b.classList.contains('visit') && !b.classList.contains('posing'));
+    if (free.length) hwPose(free[Math.floor(Math.random() * free.length)]);
+  }, 12000);
+}
+let hpPoseTimer = 0;
+const HW_POSE = { dragon: 'assets/creatures/pose/dragon.webp', giant: 'assets/creatures/pose/giant.webp', ghost: 'assets/creatures/pose/ghost.webp', vine: 'assets/creatures/pose/vine.webp', keeper: 'assets/creatures/keeper-fly.webp' };
+function hwPose(b) {
+  const im = new Image(); im.className = 'hwb-pose'; im.alt = ''; im.src = HW_POSE[b.dataset.k];
+  const go = () => { if (!b.isConnected || b.classList.contains('sulk')) return; b.appendChild(im); b.classList.add('posing');
+    setTimeout(() => { b.classList.remove('posing'); im.remove(); }, 3200); };
+  im.complete ? go() : (im.onload = go);
 }
 /* 心風獸走到親子旁邊時，牠和親子頭上都冒出開心臉（v0.9.7）。有心事的那隻不會主動靠近，要親子自己去點牠 */
 /* 開心符號：水彩開心臉、愛心、音符、星星，隨機混用 */
@@ -1158,7 +1177,7 @@ function soothePlay(o, k, b, s) {
     const line = `呼……我好多了。謝謝你們陪我${s.name}。`; SND.sfx('chime'); SND.say(line, k);
     card.innerHTML = `<div class="stack center"><img src="${c.calm}" alt="" class="hp-beast sm glow"><h2>${esc(c.name)}平靜下來了</h2><p class="bubble">${esc(line)}</p><button class="btn" id="ok">太好了</button></div>`;
     card.querySelector('#ok').onclick = () => o.remove();
-    b.classList.remove('sulk'); b.querySelector('img').src = c.calm; b.querySelector('.hwb-cloud')?.remove(); b.setAttribute('aria-label', c.name); hpHop(b);
+    b.classList.remove('sulk'); b.querySelector('img').src = hwCalm(b.dataset.k); b.querySelector('.hwb-cloud')?.remove(); b.setAttribute('aria-label', c.name); hpHop(b);
   };
   const head = `<div class="center"><img src="${c.idle}" alt="" class="hp-beast sm"></div><h2>${esc(s.name)}</h2>`;
   if (s.id === 'breath') {
@@ -1397,6 +1416,14 @@ function feathers(zone) { return bladeOn(zone).filter(Boolean).length; }
 /* 舊存檔（v0.7 用委託變成好朋友的）照樣算好朋友 */
 const friendDone = zone => feathers(zone) >= 3 || !!((P().friends || {})[zone]);
 /* 心風獸現在的樣子：好朋友＝平靜；完成過據點＝稍微冷靜；還沒＝生氣 */
+/* v0.9.9 風之家小動畫：不用新圖，用疊在上面的小圖層動（有心事時全部停掉）
+   小焰火焰閃動＋偶爾打哈欠冒煙；小岩身上的小鳥偶爾飛走再回來、眨眼；霧霧變淡變濃（只用 CSS）；藤藤隨風搖＋開小花；咕咕轉頭歪頭（只用 CSS） */
+const HW_AMB = {
+  dragon: '<i class="amb ember e1"></i><i class="amb ember e2"></i><i class="amb ember e3"></i><i class="amb smoke"></i>',
+  giant: '<i class="amb bird"></i><i class="amb blink"></i>',
+  vine: '<i class="amb bloom"></i>'
+};
+const hwCalm = k => k === 'giant' ? 'assets/creatures/amb/giant-calm-nobird.webp' : C.CREATURES[k].calm;
 const beastImg = k => { const c = C.CREATURES[k]; if (!c) return ''; return friendDone(c.zone) ? c.calm : siteDone(c.zone) ? (c.mid || c.idle) : c.idle; };
 const featherTotal = () => ZONE_ORDER.reduce((a, z) => a + feathers(z), 0);
 const bladeData = () => ZONE_ORDER.map(z => ({ color: Z(z).color, on: bladeOn(z) }));

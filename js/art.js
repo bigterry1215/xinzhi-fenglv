@@ -25,8 +25,8 @@ window.ART = (() => {
 
   /* 角色：kid=小旅人、guide=嚮導 */
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
-  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147], shoeY: 124 },
-    guide: { dir: 'assets/av/guide/', x: 10, w: 80, h: 200, H: 200, feet: [36.5, 63.5, 198], shoeY: 168 } };
+  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
+    guide: { dir: 'assets/av/guide/', x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
     hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
@@ -34,7 +34,7 @@ window.ART = (() => {
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
     hat: [30, -3, 40], star: [60, 18, 14], leafcrown: [29, 2, 42], glasses: [34, 28.5, 30], scarf: [35, 50.5, 29, 'neck'], knot: [38.5, 62, 22],
     bracelet: [71.6, 119, 0, 'wrist'], lantern: [64, 116, 28], bag: [12, 62, 46, 'back'], cloudcape: [2, 58, 96, 'back'], pouch: [52, 97, 22],
-    boots: [0, 0, 36, 'feet'], owlboots: [0, 0, 36, 'feet'], windpal: [72, 10, 24] } };
+    boots: [0, 0, 31, 'feet'], owlboots: [0, 0, 34, 'feet'], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
@@ -65,11 +65,12 @@ window.ART = (() => {
         front += `<g stroke="#5a3a24" stroke-width=".25">${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * 3).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
       }
       else if (g[3] === 'neck') neck += t;   /* 圍巾畫在身體和頭之間：下巴蓋住圍巾上緣，看起來是圍在脖子上 */
-      else if (g[3] === 'feet') {   /* 單隻鞋的圖：右腳照原圖、左腳鏡像，原本的鞋子遮掉 */
+      else if (g[3] === 'feet') {   /* 單隻鞋的圖，原本的鞋子遮掉（整雙換掉）。feet 是兩條腿的中心 */
         shoes = true;
         const H = g[2], W = H * .724, y = P.feet[2] - H + 1, u = `assets/acc/${id}-1.webp`;
-        front += `<image href="${u}" x="${(P.feet[1] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/>`
-               + `<g transform="translate(${(P.feet[0] * 2).toFixed(1)} 0) scale(-1 1)"><image href="${u}" x="${(P.feet[0] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/></g>`;
+        /* 單隻鞋的原圖鞋尖朝左：左腳照原圖、右腳鏡像，兩隻鞋尖都朝外，跟原本的鞋子一樣 */
+        front += `<image href="${u}" x="${(P.feet[0] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/>`
+               + `<g transform="translate(${(P.feet[1] * 2).toFixed(1)} 0) scale(-1 1)"><image href="${u}" x="${(P.feet[1] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/></g>`;
       }
       else front += t;
     });

@@ -162,10 +162,10 @@ window.CONTENT = {
     { id: 'L22', stage: 3, active: true, name: '北埔鄉立圖書館', zone: 'mist', town: '北埔鄉', lon: 121.057, lat: 24.699, address: '新竹縣北埔鄉北埔街 90 號 4 樓', navQ: '北埔鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；離北埔老街很近', demoCode: '3334', tasks: [] },
 
     /* ---- 藤結林＝芎林鄉（藤藤，難過委屈・人際技巧） ---- */
-    { id: 'L10', stage: 4, lead: true, active: true, name: '紙寮窩造紙工坊', zone: 'vine', town: '芎林鄉',
+    { id: 'L10', stage: 4, active: true, name: '紙寮窩造紙工坊', zone: 'vine', town: '芎林鄉',
       lon: 121.105, lat: 24.760, address: '新竹縣芎林鄉文林村 10 鄰紙寮窩 10-3 號', fee: '導覽、DIY 各約 150 元起（請先預約）', hours: '8:00–17:00，建議先預約',
       note: '古法造紙與植物拓染，可以一起動手做紙', demoCode: '4441', tasks: [] },
-    { id: 'L26', stage: 4, active: true, name: '芎林公一方口獅公園', zone: 'vine', town: '芎林鄉',
+    { id: 'L26', stage: 4, lead: true, active: true, name: '芎林公一方口獅公園', zone: 'vine', town: '芎林鄉',
       lon: 121.0925, lat: 24.7745, address: '新竹縣芎林鄉光明六街 119 號（文盛街、文強街口）', navQ: '芎林公一方口獅公園',
       fee: '免費', hours: '全日', note: '客家方口獅大遊具、共融鞦韆、沙坑（旁邊有沖洗設備）', demoCode: '4442', tasks: [] },
     { id: 'L28', stage: 4, active: true, name: '鄧雨賢音樂文化公園', zone: 'vine', town: '芎林鄉',

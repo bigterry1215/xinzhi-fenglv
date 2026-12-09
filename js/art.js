@@ -25,8 +25,8 @@ window.ART = (() => {
 
   /* 角色：kid=小旅人、guide=嚮導 */
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
-  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
-    guide: { dir: 'assets/av/guide/', x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
+  const PAINT = { kid: { dir: 'assets/av/kid/', cw: 320, ch: 680, x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
+    guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
     hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
@@ -40,6 +40,13 @@ window.ART = (() => {
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
      有 Canva 畫好的整雙穿戴圖時放 assets/acc/<id>-worn-<kid|guide>.webp（跟 assets/av/<kind> 同一張畫布），在 WORN 列出來就會改用它；第 5 個數字是原本鞋子要遮掉的高度（剛好在新鞋上緣）。 */
   const WORN = new Set(['boots', 'owlboots']);   /* Canva 畫好的整雙穿戴圖（每種身形一張：<id>-worn-kid / -guide） */
+  /* 穿上鞋子：鞋口（橢圓）的位置，畫布像素 [中心 y, 半高, [[左腳中心 x, 半寬], [右腳…]]]。
+     畫法：整雙鞋 → 身體（小腿伸到鞋口底）→ 再畫一次鞋口前緣以下的部分（扣掉鞋口裡面）。
+     所以鞋口後緣被小腿擋住、前緣蓋在小腿前面，看起來是穿進去的。 */
+  const RIM = {   /* 鞋子已經對準兩條腿的中心（kid 117／206、guide 112.5／193） */
+    'boots-kid': [545, 7, [[117, 20], [206, 20]]], 'owlboots-kid': [555, 5, [[117, 18], [206, 18]]],
+    'boots-guide': [567, 6.7, [[112.5, 22], [193, 22]]], 'owlboots-guide': [572, 5.5, [[112.5, 22], [193, 22]]] };
+  let SEQ = 0;
   const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
   function tintF(id, hex) {
     const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
@@ -50,10 +57,18 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
-    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY;
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY, feetBack = '', defs = '';
     (C().accSlots || []).forEach(([slot]) => {
       const id = w[slot], g = id && A[id]; if (!g) return;
-      if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn-${kind}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') { shoes = true; if (g[4]) shoeY = g[4]; } return; }
+      if (WORN.has(id)) {
+        const img = `<image href="assets/acc/${id}-worn-${kind}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`, r = g[3] === 'feet' && RIM[id + '-' + kind];
+        if (!r) { front += img; if (g[3] === 'feet') { shoes = true; if (g[4]) shoeY = g[4]; } return; }
+        const sx = P.w / P.cw, sy = P.h / P.ch, X = v => (P.x + v * sx).toFixed(2), Y = v => (v * sy).toFixed(2), [cy, ry, feet] = r, u = 'xr' + (++SEQ);
+        const lips = feet.map(([cx, rx]) => `M${X(cx - rx)} ${Y(cy)} A${(rx * sx).toFixed(2)} ${(ry * sy).toFixed(2)} 0 0 0 ${X(cx + rx)} ${Y(cy)} Z`).join(' ');
+        defs += `<clipPath id="${u}"><path clip-rule="evenodd" d="M-20 ${Y(cy)} H120 V${P.H + 20} H-20 Z ${lips}"/></clipPath>`;
+        feetBack += img; front = `<g clip-path="url(#${u})">${img}</g>` + front;
+        shoes = true; shoeY = +Y(cy + ry); return;
+      }
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
@@ -77,8 +92,8 @@ window.ART = (() => {
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${shoes ? `<clipPath id="xflnoshoe${kind}"><rect x="0" y="-20" width="100" height="${shoeY + 20}"/></clipPath>` : ''}
-      ${back}<g${shoes ? ` clip-path="url(#xflnoshoe${kind})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+      ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
     </svg>`;
   }
 

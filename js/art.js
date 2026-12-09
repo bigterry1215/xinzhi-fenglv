@@ -49,6 +49,8 @@ window.ART = (() => {
   /* 每種髮型的臉不完全在同一個位置（嚮導尤其明顯）：兩眼中心 [x, y] 與兩眼距離，眼鏡照這個對準 */
   const EYES = { kid: [[50, 42.2, 16.2], [50.4, 42.1, 16.1], [50.1, 42.1, 16.6], [50.1, 42.1, 16.3], [49.9, 42.2, 16.1]],
     guide: [[49.2, 41.3, 15], [52.5, 41.3, 15.8], [50, 46.3, 14.2], [48.3, 44.6, 15.9], [48.1, 42.9, 16.3]] };
+  /* v0.8.7 眼鏡用：重新量過嚮導每個髮型的眼睛中心（舊的 EYES 還留給帽子對位用，帽子不會跟著跑掉） */
+  const GLS = { guide: [[51.6, 41.0, 15.3], [54.4, 41.0, 16.0], [52.1, 45.8, 13.8], [50.5, 43.2, 16.4], [50.8, 42.1, 17.3]] };
   let SEQ = 0;
   const STRAP = {};
   function tintF(id, hex) {
@@ -75,7 +77,7 @@ window.ART = (() => {
         shoes = true; shoeY = +Y(cy + ry); return;
       }
       if (g[3] === 'eyes') {   /* 眼鏡：鏡片中心距 = 圖寬一半，對準兩隻眼睛 */
-        const [ex, ey, sp] = EYES[kind][hi], sz = sp * 2.02;
+        const [ex, ey, sp] = (GLS[kind] || EYES[kind])[hi], sz = sp * 2.02;
         front += `<image href="assets/acc/${id}-worn.webp" x="${(ex - sz / 2).toFixed(2)}" y="${(ey + HY - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
       }
       /* 頭上的東西（帽子、髮夾、皇冠）跟著這個髮型的臉位置移動；座標是照 1 號髮型調的 */

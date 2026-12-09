@@ -1036,11 +1036,15 @@ function highFive(k) {
 const FEED_SAY = { happy: '哇，暖暖的！你的開心也讓我想轉圈圈～', sad: '我收到了，有點重重的。難過的時候，我陪你。', angry: '好燙的風！生氣沒關係，謝謝你慢慢吐出來給我。',
   scared: '我抱緊這口風了，你不是一個人喔。', surprised: '咦！好特別的味道，發生了什麼事？', calm: '好舒服的風，我想在這裡睡個午覺。' };
 const FEED_TASTE = { happy: '開心暖暖的', sad: '難過重重的', angry: '生氣燙燙的', scared: '害怕抖抖的', surprised: '驚訝跳跳的', calm: '平靜軟軟的' };
+const FEED_NEG = new Set(['sad', 'angry', 'scared']);
+/* 回傳 [心風獸說的話, 給大人的小提醒]。嚮導（家長）選了負面心情（難過、生氣、害怕）時，聊聊的對象一律是社工老師（使用者指定） */
 function feedLine(m1, m2) {
-  const g = (S.avatar && S.avatar.guide && S.avatar.guide.title) || '嚮導', talk = Math.random() < 0.5 ? g : '社工老師';
+  const g = (S.avatar && S.avatar.guide && S.avatar.guide.title) || '嚮導', talk = FEED_NEG.has(m2.id) || Math.random() < 0.5 ? '社工老師' : g;
   const ask = `想跟${talk}說說發生什麼事嗎？`;
-  if (m1.id === m2.id) return `你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, "你們")}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`;
-  return `小旅人的${FEED_TASTE[m1.id]}，${g}的${FEED_TASTE[m2.id]}，我都好好收下了。${ask}`;
+  if (m1.id === 'angry' && m2.id === 'angry') return ['哇，兩股好燙的風！你們都生氣了，沒關係，生氣是在說「我很在意」。我們先一起再慢慢吐一口氣，讓風涼一點。等心情軟一點了，再輪流說說自己在意的是什麼吧～也可以找社工老師聊聊喔。',
+    '大人小提醒：先照顧好自己的情緒，再陪孩子說說看。'];
+  if (m1.id === m2.id) return [`你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, '你們')}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`, ''];
+  return [`小旅人的${FEED_TASTE[m1.id]}，${g}的${FEED_TASTE[m2.id]}，我都好好收下了。${ask}`, ''];
 }
 const FEED_GAP = 2 * 3600e3, FEED_TURNS = 4, FEED_FULL = 5;   /* 4 口（兩人各 2 口）；一口吐滿 5 秒算最飽 */
 function feedWind(k) {
@@ -1099,13 +1103,15 @@ function feedWind(k) {
     const done = blown => {
       img.classList.remove('eat'); total += Math.min(blown, FEED_FULL) / FEED_FULL / FEED_TURNS * 100; bar.style.width = Math.min(100, total) + '%';
       const len = blown >= 3.5 ? '好長、好慢的一口，我好喜歡。' : blown >= 1.5 ? '再慢一點、長一點，我會吃得更飽喔。' : '咦？心情跑掉了一點，下一口慢慢吐吐看。';
-      let say, wait = 2600;
-      if (turn % 2 === 0) { kidFeel = feel; say = `嗯～小旅人的${feel.name}，我吃到了。${len}`; }
-      else { say = feedLine(kidFeel, feel); wait = 6000; img.classList.remove('m-happy', 'm-sad', 'm-angry'); void img.offsetWidth; img.classList.add('m-' + kidFeel.id); }
+      let say, tip = '', pair = turn % 2 === 1;
+      if (!pair) { kidFeel = feel; say = `嗯～小旅人的${feel.name}，我吃到了。${len}`; }
+      else { [say, tip] = feedLine(kidFeel, feel); img.classList.remove('m-happy', 'm-sad', 'm-angry'); void img.offsetWidth; img.classList.add('m-' + kidFeel.id); }
       SND.sfx(blown >= 1.5 ? 'soft' : 'tap'); SND.say(say, k);
-      step.innerHTML = `<p class="bubble">${esc(c.name)}：「${esc(say)}」</p>`;
+      /* 兩人都吐完的那句比較長，讓親子讀完、聊一聊再按繼續 */
+      step.innerHTML = `<p class="bubble">${esc(c.name)}：「${esc(say)}」</p>${tip ? `<p class="hp-tip">${esc(tip)}</p>` : ''}${pair ? '<button class="btn soft" id="go">好，繼續</button>' : ''}`;
       img.classList.remove('gulp'); void img.offsetWidth; img.classList.add('gulp');
-      turn++; tm = setTimeout(breath, wait);
+      turn++;
+      if (pair) step.querySelector('#go').onclick = breath; else tm = setTimeout(breath, 2600);
     };
   };
   const finish = () => {

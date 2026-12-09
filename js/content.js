@@ -93,7 +93,7 @@ window.CONTENT = {
     }
   },
 
-  /* 遠征據點：一個領地對應一個真實鄉鎮，每個領地 3 到 4 個據點（含 1 個圖書館或親子館；竹東、北埔各 4 個）。
+  /* 遠征據點：一個領地對應一個真實鄉鎮，每個領地 4 個據點（含 1 個圖書館或親子館）。
      去其中 1 個就能完成那一章（葉片轉起來、拿禮物）；其他是加分探訪。
      v0.9.1 據點盤點：拿掉查不到實體或不適合的點，換成有正式地址、近年仍有人去的親子據點。
      stage：章節順序（同一領地的景點相同）。lead：這一章的主要地點（首頁推薦）。
@@ -127,6 +127,9 @@ window.CONTENT = {
     { id: 'L25', stage: 2, active: true, name: '南寮漁港', zone: 'moss', town: '新竹市北區',
       lon: 120.925, lat: 24.848, address: '新竹市北區南寮街 261 號', navQ: '新竹南寮漁港',
       fee: '免費（租腳踏車、點心自費）', hours: '全日', note: '大草地可以放風箏；海邊風大，記得帶外套', demoCode: '2222', tasks: [] },
+    { id: 'L27', stage: 2, active: true, name: '新竹市消防博物館', zone: 'moss', town: '新竹市北區',
+      lon: 120.9665, lat: 24.8065, address: '新竹市北區中山路 4 號', navQ: '新竹市消防博物館',
+      fee: '免費', hours: '週一休，出發前請先查', note: '室內，下雨也能來；可以換裝當小小消防員', demoCode: '2225', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
     { id: 'L21', stage: 2, active: true, name: '香山親子館', zone: 'moss', town: '新竹市香山區', lon: 120.9265, lat: 24.781, address: '新竹市香山區育德街 188 號', navQ: '新竹市香山親子館', fee: '免費（0 到 12 歲，可能查證件）', hours: '週二到週日，10:00、13:30、15:30 三個場次，可上網預約或現場登記', note: '室內遊戲區、扮家家酒、繪本區，下雨也能來', demoCode: '2224', tasks: [] },
 
@@ -165,6 +168,9 @@ window.CONTENT = {
     { id: 'L26', stage: 4, active: true, name: '芎林公一方口獅公園', zone: 'vine', town: '芎林鄉',
       lon: 121.0925, lat: 24.7745, address: '新竹縣芎林鄉光明六街 119 號（文盛街、文強街口）', navQ: '芎林公一方口獅公園',
       fee: '免費', hours: '全日', note: '客家方口獅大遊具、共融鞦韆、沙坑（旁邊有沖洗設備）', demoCode: '4442', tasks: [] },
+    { id: 'L28', stage: 4, active: true, name: '鄧雨賢音樂文化公園', zone: 'vine', town: '芎林鄉',
+      lon: 121.0905, lat: 24.7705, address: '新竹縣芎林鄉文山路 131 巷', navQ: '鄧雨賢音樂文化公園',
+      fee: '免費', hours: '全日', note: '紀念〈望春風〉作曲家鄧雨賢的公園', demoCode: '4445', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
     { id: 'L23', stage: 4, active: true, name: '芎林鄉立圖書館', zone: 'vine', town: '芎林鄉', lon: 121.092, lat: 24.774, address: '新竹縣芎林鄉文山路 290 號', navQ: '芎林鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '4444', tasks: [] },
 
@@ -175,6 +181,9 @@ window.CONTENT = {
     { id: 'L19', stage: 5, active: true, name: '內灣老街', zone: 'cross', town: '橫山鄉',
       lon: 121.1825, lat: 24.7055, address: '新竹縣橫山鄉內灣村（內灣車站旁）', fee: '免費（點心自費）', hours: '全日，假日人多',
       note: '搭內灣線到終點站內灣站', demoCode: '5552', tasks: [] },
+    { id: 'L29', stage: 5, active: true, name: '內灣吊橋', zone: 'cross', town: '橫山鄉',
+      lon: 121.1835, lat: 24.7045, address: '新竹縣橫山鄉內灣村（內灣老街旁）', navQ: '內灣吊橋',
+      fee: '免費', hours: '全日', note: '吊橋有人數限制，請不要搖晃；離內灣車站步行幾分鐘', demoCode: '5555', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
     { id: 'L24', stage: 5, active: true, name: '橫山鄉立圖書館', zone: 'cross', town: '橫山鄉', lon: 121.116, lat: 24.72, address: '新竹縣橫山鄉新興村新興街 67 巷 7 號', navQ: '橫山鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '5554', tasks: [] },
   ],

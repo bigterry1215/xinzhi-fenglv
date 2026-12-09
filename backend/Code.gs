@@ -508,6 +508,21 @@ const SEED = /*SEED*/{
    "tasks": []
   },
   {
+   "id": "L27",
+   "stage": 2,
+   "active": true,
+   "name": "新竹市消防博物館",
+   "zone": "moss",
+   "town": "新竹市北區",
+   "lon": 120.9665,
+   "lat": 24.8065,
+   "address": "新竹市北區中山路 4 號",
+   "fee": "免費",
+   "hours": "週一休，出發前請先查",
+   "note": "室內，下雨也能來；可以換裝當小小消防員",
+   "tasks": []
+  },
+  {
    "id": "L21",
    "stage": 2,
    "active": true,
@@ -652,6 +667,21 @@ const SEED = /*SEED*/{
    "tasks": []
   },
   {
+   "id": "L28",
+   "stage": 4,
+   "active": true,
+   "name": "鄧雨賢音樂文化公園",
+   "zone": "vine",
+   "town": "芎林鄉",
+   "lon": 121.0905,
+   "lat": 24.7705,
+   "address": "新竹縣芎林鄉文山路 131 巷",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "紀念〈望春風〉作曲家鄧雨賢的公園",
+   "tasks": []
+  },
+  {
    "id": "L23",
    "stage": 4,
    "active": true,
@@ -694,6 +724,21 @@ const SEED = /*SEED*/{
    "fee": "免費（點心自費）",
    "hours": "全日，假日人多",
    "note": "搭內灣線到終點站內灣站",
+   "tasks": []
+  },
+  {
+   "id": "L29",
+   "stage": 5,
+   "active": true,
+   "name": "內灣吊橋",
+   "zone": "cross",
+   "town": "橫山鄉",
+   "lon": 121.1835,
+   "lat": 24.7045,
+   "address": "新竹縣橫山鄉內灣村（內灣老街旁）",
+   "fee": "免費",
+   "hours": "全日",
+   "note": "吊橋有人數限制，請不要搖晃；離內灣車站步行幾分鐘",
    "tasks": []
   },
   {

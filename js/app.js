@@ -151,9 +151,16 @@ function paginate(root) {
       el.innerHTML = chunks[i];
       nav.innerHTML = `<span class="pg-dots">${chunks.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>${i < chunks.length - 1 ? '<button type="button" class="pg-next">下一句 ▸</button>' : ''}`;
       const b = nav.querySelector('.pg-next'); if (b) b.onclick = e => { e.stopPropagation(); i++; SND.sfx('page'); paint(); fitSoon(); };
-      if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
+      if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; if (i > 0) { nav.hidden = true; if (main && !main.querySelector('.pg-dock:not([hidden])')) main.classList.remove('has-pg'); } box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
     };
-    el.insertAdjacentElement('afterend', nav); paint();
+    /* 「下一句」放在畫面最下面（主要按鈕的位置），讀完才換回主要按鈕 */
+    const card = el.closest('.overlay > .card'), main = root.querySelector('main.screen');
+    if (card) card.appendChild(nav);
+    else if (main) { nav.classList.add('pg-dock'); main.appendChild(nav); main.classList.add('has-pg'); }
+    else root.appendChild(nav);
+    /* 每一句的框都一樣高，換句子時下面的圖和按鈕不會跟著跳動 */
+    if (el.offsetParent !== null) { let mh = 0; chunks.forEach(c => { el.innerHTML = c + '<button type="button" class="say">🔈</button>'; mh = Math.max(mh, el.offsetHeight); }); el.style.minHeight = mh + 'px'; el.style.boxSizing = 'border-box'; }
+    paint();
   });
 }
 function show(html, opt = {}) {
@@ -438,11 +445,11 @@ function storyPages(pages, opt, done) {
     const last = i === pages.length - 1;
     const btn = opt.duo ? '我們出發！' : last && opt.first ? '換我們上場：建立角色' : last && opt.endBtn ? opt.endBtn : '下一頁';
     show(`<div class="pro ${p.scene}"><div class="scene pro-scene ${p.scene === 'village' || p.scene === 'duo' ? '' : 'grey'}"><div class="sun"></div><div class="layer far">${A.layers.far}</div><div class="layer mid">${A.layers.mid}</div><div class="layer near ${p.scene === 'village' ? '' : 'still'}">${A.layers.near}</div><div class="pro-mill">${A.windmill(ZONE_ORDER.map(z => ({ color: Z(z).color, n: p.scene === 'village' ? 3 : 0 })))}</div>${art(p.scene)}</div>
-      <div class="role-ribbon guide">${opt.duo ? esc(guideName()) + '念給' + esc(kidsName()) + '聽' : '大人念給孩子聽'}</div>
+      <div class="pro-box"><div class="role-ribbon guide">${opt.duo ? esc(guideName()) + '念給' + esc(kidsName()) + '聽' : '大人念給孩子聽'}</div>
       ${opt.first && i === 0 ? '<p class="hint center" style="margin:0">第一步：先一起聽故事</p>' : ''}
       <p class="story-text hand">${esc(text)}</p>
       ${pages.length > 1 ? `<div class="dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-      <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div>`);
+      <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div></div>`, { cls: 'profull' });
     $('#n').onclick = () => { if (++i < pages.length) draw(); else done(); };
     const sk = $('#sk'); if (sk) sk.onclick = done;
   };
@@ -1745,7 +1752,7 @@ function handsSVG() {
    有正式的頭頂特寫圖（cr.head）時用畫面中央；還沒有時用全身圖，光點放在牠頭的位置（HEAD_AT，百分比）。 */
 const HEAD_AT = { dragon: [64, 26, 15], giant: [52, 30, 18], ghost: [50, 30, 18], vine: [50, 28, 18], keeper: [50, 30, 18] };
 function headSlots(n, k) {
-  const [cx, cy, r] = (k && HEAD_AT[k]) || [50, 46, 26];
+  const [cx, cy, r] = (k && HEAD_AT[k]) || [50, 27, 15];   /* 頭頂特寫圖：光點放在額頭上 */
   const span = Math.min(150, 50 + n * 28), a0 = -90 - span / 2;
   return [...Array(n)].map((_, i) => { const a = (a0 + (n === 1 ? span / 2 : span * i / (n - 1))) * Math.PI / 180, j = (Math.random() - .5) * 3;
     return [cx + Math.cos(a) * r * 1.25 + j, cy + Math.sin(a) * r * .55 + r * .55 + j]; });
@@ -2211,7 +2218,7 @@ function runChapter(l, resume, opt = {}) {
        只接受試算表上的「開放」開關和地址、費用、時間、備註，方便社工臨時關閉某個據點。 */
     try { const c = await API.call('content'); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); }); } catch (e) {}
   }
-  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, setPassTab: t => { passTab = t; } } };
+  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, setPassTab: t => { passTab = t; } } };
   boot();
 })();
 

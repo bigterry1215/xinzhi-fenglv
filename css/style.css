@@ -841,7 +841,23 @@ img.face-l{transform:scaleX(-1)}
 .vol-row span{flex:0 0 68px}.vol-row input{flex:1;accent-color:var(--accent)}.vol-row output{flex:0 0 30px;text-align:right;font-size:13px;color:var(--ink2)}
 /* v0.8 長段落分句 */
 .pg-wait{display:none!important}
-.pg-nav{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:4px 2px 6px}
-.pg-dots{display:flex;gap:4px;margin-right:auto}.pg-dots i{width:7px;height:7px;border-radius:50%;background:#d9c9ad}.pg-dots i.on{background:var(--accent)}
-.pg-next{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;padding:8px 18px;cursor:pointer;box-shadow:0 3px 0 #b5602a;animation:pgnudge 1.6s ease-in-out infinite}
+.pg-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 2px 6px}
+.pg-dots{display:flex;gap:4px}.pg-dots i{width:7px;height:7px;border-radius:50%;background:#d9c9ad}.pg-dots i.on{background:var(--accent)}
+.pg-next{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;padding:12px 34px;font-size:19px;cursor:pointer;box-shadow:0 3px 0 #b5602a;animation:pgnudge 1.6s ease-in-out infinite}
 @keyframes pgnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+.pg-nav[hidden]{display:none}
+.screen.has-pg{position:relative;padding-bottom:86px}
+.screen>.pg-dock{position:absolute;left:0;right:0;bottom:14px;margin:0}
+.overlay>.card>.pg-nav{margin-top:14px}
+/* 故事頁：場景撐滿畫面，文字放在下方大小剛好的對話框裡，讓背景露出來 */
+.screen.profull{padding:0}
+.screen.profull>.fit{flex:1 1 auto;display:flex;min-height:0}
+.profull .pro{flex:1;display:flex;flex-direction:column;min-height:0}
+.profull .pro-scene{flex:1 1 auto;height:auto;min-height:220px;margin:0}
+.profull .pro-box{position:relative;z-index:3;margin:-26px 12px 12px;background:#FBF6ECF2;border-radius:18px;box-shadow:0 6px 18px #5a403033;overflow:hidden;padding:0 14px 12px}
+.profull .pro-box .role-ribbon{margin:0 -14px 2px}
+.profull .pro-box .story-text{margin:10px 2px}
+.profull .pro-box .dots{margin:4px 0 8px}
+.screen.profull.has-pg{padding-bottom:0}
+.screen.profull.has-pg .pro-box{margin-bottom:80px}
+.screen.profull>.pg-dock{z-index:4}

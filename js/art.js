@@ -25,22 +25,32 @@ window.ART = (() => {
 
   /* 角色：kid=小旅人、guide=嚮導 */
   /* v0.7 水彩分層人物（Canva 畫）：膚色、衣服、頭髮用 feColorMatrix 染色，保留筆觸 */
-  const PAINT = { kid: { dir: 'assets/av/kid/', x: 14.7, w: 70.6, h: 150, H: 150, feet: [36.8, 64.3, 147], shoeY: 128.5 },
-    guide: { dir: 'assets/av/guide/', x: 10, w: 80, h: 200, H: 200, feet: [40, 70, 197], shoeY: 170 } };
+  const PAINT = { kid: { dir: 'assets/av/kid/', cw: 320, ch: 680, x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
+    guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
-    hat: [26, -7, 48], star: [58, 14, 18], leafcrown: [26, -2, 48], glasses: [34, 27, 32], scarf: [35, 54, 30], knot: [37, 60, 26],
-    bracelet: [64, 88, 16], lantern: [62, 90, 28], bag: [27, 55, 46, 'pack'], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
-    boots: [0, 0, 30, 'feet'], owlboots: [0, 0, 27, 'feet'], windpal: [72, 10, 26] },
-    guide: {   /* v0.8.1 成套冒險裝的嚮導（長褲）：頭小一點、身體長一點 */
-    hat: [34, -5, 32], star: [55, 9, 12], leafcrown: [34, -2, 32], glasses: [39.5, 17.5, 21], scarf: [38, 41, 24], knot: [39, 49, 22],
-    bracelet: [71, 97, 14], lantern: [67, 102, 26], bag: [14, 48, 44, 'back'], cloudcape: [5, 50, 90, 'back'], pouch: [51, 77, 22],
-    boots: [0, 0, 38, 'feet'], owlboots: [0, 0, 38, 'feet'], windpal: [70, 2, 22] } };
+    hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
+    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [14, 54, 72, 'back'], pouch: [49, 80, 24],
+    boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
+    guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
+    hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
+    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], cloudcape: [2, 58, 96, 'back'], pouch: [47, 93, 22],
+    boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
      pack：背包放在身體正後方（從正面只看到兩側和提把），前面畫兩條肩帶。
-     之後 Canva 畫好正式的穿戴圖，放 assets/acc/<id>-worn.webp（跟 assets/av/kid 同一張畫布 320×680），在 WORN 列出來就會改用它。 */
-  const WORN = new Set([]);
-  const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
+     有 Canva 畫好的整雙穿戴圖時放 assets/acc/<id>-worn-<kid|guide>.webp（跟 assets/av/<kind> 同一張畫布），在 WORN 列出來就會改用它；第 5 個數字是原本鞋子要遮掉的高度（剛好在新鞋上緣）。 */
+  const WORN = new Set(['boots', 'owlboots']);   /* Canva 畫好的整雙穿戴圖（每種身形一張：<id>-worn-kid / -guide） */
+  /* 穿上鞋子：鞋口（橢圓）的位置，畫布像素 [中心 y, 半高, [[左腳中心 x, 半寬], [右腳…]]]。
+     畫法：整雙鞋 → 身體（小腿伸到鞋口底）→ 再畫一次鞋口前緣以下的部分（扣掉鞋口裡面）。
+     所以鞋口後緣被小腿擋住、前緣蓋在小腿前面，看起來是穿進去的。 */
+  const RIM = {   /* 鞋子已經對準兩條腿的中心（kid 117／206、guide 112.5／193） */
+    'boots-kid': [545, 7, [[117, 20], [206, 20]]], 'owlboots-kid': [555, 5, [[117, 18], [206, 18]]],
+    'boots-guide': [567, 6.7, [[112.5, 22], [193, 22]]], 'owlboots-guide': [572, 5.5, [[112.5, 22], [193, 22]]] };
+  /* 每種髮型的臉不完全在同一個位置（嚮導尤其明顯）：兩眼中心 [x, y] 與兩眼距離，眼鏡照這個對準 */
+  const EYES = { kid: [[50, 42.2, 16.2], [50.4, 42.1, 16.1], [50.1, 42.1, 16.6], [50.1, 42.1, 16.3], [49.9, 42.2, 16.1]],
+    guide: [[49.2, 41.3, 15], [52.5, 41.3, 15.8], [50, 46.3, 14.2], [48.3, 44.6, 15.9], [48.1, 42.9, 16.3]] };
+  let SEQ = 0;
+  const STRAP = {};
   function tintF(id, hex) {
     const h = (hex || '#888888').replace('#', ''), c = [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255 * 2).toFixed(3));
     return `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${c[0]} 0 0 0 0 0 ${c[1]} 0 0 0 0 0 ${c[2]} 0 0 0 0 0 1 0"/></filter>`;
@@ -50,29 +60,61 @@ window.ART = (() => {
     const hc = a.hc === '#cfc8bd' ? '#b0a99e' : (a.hc || '#4a3426');
     const k = 'p' + (a.skin + hc + a.outfit).replace(/#/g, '');
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
-    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', shoes = false;
+    const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY, feetBack = '', defs = '', ringFront = '';
     (C().accSlots || []).forEach(([slot]) => {
-      const id = w[slot], g = id && A[id]; if (!g) return;
-      if (WORN.has(id)) { front += `<image href="assets/acc/${id}-worn.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`; if (g[3] === 'feet') shoes = true; return; }
+      const id = w[slot]; let g = id && A[id]; if (!g) return;
+      if (WORN.has(id)) {
+        const img = `<image href="assets/acc/${id}-worn-${kind}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`, r = g[3] === 'feet' && RIM[id + '-' + kind];
+        if (!r) { front += img; if (g[3] === 'feet') { shoes = true; if (g[4]) shoeY = g[4]; } return; }
+        const sx = P.w / P.cw, sy = P.h / P.ch, X = v => (P.x + v * sx).toFixed(2), Y = v => (v * sy).toFixed(2), [cy, ry, feet] = r, u = 'xr' + (++SEQ);
+        const lips = feet.map(([cx, rx]) => `M${X(cx - rx)} ${Y(cy)} A${(rx * sx).toFixed(2)} ${(ry * sy).toFixed(2)} 0 0 0 ${X(cx + rx)} ${Y(cy)} Z`).join(' ');
+        defs += `<clipPath id="${u}"><path clip-rule="evenodd" d="M-20 ${Y(cy)} H120 V${P.H + 20} H-20 Z ${lips}"/></clipPath>`;
+        feetBack += img; front = `<g clip-path="url(#${u})">${img}</g>` + front;
+        shoes = true; shoeY = +Y(cy + ry); return;
+      }
+      if (g[3] === 'eyes') {   /* 眼鏡：鏡片中心距 = 圖寬一半，對準兩隻眼睛 */
+        const [ex, ey, sp] = EYES[kind][hi], sz = sp * 2.02;
+        front += `<image href="assets/acc/${id}-worn.webp" x="${(ex - sz / 2).toFixed(2)}" y="${(ey - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
+      }
+      /* 頭上的東西（帽子、髮夾、皇冠）跟著這個髮型的臉位置移動；座標是照 1 號髮型調的 */
+      const onHead = slot === 'head', E = EYES[kind], hx = onHead ? E[hi][0] - E[1][0] : 0, hy = onHead ? E[hi][1] - E[1][1] : 0;
+      if (onHead && hy) g = [g[0] + hx, g[1] + hy, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
-        back += t; const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];
-        front += `<g fill="none" stroke-linecap="round"><path d="M41 60 q-5 9 -5 21" stroke="${c2}" stroke-width="3.6"/><path d="M41 60 q-5 9 -5 21" stroke="${c1}" stroke-width="2.2"/><path d="M59 60 q5 9 5 21" stroke="${c2}" stroke-width="3.6"/><path d="M59 60 q5 9 5 21" stroke="${c1}" stroke-width="2.2"/></g>`;
+        const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];   /* 背包本體完全在身體後面，從正面看不到，只畫兩條背帶 */
+        const sp = ([x0, y0, x1, y1]) => `M${x0} ${y0} Q${x0 + (x1 - x0) * .2} ${(y0 + y1) / 2} ${x1} ${y1}`;   /* 肩帶：從肩膀上緣沿著胸前往下 */
+        strap += `<g fill="none" stroke-linecap="round">${[g[4], g[5]].map(l => `<path d="${sp(l)}" stroke="${c2}" stroke-width="3.6"/><path d="${sp(l)}" stroke="${c1}" stroke-width="2.2"/>`).join('')}</g>`;
       }
-      else if (g[3] === 'feet') {   /* 單隻鞋的圖：右腳照原圖、左腳鏡像，原本的鞋子遮掉 */
+      else if (g[3] === 'wrist') {   /* 手環：在手腕上畫一圈彩色珠子（前半圈），看起來是戴在手上 */
+        const cols = ['#C9614A', '#E0A93F', '#6E9A5A', '#5B86A8', '#C9614A', '#E0A93F', '#6E9A5A'];
+        front += `<g stroke="#5a3a24" stroke-width=".25">${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * 3).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
+      }
+      else if (g[3] === 'grip') {   /* 提在手上：整個先畫在身體後面（手指蓋住提把），提把以下再畫一次在前面，不會被腿擋住 */
+        const u = 'xg' + (++SEQ);
+        defs += `<clipPath id="${u}"><rect x="-20" y="${(g[1] + g[2] * .3).toFixed(2)}" width="140" height="${P.H}"/></clipPath>`;
+        back += t; front = `<g clip-path="url(#${u})">${t}</g>` + front;
+      }
+      else if (g[3] === 'ring') {   /* 戴在頭上一圈（葉子皇冠）：後半圈被頭擋住，前半圈蓋在額頭前面 */
+        const mid = g[1] + g[2] * g[4], u = 'xc' + (++SEQ);
+        defs += `<clipPath id="${u}"><rect x="-20" y="${mid.toFixed(2)}" width="140" height="${P.H}"/></clipPath>`;
+        neck += t; ringFront += `<g clip-path="url(#${u})">${t}</g>`;
+      }
+      else if (g[3] === 'neck') neck += t;   /* 圍巾畫在身體和頭之間：下巴蓋住圍巾上緣，看起來是圍在脖子上 */
+      else if (g[3] === 'feet') {   /* 單隻鞋的圖，原本的鞋子遮掉（整雙換掉）。feet 是兩條腿的中心 */
         shoes = true;
         const H = g[2], W = H * .724, y = P.feet[2] - H + 1, u = `assets/acc/${id}-1.webp`;
-        front += `<image href="${u}" x="${(P.feet[1] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/>`
-               + `<g transform="translate(${(P.feet[0] * 2).toFixed(1)} 0) scale(-1 1)"><image href="${u}" x="${(P.feet[0] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/></g>`;
+        /* 單隻鞋的原圖鞋尖朝左：左腳照原圖、右腳鏡像，兩隻鞋尖都朝外，跟原本的鞋子一樣 */
+        front += `<image href="${u}" x="${(P.feet[0] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/>`
+               + `<g transform="translate(${(P.feet[1] * 2).toFixed(1)} 0) scale(-1 1)"><image href="${u}" x="${(P.feet[1] - .58 * W).toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H}"/></g>`;
       }
       else front += t;
     });
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible" aria-hidden="true">
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
-      ${shoes ? `<clipPath id="xflnoshoe${kind}"><rect x="0" y="-20" width="100" height="${P.shoeY + 20}"/></clipPath>` : ''}
-      ${back}<g${shoes ? ` clip-path="url(#xflnoshoe${kind})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${front}
+      ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}</g>${strap}${neck}${im('h' + hi + '-fix')}${im('h' + hi + '-skin', 's')}${im('h' + hi + '-hair', 'h')}${ringFront}${front}
     </svg>`;
   }
 
@@ -101,7 +143,6 @@ window.ART = (() => {
       knot:      () => `<path d="M${50 - 16} ${bodyTop + 6} q16 22 32 0" fill="none" stroke="#6E8F4E" stroke-width="2.5"/><g transform="translate(50 ${bodyTop + 19})"><path d="M-9 0c0-6 6-6 9 0s9 6 9 0-6-6-9 0-9 6-9 0z" fill="none" stroke="#C97B9A" stroke-width="3" stroke-linecap="round"/><circle r="2.6" fill="#E96A4A"/></g>`,
       bracelet:  () => `<g transform="rotate(10 17 ${bodyTop + 18})">${['#E96A4A', '#F2C14E', '#86A367', '#8FB0C4'].map((c, k) => `<rect x="${9 + k * 4}" y="${bodyTop + 18 + armL - 14}" width="4" height="6" fill="${c}"/>`).join('')}</g>`,
       lantern:   () => `<g transform="translate(${tall ? 86 : 88} ${handY - 6}) scale(1.3)"><path d="M0 -4v6" stroke="#5b4a3e" stroke-width="2"/><rect x="-7" y="2" width="14" height="16" rx="4" fill="#F3EBDA" stroke="#B8643E" stroke-width="2"/><path d="M0 6c3 3 3 7 0 9-3-2-3-6 0-9z" fill="#E0833F"/><path d="M-8 2h16" stroke="#B8643E" stroke-width="2.5" stroke-linecap="round"/></g>`,
-      bag:       () => ({ back: `<rect x="26" y="${bodyTop + 2}" width="48" height="${torsoBot - bodyTop - 4}" rx="12" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2.5"/><rect x="16" y="${bodyTop + 30}" width="12" height="18" rx="4" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2"/><rect x="72" y="${bodyTop + 30}" width="12" height="18" rx="4" fill="#8FB0C4" stroke="#4F6D8A" stroke-width="2"/>`, front: `<g stroke="#4F6D8A" stroke-width="4" stroke-linecap="round" fill="none"><path d="M34 ${bodyTop + 12} q-2 ${(torsoBot - bodyTop) / 2} 2 ${torsoBot - bodyTop - 26}"/><path d="M66 ${bodyTop + 12} q2 ${(torsoBot - bodyTop) / 2} -2 ${torsoBot - bodyTop - 26}"/></g>` }),
       cloudcape: () => ({ back: `<path d="M22 ${bodyTop + 10} q28-16 56 0 l14 ${torsoBot - bodyTop + 4} ${[...Array(6)].map(() => 'q-7 9 -14 0').join(' ')}z" fill="#EEF4F8" stroke="#8FB0C4" stroke-width="2.5"/>`, front: `<path d="M${50 - 12} ${bodyTop + 10} q12 9 24 0" fill="none" stroke="#8FB0C4" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="${bodyTop + 16}" r="3.5" fill="#8FB0C4"/>` }),
       pouch:     () => `<path d="M24 ${torsoBot - 10} h52" stroke="#6E4A30" stroke-width="4" stroke-linecap="round"/><rect x="56" y="${torsoBot - 12}" width="16" height="13" rx="4" fill="#C97B9A" stroke="#6E4A30" stroke-width="1.5"/><circle cx="64" cy="${torsoBot - 6}" r="1.8" fill="#F2C14E"/>`,
       windpal:   () => `<g transform="translate(11 ${bodyTop - 8})"><path d="M-8 4q-4-10 4-12q4-6 9 0q8 0 6 10z" fill="#EEF4F8" stroke="#8FB0C4" stroke-width="1.8"/><circle cx="-2" cy="-1" r="1.4" fill="#3b2a20"/><circle cx="4" cy="-1" r="1.4" fill="#3b2a20"/><path d="M-1 2q2 2 4 0" stroke="#3b2a20" stroke-width="1.2" fill="none"/><path d="M8 -6q6-2 7 3" stroke="#8FB0C4" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>`,

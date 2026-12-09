@@ -1063,7 +1063,7 @@ function spinMill(root) {
   r.style.animationDuration = Math.max(3, 20 - featherTotal()) + 's';
   r.style.animationPlayState = bladesDone() ? 'running' : 'paused';
 }
-/* 風之家的大風車可以用手轉（v0.9.0）：點一下轉幾圈；手指在風車上滑動，風葉跟著轉，放手後慢慢回到原本的速度。轉的時候有風聲。 */
+/* 風之家的大風車可以用手轉（v0.9.0）：手指在風車上滑動，風葉跟著轉，放手後慢慢回到原本的速度。轉的時候有風聲。 */
 function handMill(box) {
   const r = box && box.querySelector('.wm-rot'), svg = box && box.querySelector('svg'); if (!r || !svg) return;
   const base = () => bladesDone() ? 360 / Math.max(3, 20 - featherTotal()) : 0;   /* 原本自己轉的速度（度／秒） */
@@ -1092,7 +1092,6 @@ function handMill(box) {
   };
   const up = () => {
     if (!drag) return; drag = null;
-    if (moved < 8) vel = Math.max(Math.abs(vel), 540) * (vel < 0 ? -1 : 1);   /* 只是點一下：轉幾圈 */
     vel = Math.max(-1440, Math.min(1440, vel));
     if (Math.abs(vel) > 120) whoosh();
   };

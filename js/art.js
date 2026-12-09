@@ -28,12 +28,12 @@ window.ART = (() => {
   const PAINT = { kid: { dir: 'assets/av/kid/', cw: 320, ch: 680, x: 14.7, w: 70.6, h: 150, H: 150, feet: [39.8, 61.3, 147], shoeY: 124 },
     guide: { dir: 'assets/av/guide/', cw: 288, ch: 720, x: 10, w: 80, h: 200, H: 200, feet: [40.5, 64, 197], shoeY: 168 } };
   const ACC = { kid: {
-    hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [34, 27, 32], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
-    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [61, 97, 28, 'grip'], bag: [27, 55, 46, 'pack', [41, 60, 36, 81], [59, 60, 64, 81]], cloudcape: [14, 54, 72, 'back'], pouch: [52, 80, 24],
+    hat: [22, -4, 56], star: [58, 14, 18], leafcrown: [24, -1.5, 52, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [29.5, 47.5, 41, 'neck'], knot: [37, 60, 26],
+    bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], bag: [27, 55, 46, 'pack', [41, 60, 36, 81], [59, 60, 64, 81]], cloudcape: [14, 54, 72, 'back'], pouch: [49, 80, 24],
     boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
-    hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [37.5, 28.5, 30], scarf: [35, 50.5, 29, 'neck'], knot: [38.5, 62, 22],
-    bracelet: [71.6, 119, 0, 'wrist'], lantern: [58.5, 121, 26, 'grip'], bag: [12, 62, 46, 'pack', [41.5, 66, 37, 92], [58.5, 66, 63, 92]], cloudcape: [2, 58, 96, 'back'], pouch: [52, 97, 22],
+    hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
+    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], bag: [12, 62, 46, 'pack', [41.5, 66, 37, 92], [58.5, 66, 63, 92]], cloudcape: [2, 58, 96, 'back'], pouch: [47, 93, 22],
     boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
@@ -46,6 +46,9 @@ window.ART = (() => {
   const RIM = {   /* 鞋子已經對準兩條腿的中心（kid 117／206、guide 112.5／193） */
     'boots-kid': [545, 7, [[117, 20], [206, 20]]], 'owlboots-kid': [555, 5, [[117, 18], [206, 18]]],
     'boots-guide': [567, 6.7, [[112.5, 22], [193, 22]]], 'owlboots-guide': [572, 5.5, [[112.5, 22], [193, 22]]] };
+  /* 每種髮型的臉不完全在同一個位置（嚮導尤其明顯）：兩眼中心 [x, y] 與兩眼距離，眼鏡照這個對準 */
+  const EYES = { kid: [[50, 42.2, 16.2], [50.4, 42.1, 16.1], [50.1, 42.1, 16.6], [50.1, 42.1, 16.3], [49.9, 42.2, 16.1]],
+    guide: [[49.2, 41.3, 15], [52.5, 41.3, 15.8], [50, 46.3, 14.2], [48.3, 44.6, 15.9], [48.1, 42.9, 16.3]] };
   let SEQ = 0;
   const STRAP = { bag: ['#8FB0C4', '#4F6D8A'] };
   function tintF(id, hex) {
@@ -59,7 +62,7 @@ window.ART = (() => {
     const im = (n, f) => `<image href="${d}${n}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"${f ? ` filter="url(#${k}${f})"` : ''}/>`;
     const w = wearOf(a), A = ACC[kind]; let back = '', front = '', neck = '', strap = '', shoes = false, shoeY = P.shoeY, feetBack = '', defs = '', ringFront = '';
     (C().accSlots || []).forEach(([slot]) => {
-      const id = w[slot], g = id && A[id]; if (!g) return;
+      const id = w[slot]; let g = id && A[id]; if (!g) return;
       if (WORN.has(id)) {
         const img = `<image href="assets/acc/${id}-worn-${kind}.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}"/>`, r = g[3] === 'feet' && RIM[id + '-' + kind];
         if (!r) { front += img; if (g[3] === 'feet') { shoes = true; if (g[4]) shoeY = g[4]; } return; }
@@ -69,6 +72,13 @@ window.ART = (() => {
         feetBack += img; front = `<g clip-path="url(#${u})">${img}</g>` + front;
         shoes = true; shoeY = +Y(cy + ry); return;
       }
+      if (g[3] === 'eyes') {   /* 眼鏡：鏡片中心距 = 圖寬一半，對準兩隻眼睛 */
+        const [ex, ey, sp] = EYES[kind][hi], sz = sp * 2.02;
+        front += `<image href="assets/acc/${id}-worn.webp" x="${(ex - sz / 2).toFixed(2)}" y="${(ey - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
+      }
+      /* 頭上的東西（帽子、髮夾、皇冠）跟著這個髮型的臉位置移動；座標是照 1 號髮型調的 */
+      const onHead = slot === 'head', E = EYES[kind], hx = onHead ? E[hi][0] - E[1][0] : 0, hy = onHead ? E[hi][1] - E[1][1] : 0;
+      if (onHead && hy) g = [g[0] + hx, g[1] + hy, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
@@ -80,7 +90,11 @@ window.ART = (() => {
         const cols = ['#C9614A', '#E0A93F', '#6E9A5A', '#5B86A8', '#C9614A', '#E0A93F', '#6E9A5A'];
         front += `<g stroke="#5a3a24" stroke-width=".25">${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * 3).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
       }
-      else if (g[3] === 'grip') back += t;   /* 提在手上：畫在身體後面，手指蓋住提把 */
+      else if (g[3] === 'grip') {   /* 提在手上：整個先畫在身體後面（手指蓋住提把），提把以下再畫一次在前面，不會被腿擋住 */
+        const u = 'xg' + (++SEQ);
+        defs += `<clipPath id="${u}"><rect x="-20" y="${(g[1] + g[2] * .3).toFixed(2)}" width="140" height="${P.H}"/></clipPath>`;
+        back += t; front = `<g clip-path="url(#${u})">${t}</g>` + front;
+      }
       else if (g[3] === 'ring') {   /* 戴在頭上一圈（葉子皇冠）：後半圈被頭擋住，前半圈蓋在額頭前面 */
         const mid = g[1] + g[2] * g[4], u = 'xc' + (++SEQ);
         defs += `<clipPath id="${u}"><rect x="-20" y="${mid.toFixed(2)}" width="140" height="${P.H}"/></clipPath>`;

@@ -125,6 +125,7 @@ window.ART = (() => {
       }
       else front += t;
     });
+    /* v0.9.3 補縫：hb／sb 是每個頭的「底色」（用程式量出來：頭髮、皮膚、五官三層合起來之間的透明縫和小洞），頭髮色、膚色各一張，墊在最下面，背景就不會從縫裡透出來 */
     /* v0.9.2 眨眼：眼皮是兩個膚色橢圓加一條睫毛線，平常收起來（scaleY 0），CSS 偶爾讓它闔上一下。位置照眼鏡用的兩眼中心（GLS／EYES），跟著頭的位移 */
     const [lx, ly, lsp] = (GLS[kind] || EYES[kind])[hi], lr = lsp * (kind === 'guide' ? .26 : .3), lh = lsp * (kind === 'guide' ? .22 : .27), ldy = lsp * (kind === 'guide' ? .01 : .09);
     const lum = [1, 3, 5].reduce((t, i) => t + parseInt(a.skin.substr(i, 2), 16), 0) / 765, lw = Math.max(0, (lum - .55) * .9);
@@ -136,7 +137,7 @@ window.ART = (() => {
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}${sc ? `<clipPath id="${sc}"><path d="${P.shoulder}"/></clipPath>` : ''}${HY ? `<filter id="${k}k"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="${mk}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/></mask><mask id="${mk}h" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/>${sc ? `<image href="${d}b-shirt.webp" x="${P.x}" y="${-P.shoulderUp}" width="${P.w}" height="${P.h}" filter="url(#${k}k)" clip-path="url(#${sc})"/>` : ''}</mask>` : ''}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
       ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
-      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${lids}${ringFront}${front}
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk}${hi === 1 ? 'h' : ''})">` : ''}${im('h' + hi + '-hb', 'h', HY, HX)}${HY ? '</g>' : ''}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-sb', 's', HY, HX)}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${lids}${ringFront}${front}
     </svg>`;
   }
 

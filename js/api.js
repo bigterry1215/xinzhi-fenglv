@@ -85,6 +85,9 @@ window.API = (() => {
       if (p && !mine[key]) { p.stickers[d.sticker] = (p.stickers[d.sticker] || 0) + 1; mine[key] = 1; ls.set('mystickers', mine); ls.set('feed', feed); }
       return { ok: true };
     },
+    /* 家長須知：試玩模式沒有社工確認，自己的回報只存在這支手機 */
+    async facReport(d) { const all = ls.get('facReports', {}); all[d.locationId] = Object.assign({ at: Date.now() }, d.items, { note: d.note || '' }); ls.set('facReports', all); return { ok: true }; },
+    async facInfo() { return { info: {} }; },
     async content() { return {}; },
     async uploadAudio() { return { ok: true, local: true }; },
     async getAudio() { throw new Error('試玩模式沒有雲端備份'); }

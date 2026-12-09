@@ -19,6 +19,7 @@ const SHEETS = {
   unlocks:   ['解鎖',   ['時間', '旅隊代碼', '據點編號', '結果']],
   cards2:    ['密語卡', ['旅隊代碼', '密語', '已使用', '使用時間', '使用據點']],
   audio:     ['錄音',   ['時間', '旅隊代碼', '錄音編號', '檔案ID']],
+  facility:  ['設施回報', ['時間', '旅隊代碼', '隊名', '據點編號', '據點名稱', '廁所', '尿布台或哺乳室', '停車', '嬰兒車', '下雨天', '補充', '社工確認']],
   settings:  ['設定',   ['項目', '值', '說明']]
 };
 const ZONE_NAMES = { mist: '迷霧之丘', fire: '火光谷', moss: '苔石原', vine: '藤結林', cross: '岔路門' };
@@ -219,6 +220,27 @@ const ACTIONS = {
     return { posts, village, visits };
   },
 
+  /* 家長須知（v0.8.3）：家長回報進「設施回報」分頁；社工勾「社工確認」（可以先改內容）後才顯示 */
+  facReport(req) {
+    const t = auth(req), it = req.items || {}, cut = v => String(v || '').slice(0, 20);
+    if (!sh('facility')) setup();
+    const loc = rows('locations').find(r => String(r[0]) === String(req.locationId)) || [];
+    sh('facility').appendRow([now(), t.v[0], t.v[1], String(req.locationId || ''), loc[3] || '', cut(it.wc), cut(it.baby), cut(it.park), cut(it.stroller), cut(it.rain), String(req.note || '').slice(0, 60), false]);
+    return { ok: true };
+  },
+  facInfo(req) {
+    auth(req);
+    if (!sh('facility')) return { info: {} };
+    const info = {}, keys = ['wc', 'baby', 'park', 'stroller', 'rain'];
+    rows('facility').forEach(r => {
+      if (!(r[11] === true || String(r[11]).toUpperCase() === 'TRUE')) return;
+      const id = String(r[3]); const d = info[id] = info[id] || {};
+      keys.forEach((k, i) => { if (r[5 + i]) d[k] = String(r[5 + i]); });
+      if (r[10]) d.note = String(r[10]);
+    });
+    return { info };
+  },
+
   sticker(req) {
     const t = auth(req);
     if (['cheer', 'wow', 'been'].indexOf(req.sticker) < 0) throw new Error('沒有這種貼紙');
@@ -328,6 +350,7 @@ function setup() {
     s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#F3EBDA');
     s.setFrozenRows(1);
   });
+  { const f = sh('facility'); if (f) f.getRange(2, 12, Math.max(1, f.getMaxRows() - 1), 1).insertCheckboxes(); }
   const seedIfEmpty = (k, data) => { const s = sh(k); if (s.getLastRow() < 2 && data.length) s.getRange(2, 1, data.length, data[0].length).setValues(data); };
   /* 和遊戲的據點、心風獸、社區卡對齊：編號不一樣（舊版資料）就整張重寫；密語只補缺的據點，原本的密語不動 */
   const sameIds = (k, ids) => { const have = rows(k).map(r => String(r[0])).filter(Boolean); return have.length === ids.length && ids.every(id => have.indexOf(String(id)) >= 0); };
@@ -662,7 +685,87 @@ const SEED = /*SEED*/{
    "hours": "10:00–17:00，週二休",
    "note": "室內，下雨也能來",
    "tasks": []
-  }
+  },
+  {
+  "id": "L24",
+  "stage": 5,
+  "active": true,
+  "name": "橫山鄉立圖書館",
+  "zone": "cross",
+  "town": "橫山鄉",
+  "lon": 121.116,
+  "lat": 24.72,
+  "address": "新竹縣橫山鄉新興村新興街 67 巷 7 號",
+  "navQ": "橫山鄉立圖書館",
+  "fee": "免費",
+  "hours": "依圖書館公告，出發前請先查",
+  "note": "室內，下雨也能來；有兒童書區",
+  "tasks": []
+ },
+  {
+  "id": "L23",
+  "stage": 4,
+  "active": true,
+  "name": "芎林鄉立圖書館",
+  "zone": "vine",
+  "town": "芎林鄉",
+  "lon": 121.092,
+  "lat": 24.774,
+  "address": "新竹縣芎林鄉文山路 290 號",
+  "navQ": "芎林鄉立圖書館",
+  "fee": "免費",
+  "hours": "依圖書館公告，出發前請先查",
+  "note": "室內，下雨也能來；有兒童書區",
+  "tasks": []
+ },
+  {
+  "id": "L22",
+  "stage": 3,
+  "active": true,
+  "name": "北埔鄉立圖書館",
+  "zone": "mist",
+  "town": "北埔鄉",
+  "lon": 121.057,
+  "lat": 24.699,
+  "address": "新竹縣北埔鄉北埔街 90 號 4 樓",
+  "navQ": "北埔鄉立圖書館",
+  "fee": "免費",
+  "hours": "依圖書館公告，出發前請先查",
+  "note": "室內，下雨也能來；離北埔老街很近",
+  "tasks": []
+ },
+  {
+  "id": "L21",
+  "stage": 2,
+  "active": true,
+  "name": "香山親子館",
+  "zone": "moss",
+  "town": "新竹市香山區",
+  "lon": 120.9265,
+  "lat": 24.781,
+  "address": "新竹市香山區育德街 188 號",
+  "navQ": "新竹市香山親子館",
+  "fee": "免費（0 到 12 歲，可能查證件）",
+  "hours": "週二到週日，10:00、13:30、15:30 三個場次，可上網預約或現場登記",
+  "note": "室內遊戲區、扮家家酒、繪本區，下雨也能來",
+  "tasks": []
+ },
+  {
+  "id": "L20",
+  "stage": 1,
+  "active": true,
+  "name": "竹東鎮立圖書館",
+  "zone": "fire",
+  "town": "竹東鎮",
+  "lon": 121.0905,
+  "lat": 24.7325,
+  "address": "新竹縣竹東鎮環山路 1 號",
+  "navQ": "竹東鎮立圖書館",
+  "fee": "免費",
+  "hours": "依圖書館公告，出發前請先查",
+  "note": "室內，下雨也能來；有兒童書區，可辦借書證",
+  "tasks": []
+ }
  ],
  "cards": [
   {
@@ -814,10 +917,10 @@ const SEED = /*SEED*/{
    "mood": "sad",
    "idle": "assets/creatures/vine-idle.svg",
    "calm": "assets/creatures/vine-calm.svg",
-   "appear": "我跟小藤吵架了，牠都不聽我說完就走掉……我好難過、好委屈，眼淚一直掉，藤蔓也跟著打結，動都動不了！",
+   "appear": "我跟小葉吵架了，牠都不聽我說完就走掉……我好難過、好委屈，眼淚一直掉，藤蔓也跟著打結，動都動不了！",
    "right": "對，我好委屈。有人懂我，結好像鬆了一點。",
-   "wrong": "其實我是又難過又委屈，因為我覺得小藤不聽我說。",
-   "calmed": "結解開了！我想去找小藤，先聽牠說，再說我的想法。",
+   "wrong": "其實我是又難過又委屈，因為我覺得小葉不聽我說。",
+   "calmed": "結解開了！我想去找小葉，先聽牠說，再說我的想法。",
    "night": "藤藤要捲成一圈睡覺了，晚安。"
   },
   "keeper": {

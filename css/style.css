@@ -192,7 +192,7 @@ textarea{min-height:90px;resize:vertical}
 .role-legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .role-legend .r{color:#fff;border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px}
 .r.guide{background:#7A5C44}.r.kid{background:#E0833F}.r.both{background:#6E8F4E}
-.ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-right:46px}
 .stages{display:flex;gap:4px}
 .stages span{font-size:13px;font-weight:700;padding:4px 8px;border-radius:99px;background:var(--paper2);border:2px solid var(--line);color:var(--ink2);white-space:nowrap}
 .stages span.done{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -295,6 +295,8 @@ textarea{min-height:90px;resize:vertical}
 .tap-big.pop{animation:pop .25s}@keyframes pop{50%{transform:scale(.92)}}
 .pips{display:flex;justify-content:center;gap:8px;margin-bottom:12px}.pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--c)}.pips i.on{background:var(--c)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.choices button .c-ic{display:block;font-size:30px;line-height:1.1;margin-bottom:2px}
+.chosen .c-ic{margin-right:8px}
 .choices button{min-height:64px;border-radius:16px;border:3px solid var(--c);background:#fff;font-size:19px;font-weight:700;cursor:pointer;font-family:inherit}
 .chosen{background:var(--c);color:#fff;border-radius:16px;padding:14px;text-align:center;font-size:22px;font-weight:700;margin:12px 0}
 .reply{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px}.reply img{width:72px;flex:none}.reply .bubble{flex:1;margin:0}
@@ -566,7 +568,7 @@ html,body{height:100%;overflow:hidden}
 .overlay .card{max-height:none;overflow:visible}
 .gear{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--paper2);font-size:20px;padding:0;display:grid;place-items:center;cursor:pointer;margin-right:44px}
 .home-scene{height:clamp(170px,calc(100dvh - 390px),330px)}
-.world{height:clamp(300px,calc(100dvh - 210px),480px);width:auto;max-width:calc(100% + 32px);aspect-ratio:400/500;margin:6px auto 0}
+.world{width:min(calc(100% + 32px),calc((100dvh - 210px) * .8),384px);height:auto;max-width:none;aspect-ratio:400/500;margin:6px 0 0;left:50%;transform:translateX(-50%)}
 .pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
 .pager .btn{width:64px;min-height:44px;font-size:26px;padding:0}
 .pager span{font-weight:700;color:var(--ink2);min-width:48px;text-align:center}
@@ -861,3 +863,19 @@ img.face-l{transform:scaleX(-1)}
 .screen.profull.has-pg{padding-bottom:0}
 .screen.profull.has-pg .pro-box{margin-bottom:80px}
 .screen.profull>.pg-dock{z-index:4}
+
+/* v0.8.3 審查：關卡頁主要按鈕放到畫面下方（拇指好按），上方內容不再擠在一起、下面空一大塊 */
+.fit:has(> .ch-body){min-height:100%;display:flex;flex-direction:column}
+.ch-body{flex:1;display:flex;flex-direction:column;padding-bottom:6px}
+.ch-body > #n, .ch-body > label.btn{margin-top:auto}
+.ch-body > label.btn ~ #n{margin-top:12px}
+/* 壓在背景圖上的小字按鈕加一層淡底，看得清楚 */
+#app[data-bg]:not([data-bg=""]) .ch-body > .btn.ghost{background:#fffd;border-radius:99px;padding:6px 16px;min-height:40px;align-self:center;margin-top:8px;text-decoration:none}
+/* 交手機頁：水彩雙手 */
+.handoff .hand-ic img{width:150px;height:auto;display:block}
+/* 家長須知 */
+.fac-btn{display:block;width:100%;margin-top:6px;padding:6px 10px;border:1.5px dashed var(--line);border-radius:12px;background:#fff8;font:inherit;font-size:14px;font-weight:700;color:var(--ink2);text-align:left;cursor:pointer}
+.fac-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.fac-q{margin:8px 0}.fac-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fac-opts button{padding:6px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.fac-opts button.on{background:var(--ink);border-color:var(--ink);color:#fff}

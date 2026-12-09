@@ -973,3 +973,8 @@ img.face-l{transform:scaleX(-1)}
 .hp-beast.eat{animation:hpEat .6s ease-in-out infinite}
 @keyframes hpEat{50%{transform:scale(1.06,.95)}}
 #hold{touch-action:none;-webkit-user-select:none;user-select:none}#hold.on{background:#86A367;box-shadow:0 1px 0 #5c7a45;transform:translateY(3px)}
+.hp-beast.m-happy{animation:hpSpin 1s ease-in-out}
+.hp-beast.m-sad{animation:hpLean 1.6s ease-in-out}
+@keyframes hpLean{50%{transform:translateY(6px) scale(1.1)}}
+.hp-beast.m-angry{animation:hpCool 1.4s ease-in-out}
+@keyframes hpCool{15%,45%{transform:rotate(-5deg)}30%,60%{transform:rotate(5deg)}100%{transform:none}}

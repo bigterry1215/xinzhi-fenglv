@@ -1031,6 +1031,17 @@ function highFive(k) {
    小旅人、嚮導輪流：先點自己現在的心情（情緒覺察），再用鼻子吸氣 4 秒、對著麥克風慢慢吐氣（自我調節）；吐得越長，牠吃得越飽，也會依那份心情回應。
    麥克風只在這支手機上判斷音量大小，不錄音、不上傳。不能用麥克風（拒絕、不支援）就改成「按住慢慢吐氣」。
    吃飽後同一隻 2 小時內不能再餵，再點會說還飽飽的。 */
+/* 餵心情的回應：接住心情、不評價（難過、生氣也不說「不要」），再邀請親子聊聊。
+   小旅人和嚮導選一樣的心情就用完整的一句；不一樣就合成一句。聊聊的對象隨機：嚮導的稱呼或社工老師（使用者指定，不寫爸爸媽媽） */
+const FEED_SAY = { happy: '哇，暖暖的！你的開心也讓我想轉圈圈～', sad: '我收到了，有點重重的。難過的時候，我陪你。', angry: '好燙的風！生氣沒關係，謝謝你慢慢吐出來給我。',
+  scared: '我抱緊這口風了，你不是一個人喔。', surprised: '咦！好特別的味道，發生了什麼事？', calm: '好舒服的風，我想在這裡睡個午覺。' };
+const FEED_TASTE = { happy: '開心暖暖的', sad: '難過重重的', angry: '生氣燙燙的', scared: '害怕抖抖的', surprised: '驚訝跳跳的', calm: '平靜軟軟的' };
+function feedLine(m1, m2) {
+  const g = (S.avatar && S.avatar.guide && S.avatar.guide.title) || '嚮導', talk = Math.random() < 0.5 ? g : '社工老師';
+  const ask = `想跟${talk}說說發生什麼事嗎？`;
+  if (m1.id === m2.id) return `你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, "你們")}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`;
+  return `小旅人的${FEED_TASTE[m1.id]}，${g}的${FEED_TASTE[m2.id]}，我都好好收下了。${ask}`;
+}
 const FEED_GAP = 2 * 3600e3, FEED_TURNS = 4, FEED_FULL = 5;   /* 4 口（兩人各 2 口）；一口吐滿 5 秒算最飽 */
 function feedWind(k) {
   const c = C.CREATURES[k], hp = ls.get('homePlay', {}), fed = hp.fed || {};
@@ -1046,7 +1057,7 @@ function feedWind(k) {
     <div class="hp-fstep"><button class="btn" id="mic">🎤 用麥克風吹</button><button class="btn soft" id="tap">用按的（按住慢慢吐氣）</button></div>
     <button class="btn ghost" id="x">先不玩了</button><p class="hint" style="font-size:12px;margin:0">麥克風只用來聽吹氣的大小，不會錄音。</p></div>`);
   const card = o.querySelector('.card'), img = o.querySelector('.hp-beast'), bar = o.querySelector('.hp-bar i'), step = o.querySelector('.hp-fstep');
-  let stream = null, actx = null, an = null, buf = null, raf = 0, tm = 0, closed = false, total = 0, turn = 0, feel = null;
+  let stream = null, actx = null, an = null, buf = null, raf = 0, tm = 0, closed = false, total = 0, turn = 0, feel = null, kidFeel = null;
   const stop = () => { closed = true; cancelAnimationFrame(raf); clearTimeout(tm); if (stream) stream.getTracks().forEach(t => t.stop()); if (actx) actx.close().catch(() => {}); };
   o.querySelector('#x').onclick = () => { stop(); o.remove(); };
   const level = () => { an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i]; return Math.sqrt(q / buf.length); };
@@ -1087,12 +1098,14 @@ function feedWind(k) {
     };
     const done = blown => {
       img.classList.remove('eat'); total += Math.min(blown, FEED_FULL) / FEED_FULL / FEED_TURNS * 100; bar.style.width = Math.min(100, total) + '%';
-      const MOODSAY = { happy: '開心的心情甜甜的，好好吃！', angry: '生氣的心情慢慢吐出來，變成暖暖的風了。', sad: '難過的心情，我幫你接住了。', scared: '害怕的心情吐出來，就沒那麼重了。', surprised: '驚訝的心情跳跳的，好好玩！', calm: '平靜的心情好舒服，像微風一樣。' };
-      const say = (MOODSAY[feel.id] || '謝謝你的心情！') + (blown >= 3.5 ? '這口呼吸好長、好慢，我好喜歡。' : blown >= 1.5 ? '再慢一點、長一點，我會吃得更飽喔。' : '咦？心情跑掉了一點，下一口慢慢吐吐看。');
+      const len = blown >= 3.5 ? '好長、好慢的一口，我好喜歡。' : blown >= 1.5 ? '再慢一點、長一點，我會吃得更飽喔。' : '咦？心情跑掉了一點，下一口慢慢吐吐看。';
+      let say, wait = 2600;
+      if (turn % 2 === 0) { kidFeel = feel; say = `嗯～小旅人的${feel.name}，我吃到了。${len}`; }
+      else { say = feedLine(kidFeel, feel); wait = 6000; img.classList.remove('m-happy', 'm-sad', 'm-angry'); void img.offsetWidth; img.classList.add('m-' + kidFeel.id); }
       SND.sfx(blown >= 1.5 ? 'soft' : 'tap'); SND.say(say, k);
       step.innerHTML = `<p class="bubble">${esc(c.name)}：「${esc(say)}」</p>`;
       img.classList.remove('gulp'); void img.offsetWidth; img.classList.add('gulp');
-      turn++; tm = setTimeout(breath, 2600);
+      turn++; tm = setTimeout(breath, wait);
     };
   };
   const finish = () => {

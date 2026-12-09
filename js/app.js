@@ -1082,7 +1082,7 @@ function bladeReward(zone, accI, cb) {
   /* 只換這個部位，其他部位的配飾照戴 */
   const worn = k => Object.assign({}, k, { acc: undefined, wear: Object.assign({}, A.wearOf(k), { [it.slot]: accI }) });
   const o = overlay(`<div class="center stack"><h2>${esc(cr ? cr.name : '心風獸')}送你們一份禮物</h2><img class="gift-icon" src="assets/acc/${accI}.webp" alt="${esc(it.name)}">
-    <p>謝謝你們陪我！${KIDS().length > 1 ? `每一位小旅人都有一個<b>${esc(it.name)}</b>，${esc(kidsName())}一人一個。` : `這個<b>${esc(it.name)}</b>送給${esc(kidsName())}。`}<br><span class="hint">戴在${esc(part)}，原本的配飾不用拿下來。</span></p>
+    <p>謝謝你們陪我！${KIDS().length > 1 ? `每一位小旅人都有一個<b>${esc(it.name)}</b>，${esc(kidsName())}一人一個。` : `這個<b>${esc(it.name)}</b>送給${esc(kidsName())}。`}<br><span class="hint">${accI === "cloudcape" ? "披在肩上" : "戴在" + esc(part)}，原本的配飾不用拿下來。</span></p>
     <div class="reward-person">${KIDS().map(k => A.person(worn(k), 'kid')).join('')}</div>
     <button class="btn" id="wear">${KIDS().length > 1 ? '大家一起戴上' : '讓' + esc(kidsName()) + '戴上'}</button><button class="btn soft" id="no">先收進衣櫃</button></div>`);
   spinMill(o); celebrate(o.querySelector('.card'));

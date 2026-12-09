@@ -1752,7 +1752,7 @@ function handsSVG() {
    有正式的頭頂特寫圖（cr.head）時用畫面中央；還沒有時用全身圖，光點放在牠頭的位置（HEAD_AT，百分比）。 */
 const HEAD_AT = { dragon: [64, 26, 15], giant: [52, 30, 18], ghost: [50, 30, 18], vine: [50, 28, 18], keeper: [50, 30, 18] };
 function headSlots(n, k) {
-  const [cx, cy, r] = (k && HEAD_AT[k]) || [50, 46, 26];
+  const [cx, cy, r] = (k && HEAD_AT[k]) || [50, 27, 15];   /* 頭頂特寫圖：光點放在額頭上 */
   const span = Math.min(150, 50 + n * 28), a0 = -90 - span / 2;
   return [...Array(n)].map((_, i) => { const a = (a0 + (n === 1 ? span / 2 : span * i / (n - 1))) * Math.PI / 180, j = (Math.random() - .5) * 3;
     return [cx + Math.cos(a) * r * 1.25 + j, cy + Math.sin(a) * r * .55 + r * .55 + j]; });

@@ -491,7 +491,7 @@ textarea{min-height:90px;resize:vertical}
 
 /* 開場主畫面 v2：有故事感的站位 */
 .kv2{display:flex;flex-direction:column;align-items:center}
-.kv2 .kv-title{margin-top:10px}
+.kv2 .kv-title{margin-top:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .kv-stage2{position:relative;width:100%;max-width:400px;aspect-ratio:4/5;margin:4px auto 0;overflow:hidden;border-radius:24px;
   background:radial-gradient(ellipse 85% 52% at 50% 102%,#A7BD83 0 98%,transparent 100%),radial-gradient(ellipse 60% 40% at 8% 100%,#B7C994 0 98%,transparent 100%),radial-gradient(ellipse 60% 40% at 95% 100%,#B7C994 0 98%,transparent 100%),linear-gradient(#C9D8E0,#E9E3CF 62%,#D9CDA8)}
 .kv-stage2 .kb{position:absolute}.kv-stage2 .kb img{width:100%;display:block;filter:drop-shadow(0 4px 4px #5a403033)}
@@ -816,6 +816,23 @@ img.face-l{transform:scaleX(-1)}
 .hw-duo svg.person{height:100%;width:auto;flex:none}
 .hw-duo svg.person.kid{height:84%;margin-right:-2%}
 .hw-duo.many svg.person.kid{height:80%;margin-right:-10%}
+/* v0.9.2 風之家人物動起來：呼吸（scale）、嚮導偶爾轉頭看孩子（rotate）、點了先跳一下（translate）。三種分開的屬性，不會互相蓋掉；配飾都在同一張 SVG 裡，跟著一起動 */
+.hw-duo svg.person{transform-origin:50% 96%;animation:duoBreath 3.6s ease-in-out infinite}
+.hw-duo svg.person.kid{animation-duration:3.1s}
+.hw-duo svg.person.kid:nth-of-type(2){animation-delay:-1.2s}
+.hw-duo svg.person.kid:nth-of-type(3){animation-delay:-2.1s}
+.hw-duo svg.person.guide{animation:duoBreath 4s ease-in-out infinite,duoLook 11s ease-in-out 2.5s infinite}
+@keyframes duoBreath{0%,100%{scale:1 1}50%{scale:1.012 1.022}}
+@keyframes duoLook{0%,62%,100%{rotate:0deg}68%,84%{rotate:-4deg}72%,80%{rotate:-3.2deg}}
+.hw-duo.hop svg.person{animation:duoHop .45s cubic-bezier(.3,1.4,.5,1) both}
+.hw-duo.hop svg.person.guide{animation-delay:.07s}
+.person .lid{transform:scaleY(0)}
+.hw-duo svg.person .lid{animation:duoBlink 4.8s linear infinite}
+.hw-duo svg.person.kid .lid{animation-duration:4.1s;animation-delay:-1.7s}
+.hw-duo svg.person.kid:nth-of-type(2) .lid{animation-delay:-.6s}
+.hw-duo svg.person.kid:nth-of-type(3) .lid{animation-delay:-3s}
+@keyframes duoBlink{0%,93%,100%{transform:scaleY(0)}95.5%,96.5%{transform:scaleY(1)}}
+@keyframes duoHop{0%{translate:0 0;scale:1.04 .94}35%{translate:0 -11%;scale:.97 1.04}70%{translate:0 0;scale:1.05 .95}100%{translate:0 0;scale:1 1}}
 .hw-beasts{position:absolute;left:44%;bottom:4%;height:17%;display:flex;align-items:flex-end;gap:0;z-index:2;flex-wrap:nowrap}
 .hw-beasts img{height:100%;width:auto;margin-right:-8%;filter:drop-shadow(0 4px 4px #4E342033)}
 /* v0.8 底部 6 個分頁：字小一點 */

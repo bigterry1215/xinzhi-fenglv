@@ -955,7 +955,7 @@ function homePlay(lu) {
     if (!document.body.contains(box)) return clearInterval(hpTimer);
     if (document.querySelector('.overlay') || document.querySelector('.hwb-say')) return;
     const free = btns.filter(b => !b.classList.contains('sulk') && !b.classList.contains('visit') && !b.classList.contains('perch'));
-    if (!free.length || Math.random() < 0.4) return;
+    if (!free.length || Math.random() < 0.5) return;   /* 每 15 秒抽一次、一半機會：平均約 30 秒一次（使用者指定） */
     const b = free[Math.floor(Math.random() * free.length)];
     /* 走到嚮導右手邊（不會走到親子身上） */
     const g = document.querySelector('#duo svg.person.guide') || document.querySelector('#duo'), br = b.getBoundingClientRect();
@@ -963,7 +963,7 @@ function homePlay(lu) {
     b.classList.add('visit');
     setTimeout(() => hpEmote(b), 1700);
     setTimeout(() => b.classList.remove('visit'), 5200);
-  }, 9000);
+  }, 15000);
 }
 /* 心風獸走到親子旁邊時，牠和親子頭上都冒出開心臉（v0.9.7）。有心事的那隻不會主動靠近，要親子自己去點牠 */
 /* 開心符號：水彩開心臉、愛心、音符、星星，隨機混用 */

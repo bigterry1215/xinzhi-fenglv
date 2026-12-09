@@ -299,7 +299,7 @@ function welcome() {
       <i class="gust g1"></i><i class="gust g2"></i><i class="gust g3"></i>
       ${on('ghost') ? `<div class="kb kb-ghost${cl('ghost')}"><img src="${im('ghost')}" alt=""></div>` : ''}
       <div class="kv-mill2">${A.windmill(blades)}</div>
-      ${on('keeper') ? `<div class="kb-sign"><img src="assets/fx/signpost.webp" alt=""></div><div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
+      ${on('keeper') ? `<div class="kb kb-keeper${cl('keeper')}"><img src="${im('keeper')}" alt=""><i class="sweat"></i></div>` : ''}
       ${on('dragon') ? `<div class="kb kb-dragon${cl('dragon')}"><img src="${im('dragon')}" alt=""><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></div>` : ''}
       ${on('dragon') && on('vine') && !(tb.dragon === 'calm' && tb.vine === 'calm') ? '<i class="kb-crack"></i>' : ''}
       ${on('vine') ? `<div class="kb kb-vine${cl('vine')}"><img src="${im('vine')}" alt=""><i class="tear"></i></div>` : ''}

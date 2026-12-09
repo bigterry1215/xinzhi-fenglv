@@ -505,14 +505,8 @@ textarea{min-height:90px;resize:vertical}
 .kb-ghost{left:51%;top:31%;width:21%;z-index:1;animation:tremble .18s linear infinite alternate}
 @keyframes tremble{from{transform:translateX(-1.5px) rotate(-2deg)}to{transform:translateX(1.5px) rotate(2deg)}}
 /* 貓頭鷹：站在岔路牌上，頭左右轉，冒汗 */
-/* v0.9.9 指標牌插在右下草地（小岩左邊），縮成原本的 80%；寬高比跟圖片一樣，牌頂就是圖片頂端 */
-.kb-sign{position:absolute;left:63%;top:67.4%;width:14.4%;aspect-ratio:250/360;z-index:2}
-.kb-sign .pole{position:absolute;left:46%;top:10%;width:9%;height:90%;background:#8A6A4E;border-radius:3px}
-.kb-sign .arrow{position:absolute;height:15%;background:#C9A57B;border:2px solid #8A6A4E;border-radius:3px}
-.kb-sign .a1{left:-14%;top:22%;width:70%;clip-path:polygon(0 50%,18% 0,100% 0,100% 100%,18% 100%)}
-.kb-sign .a2{left:46%;top:44%;width:66%;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%)}
-/* 咕咕的腳（圖片 50.8%、98.6% 處）對準牌頂中心；轉頭以腳為軸，腳不會離開牌子 */
-.kb-keeper{left:59.1%;top:50.6%;width:22%;z-index:3}.kb-keeper img{animation:owllook 3.2s ease-in-out infinite;transform-origin:50.8% 98%}
+/* v0.9.9 指標牌拿掉了；咕咕改停在風車屋頂尖端（腳在圖片 50.8%、98.6% 處，對準屋頂），轉頭以腳為軸 */
+.kb-keeper{left:38.8%;top:17%;width:22%;z-index:3}.kb-keeper img{animation:owllook 3.2s ease-in-out infinite;transform-origin:50.8% 98%}
 @keyframes owllook{0%,20%{transform:rotate(-12deg)}30%,70%{transform:rotate(12deg)}80%,100%{transform:rotate(-12deg)}}
 .sweat{position:absolute;right:2%;top:8%;width:12%;aspect-ratio:3/4;background:#9CC8E8;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:drip 2.4s ease-in infinite}
 @keyframes drip{0%,50%{opacity:0;transform:translateY(0)}60%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
@@ -771,7 +765,6 @@ textarea{min-height:70px}
 .pro.beasts .pro-mill{right:1%;width:22%;bottom:30%;opacity:.9}
 /* v0.6.6 水彩雙手與路標 */
 .cohold.hands .hands-svg{object-fit:contain;filter:drop-shadow(0 0 14px var(--hc))}
-.kb-sign img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 3px #5a403033)}
 
 /* v0.7 場景背景（依領地／信件任務），上方淡一層紙色讓字好讀 */
 #app[data-bg]:not([data-bg=""]){background-size:cover;background-position:center bottom;background-repeat:no-repeat}

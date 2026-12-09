@@ -19,7 +19,7 @@ const SHEETS = {
   unlocks:   ['解鎖',   ['時間', '旅隊代碼', '據點編號', '結果']],
   cards2:    ['密語卡', ['旅隊代碼', '密語', '已使用', '使用時間', '使用據點']],
   audio:     ['錄音',   ['時間', '旅隊代碼', '錄音編號', '檔案ID']],
-  facility:  ['設施回報', ['時間', '旅隊代碼', '隊名', '據點編號', '據點名稱', '廁所', '尿布台或哺乳室', '停車', '嬰兒車', '下雨天', '補充', '社工確認']],
+  facility:  ['設施回報', ['時間', '旅隊代碼', '隊名', '據點編號', '據點名稱', '廁所', '尿布台或哺乳室', '停車', '嬰兒車', '下雨天', '補充', '社工確認', '不採用']],
   settings:  ['設定',   ['項目', '值', '說明']]
 };
 const ZONE_NAMES = { mist: '迷霧之丘', fire: '火光谷', moss: '苔石原', vine: '藤結林', cross: '岔路門' };
@@ -57,6 +57,7 @@ function hash(t) {
     .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 }
 function now() { return new Date(); }
+function isTrue(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
 function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
 /* 隊名就是帳號：比對時忽略空白和大小寫 */
 function normName(n) { return String(n || '').replace(/\s+/g, '').toLowerCase(); }
@@ -225,7 +226,7 @@ const ACTIONS = {
     const t = auth(req), it = req.items || {}, cut = v => String(v || '').slice(0, 20);
     if (!sh('facility')) setup();
     const loc = rows('locations').find(r => String(r[0]) === String(req.locationId)) || [];
-    sh('facility').appendRow([now(), t.v[0], t.v[1], String(req.locationId || ''), loc[3] || '', cut(it.wc), cut(it.baby), cut(it.park), cut(it.stroller), cut(it.rain), String(req.note || '').slice(0, 60), false]);
+    sh('facility').appendRow([now(), t.v[0], t.v[1], String(req.locationId || ''), loc[3] || '', cut(it.wc), cut(it.baby), cut(it.park), cut(it.stroller), cut(it.rain), String(req.note || '').slice(0, 60), false, false]);
     return { ok: true };
   },
   facInfo(req) {
@@ -233,7 +234,7 @@ const ACTIONS = {
     if (!sh('facility')) return { info: {} };
     const info = {}, keys = ['wc', 'baby', 'park', 'stroller', 'rain'];
     rows('facility').forEach(r => {
-      if (!(r[11] === true || String(r[11]).toUpperCase() === 'TRUE')) return;
+      if (!isTrue(r[11]) || isTrue(r[12])) return;
       const id = String(r[3]); const d = info[id] = info[id] || {};
       keys.forEach((k, i) => { if (r[5 + i]) d[k] = String(r[5 + i]); });
       if (r[10]) d.note = String(r[10]);
@@ -315,6 +316,26 @@ Object.assign(ACTIONS, {
     t.s.getRange(t.row, 14).setValue(JSON.stringify(list));
     return { ok: true, paper: list };
   },
+  /* 設施回報（v0.8.4）：社工在遊戲的「社工管理」看家長回報、修改、確認或不採用 */
+  adminFacility(req) {
+    admin(req);
+    if (!sh('facility')) return { list: [] };
+    const keys = ['wc', 'baby', 'park', 'stroller', 'rain'];
+    const list = rows('facility').map((r, i) => {
+      if (!r[3]) return null;
+      const items = {}; keys.forEach((k, j) => { if (r[5 + j]) items[k] = String(r[5 + j]); });
+      return { row: i + 2, at: new Date(r[0]).getTime(), team: String(r[2] || r[1] || ''), locationId: String(r[3]), place: String(r[4] || r[3]), items, note: String(r[10] || ''), ok: isTrue(r[11]), no: isTrue(r[12]) };
+    }).filter(Boolean).reverse();
+    return { list };
+  },
+  adminFacSet(req) {
+    admin(req);
+    const s = sh('facility'), row = Number(req.row);
+    if (!s || !(row >= 2) || row > s.getLastRow()) throw new Error('找不到這筆回報，請按重新整理');
+    if (req.items) { const it = req.items, cut = v => String(v || '').slice(0, 20); s.getRange(row, 6, 1, 6).setValues([[cut(it.wc), cut(it.baby), cut(it.park), cut(it.stroller), cut(it.rain), String(req.note || '').slice(0, 60)]]); }
+    if (req.ok !== undefined || req.no !== undefined) s.getRange(row, 12, 1, 2).setValues([[!!req.ok, !!req.no]]);
+    return { ok: true };
+  },
   adminPost(req) {
     admin(req);
     sh('checkins').appendRow(['p' + Date.now(), now(), 'STAFF', String(req.name || '社工'), 'note', '公告', '', '', '', String(req.text || '').slice(0, 200), '', false, '{}']);
@@ -350,7 +371,7 @@ function setup() {
     s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#F3EBDA');
     s.setFrozenRows(1);
   });
-  { const f = sh('facility'); if (f) f.getRange(2, 12, Math.max(1, f.getMaxRows() - 1), 1).insertCheckboxes(); }
+  { const f = sh('facility'); if (f) f.getRange(2, 12, Math.max(1, f.getMaxRows() - 1), 2).insertCheckboxes(); }
   const seedIfEmpty = (k, data) => { const s = sh(k); if (s.getLastRow() < 2 && data.length) s.getRange(2, 1, data.length, data[0].length).setValues(data); };
   /* 和遊戲的據點、心風獸、社區卡對齊：編號不一樣（舊版資料）就整張重寫；密語只補缺的據點，原本的密語不動 */
   const sameIds = (k, ids) => { const have = rows(k).map(r => String(r[0])).filter(Boolean); return have.length === ids.length && ids.every(id => have.indexOf(String(id)) >= 0); };

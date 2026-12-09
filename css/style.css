@@ -1016,3 +1016,12 @@ img.face-l{transform:scaleX(-1)}
 .hw-beasts .hwb[data-k="keeper"] .hwb-pose{height:80%;bottom:12%}
 .hw-beasts .hwb.posing > img:first-child,.hw-beasts .hwb.posing .amb{opacity:0;animation:none!important}
 @keyframes hwbPoseIn{0%{opacity:0;transform:scale(.85,1.1)}60%{opacity:1;transform:scale(1.05,.96)}100%{opacity:1;transform:none}}
+/* v1.0.0 開場心風獸大小比例照風之家：小焰、小岩、霧霧 = 基準（26%），藤藤 ×60/55，咕咕 ×45/55；腳的位置和左右中心不變 */
+.kv-stage2 .kb-dragon{left:5.5%;top:56%;width:26%}
+.kv-stage2 .kb-vine{left:40.3%;top:59.9%;width:28.4%}
+.kv-stage2 .kb-giant{left:73%;top:65.2%;width:26%}
+/* 霧霧放大後會被風車扇葉擋住，改飄在左邊天空（和風之家一樣在左上） */
+.kv-stage2 .kb-ghost{left:7%;top:25%;width:26%;z-index:3}
+.kv-stage2 .kb-keeper:not(.fly){left:39.2%;top:17.6%;width:21.3%}
+/* 飛行的咕咕：以「頭頂到腳」的高度換算成咕咕 45% 的大小（翅膀張開所以圖比較寬） */
+.kv-stage2 .kb-keeper.fly{left:62%;top:8%;width:31%}

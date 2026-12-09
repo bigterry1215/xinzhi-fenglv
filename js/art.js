@@ -32,8 +32,8 @@ window.ART = (() => {
     bracelet: [71.6, 92.6, 0, 'wrist'], lantern: [63, 91.5, 28, 'grip'], cloudcape: [24.3, 44.6, 51, 'cape'], pouch: [49, 80, 24],
     boots: [0, 0, 27, 'feet', 119.6], owlboots: [0, 0, 28, 'feet', 122.2], windpal: [72, 10, 26] },
     guide: {   /* v0.8.2 卡通大頭版嚮導（約 3.7 頭身，比小旅人高 1.3 倍） */
-    hat: [27, -1, 48], star: [60, 18, 14], leafcrown: [28, 1.5, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
-    bracelet: [71.6, 119, 0, 'wrist'], lantern: [59, 116, 26, 'grip'], cloudcape: [18.5, 49.5, 63, 'cape'], pouch: [47, 93, 22],
+    hat: [29.5, -1, 48], star: [60, 18, 14], leafcrown: [31, 0, 44, 'ring', .5], glasses: [0, 0, 0, 'eyes'], scarf: [31, 55, 38, 'neck'], knot: [38.5, 62, 22],
+    bracelet: [73.8, 114.6, 0, 'wrist', -16, 2.6], lantern: [61, 116, 26, 'grip'], cloudcape: [18.5, 49.5, 63, 'cape'], pouch: [47, 93, 22],
     boots: [0, 0, 31, 'feet', 164.8], owlboots: [0, 0, 34, 'feet', 165.8], windpal: [72, 10, 24] } };
   /* 穿在身上用的圖（v0.7.2）：圖示是「拿在手上看」的樣子，穿上身要換成合理的樣子。
      feet：<id>-1.webp 是單隻鞋（右腳），左腳鏡像；原本的鞋子會被遮掉。
@@ -85,7 +85,7 @@ window.ART = (() => {
         front += `<image href="assets/acc/${id}-worn.webp" x="${(ex + HX - sz / 2).toFixed(2)}" y="${(ey + HY - sz * .497).toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}"/>`; return;
       }
       /* 頭上的東西（帽子、髮夾、皇冠）跟著這個髮型的臉位置移動；座標是照 1 號髮型調的 */
-      const onHead = slot === 'head', E = EYES[kind], hx = onHead ? E[hi][0] - E[1][0] : 0, hy = onHead ? E[hi][1] - E[1][1] : 0;
+      const onHead = slot === 'head', E = (GLS[kind] || EYES[kind]), hx = onHead ? E[hi][0] - E[1][0] : 0, hy = onHead ? E[hi][1] - E[1][1] : 0;
       if ((onHead || slot === 'neck') && (hx || hy || HY || HX)) g = [g[0] + hx + HX, g[1] + hy + HY, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
@@ -97,7 +97,8 @@ window.ART = (() => {
       }
       else if (g[3] === 'wrist') {   /* 手環：在手腕上畫一圈彩色珠子（前半圈），看起來是戴在手上 */
         const cols = ['#C9614A', '#E0A93F', '#6E9A5A', '#5B86A8', '#C9614A', '#E0A93F', '#6E9A5A'];
-        front += `<g stroke="#5a3a24" stroke-width=".25">${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * 3).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
+        const rx = g[5] || 3;   /* g[4]：跟著手臂斜度轉；g[5]：手腕半寬 */
+        front += `<g stroke="#5a3a24" stroke-width=".25"${g[4] ? ` transform="rotate(${g[4]} ${g[0]} ${g[1]})"` : ''}>${cols.map((c, i) => { const t = Math.PI * (i / (cols.length - 1)); return `<circle cx="${(g[0] - Math.cos(t) * rx).toFixed(2)}" cy="${(g[1] + Math.sin(t) * 1).toFixed(2)}" r="1.05" fill="${c}"/>`; }).join('')}</g>`;
       }
       else if (g[3] === 'grip') {   /* 提在手上：整個先畫在身體後面（手指蓋住提把），提把以下再畫一次在前面，不會被腿擋住 */
         const u = 'xg' + (++SEQ);

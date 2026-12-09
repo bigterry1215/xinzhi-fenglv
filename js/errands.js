@@ -169,10 +169,10 @@ STORY.ERRANDS = [
   {
     id: 'E07', zone: 'vine', creature: 'vine', title: '微笑郵差', minutes: 8,
     where: '早餐店、便利商店、社區警衛室', link: '人際技巧：主動打招呼',
-    thanks: '你們送出好多微笑！我身上的結鬆了一個，明天我也要跟小藤說早安。',
+    thanks: '你們送出好多微笑！我身上的結鬆了一個，明天我也要跟小葉說早安。',
     stages: [
       { name: '風信', steps: [
-        { type: 'story', role: 'guide', say: '藤藤的信：「我跟小藤吵架以後，好難過，連跟別人打招呼都不敢了。你們可以先練習，再示範給我看嗎？」', btn: '先來練習' }
+        { type: 'story', role: 'guide', say: '藤藤的信：「我跟小葉吵架以後，好難過，連跟別人打招呼都不敢了。你們可以先練習，再示範給我看嗎？」', btn: '先來練習' }
       ] },
       { name: '出任務', steps: [
         { type: 'choice', role: 'kid', id: 'greet', title: '選一句招呼', say: '你想用哪一句跟別人打招呼？', options: [
@@ -194,10 +194,10 @@ STORY.ERRANDS = [
   {
     id: 'E08', zone: 'vine', creature: 'vine', title: '一起完成一件事', minutes: 10,
     where: '家門口、公園、社區', link: '人際技巧：合作',
-    thanks: '原來先說好誰做什麼，就不會吵架了！我要去找小藤試試看。',
+    thanks: '原來先說好誰做什麼，就不會吵架了！我要去找小葉試試看。',
     stages: [
       { name: '風信', steps: [
-        { type: 'story', role: 'guide', say: '藤藤的信：「我跟小藤每次一起做事，都覺得牠不聽我說。你們可以示範怎麼『一起』做一件事嗎？」', btn: '一起來' }
+        { type: 'story', role: 'guide', say: '藤藤的信：「我跟小葉每次一起做事，都覺得牠不聽我說。你們可以示範怎麼『一起』做一件事嗎？」', btn: '一起來' }
       ] },
       { name: '出任務', steps: [
         { type: 'choice', role: 'kid', id: 'job', title: '選一件事', say: '你們想一起做哪一件事？', options: [

@@ -834,7 +834,46 @@ img.face-l{transform:scaleX(-1)}
 @keyframes duoBlink{0%,93%,100%{transform:scaleY(0)}95.5%,96.5%{transform:scaleY(1)}}
 @keyframes duoHop{0%{translate:0 0;scale:1.04 .94}35%{translate:0 -11%;scale:.97 1.04}70%{translate:0 0;scale:1.05 .95}100%{translate:0 0;scale:1 1}}
 .hw-beasts{position:absolute;left:44%;bottom:4%;height:17%;display:flex;align-items:flex-end;gap:0;z-index:2;flex-wrap:nowrap}
-.hw-beasts img{height:100%;width:auto;margin-right:-8%;filter:drop-shadow(0 4px 4px #4E342033)}
+/* 3 隻以上：前兩隻站前排，其他站在風車門口的後排（小一點） */
+.hw-beasts{z-index:3}.hw-beasts.back{left:auto;right:2%;bottom:29%;height:9%;z-index:1}
+.hw-beasts .hwb:last-child{margin-right:0}
+.hw-beasts .hwb{position:relative;height:100%;flex:none;margin-right:-8%;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 100%;animation:hwbFloat 3.4s ease-in-out var(--d,0s) infinite;transition:transform 2.4s ease-in-out}
+.hw-beasts img{height:100%;width:auto;filter:drop-shadow(0 4px 4px #4E342033);pointer-events:none}
+/* v0.9.4 風之家互動：呼吸飄動、跑去親子旁邊、點了跳一下、有心事時頭上冒小雲 */
+@keyframes hwbFloat{0%,100%{translate:0 0;scale:1 1}50%{translate:0 -5%;scale:1.02 .98}}
+@keyframes hwbVisit{0%,100%{transform:translateX(0)}35%,65%{transform:translateX(-36vw)}}
+.hw-beasts .hwb.visit{animation:hwbVisit 5s ease-in-out both}
+@keyframes hwbHop{0%,100%{transform:none}30%{transform:translateY(-18%) rotate(-6deg)}60%{transform:translateY(-6%) rotate(5deg)}}
+.hw-beasts .hwb.hop{animation:hwbHop .6s ease-out both}
+.hw-beasts .hwb.sulk{animation:hwbSulk 2.6s ease-in-out infinite}
+@keyframes hwbSulk{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(2%)}}
+.hwb-cloud{position:absolute;right:4%;top:-14%;font-size:26px;animation:hwbCloud 2s ease-in-out infinite;filter:drop-shadow(0 2px 2px #0002)}
+@keyframes hwbCloud{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.08)}}
+.hwb-say{position:absolute;width:220px;z-index:6;background:#FFFBF2;border:2px solid var(--line);border-radius:16px;padding:8px 10px;box-shadow:0 6px 16px #4E342030;animation:in .25s}
+.hwb-say p{margin:0;font-size:15px;line-height:1.45}
+.hwb-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.hwb-chips button{flex:1;min-height:38px;border:2px solid var(--line);background:#fff;border-radius:999px;font:inherit;font-size:13px;font-weight:700;padding:4px 6px;cursor:pointer;white-space:nowrap}
+.hp-beast{height:150px;width:auto;filter:drop-shadow(0 4px 4px #4E342033)}
+.hp-beast.sm{height:110px}
+.hp-beast.glow{filter:drop-shadow(0 0 14px #FFD166)}
+.hp-beast.gulp{animation:hwbHop .45s ease-out}
+.hp-beast.spin{animation:hpSpin 1s ease-in-out}
+.hp-beast.pat{cursor:pointer;height:150px}
+@keyframes hpSpin{to{transform:rotate(360deg)}}
+.hp-stage{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0;user-select:none;-webkit-user-select:none}
+.hp-hand{flex:0 0 84px;height:104px;border-radius:24px;border:3px dashed var(--line);background:var(--paper2);font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;cursor:pointer;-webkit-touch-callout:none}
+.hp-hand small{font-size:13px;font-weight:700}
+.hp-hand.on{border-style:solid;border-color:var(--ink);background:#FFE9B0;transform:scale(1.06)}
+.hp-stage .hp-beast{height:120px}
+.hp-stage.done .hp-hand.l{transform:translateX(24px) rotate(-12deg)}.hp-stage.done .hp-hand.r{transform:translateX(-24px) rotate(12deg)}
+.hp-stage.done .hp-beast{animation:hwbHop .6s ease-out 2}
+.hp-bar{height:12px;border-radius:99px;background:var(--paper2);border:2px solid var(--line);overflow:hidden}
+.hp-bar i{display:block;height:100%;width:0;background:#86A367;transition:width .2s}
+.hp-soothe{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hp-soothe .chip{min-height:52px;font-weight:700;font-size:17px}
+.hp-breath{width:150px;height:150px;margin:6px auto;border-radius:50%;background:radial-gradient(circle,#CFE3D0,#86A367);display:grid;place-items:center;transform:scale(.6);transition:transform 4s ease-in-out}
+.hp-breath.in{transform:scale(1)}.hp-breath.out{transform:scale(.6);transition-duration:5s}
+.hp-breath span{font-size:20px;font-weight:700;color:#fff;transform:scale(1.2)}
+.hp-count{font-size:24px}
 /* v0.8 底部 6 個分頁：字小一點 */
 .nav button{font-size:12px;letter-spacing:-.02em}
 .nav .ic-img{width:32px;height:32px}

@@ -81,7 +81,7 @@ window.ART = (() => {
       if (onHead && hy) g = [g[0] + hx, g[1] + hy, ...g.slice(2)];
       const t = `<image href="assets/acc/${id}.webp" x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[2]}"/>`;
       if (g[3] === 'back') back += t;
-      else if (g[3] === 'cape') neck += t;   /* v0.8.6 雲朵披風：從正面包住肩膀和上手臂，畫在身體和頭之間（下巴蓋住領子），手上的東西照樣畫在最前面 */
+      else if (g[3] === 'cape') neck += t.replace(`${id}.webp`, `${id}-worn.webp`);   /* -worn：中間內裡挖空，露出身上的衣服 */   /* v0.8.6 雲朵披風：從正面包住肩膀和上手臂，畫在身體和頭之間（下巴蓋住領子），手上的東西照樣畫在最前面 */
       else if (g[3] === 'pack') {   /* 背在背上：本體在身體後面，前面兩條肩帶 */
         const [c1, c2] = STRAP[id] || ['#8a6a4a', '#5a4030'];   /* 背包本體完全在身體後面，從正面看不到，只畫兩條背帶 */
         const sp = ([x0, y0, x1, y1]) => `M${x0} ${y0} Q${x0 + (x1 - x0) * .2} ${(y0 + y1) / 2} ${x1} ${y1}`;   /* 肩帶：從肩膀上緣沿著胸前往下 */

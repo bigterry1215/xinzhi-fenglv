@@ -167,6 +167,8 @@ function paginate(root) {
 }
 function show(html, opt = {}) {
   window.scrollTo(0, 0); SND.hush();
+  /* v0.8.5：換畫面就把「還沒讀完的句子」計數歸零。之前畫面讀到一半就重畫（例如先點星星），計數會留下來，主要按鈕就永遠不出現 */
+  delete app.dataset.pgWait; voiceStop();
   app.dataset.bg = BG_OK.has(opt.bg || BG) ? (opt.bg || BG) : '';
   app.innerHTML = `${API.mode === 'local' ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'} ${opt.cls || ''}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -208,13 +210,19 @@ document.addEventListener('load', e => { if (e.target.tagName === 'IMG') fitSoon
 document.addEventListener('toggle', fitSoon, true);
 const $ = s => app.querySelector(s);
 const $$ = s => app.querySelectorAll(s);
+const STAMP_SUF = ['取水口展示館', '（梅嶺段）', '造紙工坊', '生態農場', '水霧公園', '河濱公園', '圖書館', '動物園', '大沙坑', '親子館', '公園', '老街', '車站'];
 function stampHTML(st, cls = '') {
   const z = Z(st.zone);
   const paper = (S.paper || []).includes(String(st.id)) ? '<span class="sticker-tag" style="position:absolute;bottom:-6px">已貼貼紙</span>' : '';
   const label = st.type === 'foot' ? (st.name || '委託章') : st.type === 'event' ? '活動章' : (st.name || '');
   const ic = st.type === 'foot' ? FOOT : zIcon(st.zone);
   const stars = st.type === 'site' && st.stars ? `<span class="stamp-stars">${'★'.repeat(st.stars)}</span>` : '';
-  return `<div class="stamp ${cls}" style="--c:${z.color}">${ic}<span>${esc(label)}</span>${stars}${paper}</div>`;
+  /* v0.8.5 長地名平均拆成兩行、字小一點，不會只剩一個字掉到第三行或掉出圓章 */
+  const ch = [...label], n = ch.length, len = n > 8 ? ' xlong' : n > 6 ? ' long' : '';
+  const suf = STAMP_SUF.find(x => label.endsWith(x) && n - x.length >= 2 && n - x.length <= 5);
+  const cut = suf ? n - suf.length : Math.ceil(n / 2);
+  const txt = n > 4 ? `${esc(ch.slice(0, cut).join(''))}<br>${esc(ch.slice(cut).join(''))}` : esc(label);
+  return `<div class="stamp ${cls}${len}" style="--c:${z.color}">${ic}<span>${txt}</span>${stars}${paper}</div>`;
 }
 function back(to = 'go') { return `<button class="btn ghost back" data-go="${to}" style="justify-content:flex-start;padding-left:0">← 返回</button>`; }
 
@@ -236,7 +244,7 @@ async function facSheet(l, been) {
   o.querySelector('#fr').onclick = () => {
     const pick = {};
     fb.innerHTML = `<p class="hint">知道的才點，不確定可以跳過。</p>${C.FACILITY.map(([k, name, opts]) => `<div class="fac-q"><b>${name}</b><div class="fac-opts">${opts.map(v => `<button type="button" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`).join('')}
-      <input id="fn" maxlength="60" placeholder="想補充的（例如：廁所在二樓）"><button class="btn" id="fs" disabled>送出</button>`;
+      <input id="fn" maxlength="60" placeholder="想補充的（例如：廁所在二樓）">${voiceBtn('fn')}<button class="btn" id="fs" disabled>送出</button>`;
     fb.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; pick[k] = pick[k] === b.dataset.v ? undefined : b.dataset.v; fb.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', pick[k] === x.dataset.v)); fb.querySelector('#fs').disabled = !Object.values(pick).some(Boolean); });
     fb.querySelector('#fs').onclick = async () => {
       const items = {}; Object.keys(pick).forEach(k => { if (pick[k]) items[k] = pick[k]; });
@@ -332,13 +340,11 @@ function startDemo() {
 }
 
 function register() {
-  const IDEAS = ['小星星隊', '彩虹橋隊', '向日葵隊', '風車隊', '小火龍隊', '勇氣小隊'];
   show(`${back()}<h2>建立旅隊</h2>
   <div class="role-ribbon both">大人和孩子一起想</div>
-  <p class="hint">先問問孩子：我們的旅隊要叫什麼？可以點一個，也可以自己想。</p>
+  <p class="hint">先問問孩子：我們的旅隊要叫什麼？大人和孩子一起討論，想好再寫下來。</p>
   <form id="f">
-    <div class="opts" id="ideas">${IDEAS.map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <label for="tn">旅隊名稱（以後就用它進入遊戲）</label><input id="tn" maxlength="12" required placeholder="例如：小星星隊">
+    <label for="tn">旅隊名稱（以後就用它進入遊戲）</label><input id="tn" maxlength="12" required placeholder="一起想的隊名">
     <p class="hint">每一隊的名字都不一樣，名字被用過的話會請你換一個。</p>
     <label for="pn">設一個 4 位數密碼</label><input id="pn" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
     <p class="hint">忘記密碼也沒關係，請社工老師幫你重設。</p>
@@ -346,7 +352,6 @@ function register() {
     <button class="btn">建立旅隊</button>
   </form>`);
   $('[data-go]').onclick = login;
-  $$('[data-n]').forEach(x => x.onclick = () => { $('#tn').value = x.dataset.n; $$('[data-n]').forEach(y => y.classList.toggle('on', y === x)); });
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const v = id => $('#' + id).value.trim();
@@ -650,7 +655,7 @@ function noteBox(n, id = 'nt') {
   n = n || { by: 'kid', q: '請小旅人說一說：今天他發現了什麼？把他說的話記下來。', ph: '例如：我發現慢慢來也可以做得很好' };
   const kid = n.by !== 'guide';
   const hint = `至少 ${NOTE_MIN} 個字才能送出，孩子不想說也可以照實寫。<b class="ncount" data-for="${id}">0 / ${NOTE_MIN}</b><br>社工老師也會看到這段筆記。`;
-  return `<div class="note-paper"><b>${kid ? '✏️ 記下小旅人說的話' : '👀 嚮導的觀察筆記'}</b><p class="note-q">${esc(n.q)}</p><textarea id="${id}" maxlength="100" placeholder="${esc(n.ph || '')}"></textarea><p class="hint">${hint}</p></div>`;
+  return `<div class="note-paper"><b>${kid ? '✏️ 記下小旅人說的話' : '👀 嚮導的觀察筆記'}</b><p class="note-q">${esc(n.q)}</p><textarea id="${id}" maxlength="100" placeholder="${esc(n.ph || '')}"></textarea>${voiceBtn(id)}<p class="hint">${hint}</p></div>`;
 }
 /* ---------- 必須完成（v0.5.0） ----------
    正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲 40 秒後才能跳過。
@@ -658,6 +663,67 @@ function noteBox(n, id = 'nt') {
    試玩版的 ⚙️ 可以打開「模擬正式家庭」，自己試試必填的感覺（xfl.strictSim）。
    溫和例外照舊：冷泉不想碰也能完成、「只有一個人在」、風車改用手指轉、✕ 先離開（會存檔）。 */
 const NOTE_MIN = 10;
+
+/* ---------- 用說的代替打字（v0.8.5）：打字和說話兩種都保留 ----------
+   手機支援「語音轉文字」：按 🎤 說話，說的話直接變成文字放進框框，家長可以再改；社工看到的是文字。
+   不支援的手機：改成錄一段音（最長 60 秒），錄音只存在這支手機，框框裡自動寫一句「已錄音」讓筆記可以送出。 */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const voiceBtn = id => (SR || canRec()) ? `<button type="button" class="vbtn" data-voice="${id}"><span>🎤</span>${SR ? '用說的（會變成文字）' : '用說的（錄音）'}</button><audio class="vplay" data-for="${id}" controls hidden></audio>` : '';
+const VOICE = { stop: null };
+function voiceStop() { if (VOICE.stop) { const f = VOICE.stop; VOICE.stop = null; try { f(); } catch (e) {} } }
+function voiceSet(t, v) {
+  const max = +t.getAttribute('maxlength') || 200; t.value = [...v].slice(0, max).join('');
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function voiceStart(b) {
+  const t = document.getElementById(b.dataset.voice); if (!t) return;
+  const label = b.innerHTML, on = txt => { b.classList.add('on'); b.innerHTML = `<span>⏹</span>${txt}`; }, off = () => { b.classList.remove('on'); b.innerHTML = label; };
+  if (SR && !b.dataset.noSr) {
+    const r = new SR(), base = t.value.trim();
+    r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
+    let done = '', ended = false;
+    r.onresult = e => { let mid = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const x = e.results[k]; if (x.isFinal) done += x[0].transcript; else mid += x[0].transcript; } voiceSet(t, (base ? base + '，' : '') + done + mid); };
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        ended = true; off();
+        if (canRec()) { b.dataset.noSr = 1; b.innerHTML = '<span>🎤</span>用說的（錄音）'; toast('這支手機不能把話變成文字，改成錄音：再按一次 🎤'); }
+        else toast('沒有拿到麥克風權限，用打的就好');
+      } else if (e.error === 'no-speech') toast('沒有聽到聲音，再按一次 🎤 試試看');
+    };
+    r.onend = () => { ended = true; off(); if (VOICE.stop === stopIt) VOICE.stop = null; };
+    const stopIt = () => { if (!ended) try { r.stop(); } catch (e) {} };
+    try { r.start(); } catch (e) { return; }
+    VOICE.stop = stopIt; on('說完了，按這裡'); SND.hush();
+    return;
+  }
+  /* 錄音版 */
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = d => chunks.push(d.data);
+    let tm = 0;
+    rec.onstop = async () => {
+      clearTimeout(tm); stream.getTracks().forEach(x => x.stop()); off();
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      if (blob.size < 1200) return toast('錄得太短了，再按一次 🎤');
+      const key = `note:${t.id}:${Date.now()}`;
+      await media.put(key, blob);
+      t.dataset.audio = key;   /* 使用者決定：筆記錄音只留在這支手機，不上傳 */
+      const pl = document.querySelector(`.vplay[data-for="${t.id}"]`); if (pl) { pl.src = URL.createObjectURL(blob); pl.hidden = false; }
+      if (!t.value.includes('（已錄音')) voiceSet(t, (t.value.trim() ? t.value.trim() + ' ' : '') + '🎤（已錄音，錄音存在這支手機）');
+      fitSoon();
+    };
+    const stopIt = () => { if (rec.state === 'recording') rec.stop(); };
+    rec.start(); VOICE.stop = stopIt; on('錄好了，按這裡停'); SND.hush();
+    tm = setTimeout(voiceStop, 60000);
+  }).catch(() => toast('沒有拿到麥克風權限，用打的就好'));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.vbtn'); if (!b) return;
+  e.preventDefault();
+  if (b.classList.contains('on')) return voiceStop();
+  voiceStop(); voiceStart(b);
+});
 const noteLen = v => [...String(v || '').replace(/\s/g, '')].length;
 function isPlay() {
   if (ls.get('strictSim', false)) return false;
@@ -746,13 +812,16 @@ function home() {
   /* v0.8 風之家：背景鋪滿整個畫面，風車、親子、好朋友心風獸都站在草地上；下一站的提示放在左上角，不壓縮畫面 */
   show(`<div class="home-world" id="sc">
     <div class="top home-top"><div><div class="hint">旅隊</div><h1 class="team">${esc(S.team.name)}</h1></div><span class="row" style="flex:none;gap:6px"><span class="badge">🌀 ${bladesDone()} / 5</span><button class="gear" id="gear" aria-label="設定">⚙️</button></span></div>
-    ${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
-    <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${esc(bh.map(c => c.name).join('、'))}住在這裡` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p>
+    <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
+    <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${esc(bh.map(c => c.name).join('、'))}住在這裡` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
     <div class="hw-mill">${millHTML()}</div>
     <div class="hw-beasts">${bh.map(c => `<img src="${c.calm}" alt="${esc(c.name)}">`).join('')}</div>
-    <div class="hw-duo${manyCls()}">${kidsSVG()}${A.person(av.guide, 'guide')}</div>
+    <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
+  $('#duo').onclick = () => avatarEditor(false);
+  /* 隊名比較長、換成兩行時，下一站卡片跟著往下，不會蓋住隊名 */
+  const ht = $('.home-top'), hl = $('.hw-left'); if (ht && hl) hl.style.top = Math.max(100, ht.offsetTop + ht.offsetHeight + 10) + 'px';
   spinMill();
   if (nextLoc) $('#nx').onclick = () => zonePage(nextLoc.zone);
   announce();
@@ -1959,6 +2028,8 @@ function runChapter(l, resume, opt = {}) {
           stream = stream || await navigator.mediaDevices.getUserMedia({ audio: true });
           chunks = []; rec = new MediaRecorder(stream); rec.ondataavailable = d => chunks.push(d.data);
           rec.onstop = async () => {
+            /* v0.8.5：錄完就把麥克風關掉。iPhone 麥克風一直開著，背景音樂會被壓到幾乎聽不見 */
+            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
             const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
             const key = `rec:${l.id}:${st.id || R.i}:${Date.now()}`;
             const ok = await media.put(key, blob);
@@ -2086,11 +2157,12 @@ function runChapter(l, resume, opt = {}) {
     },
     trial(st) {
       const tk = 't' + R.i, got = new Set((R.data[tk] || {}).g || []);
+      let redraw = false; /* 點了星星再重畫時，任務說明整段直接顯示，不用再按一次「下一句」 */
       const draw = () => {
-        show(frame(st, `<div class="taskcard" style="background:${z.color}"><div class="big hand">${esc(st.title.replace(/^任務[一二三]：/, ''))}</div><div class="gd speak" data-who="narr" ${got.size ? '' : 'data-auto'}>${esc(st.do)}</div></div>
+        show(frame(st, `<div class="taskcard${redraw ? ' pg-off' : ''}" style="background:${z.color}"><div class="big hand">${esc(st.title.replace(/^任務[一二三]：/, ''))}</div><div class="gd speak" data-who="narr" ${got.size ? '' : 'data-auto'}>${esc(st.do)}</div></div>
           <div class="card goals"><b>⭐ 做到就點星星</b>${st.goals.map((g, k) => `<button class="goal ${got.has(k) ? 'on' : ''}" data-g="${k}"><span class="star">${got.has(k) ? '★' : '☆'}</span>${esc(g)}</button>`).join('')}</div>${tipHTML(st)}
           <button class="btn" id="n">${got.size ? `拿到 ${got.size} 顆星！下一步` : '做完了'}</button>`));
-        $$('[data-g]').forEach(b => b.onclick = () => { const k = +b.dataset.g; got.has(k) ? got.delete(k) : (got.add(k), SND.sfx('star')); R.data[tk] = { g: [...got] }; persist(); draw(); });
+        $$('[data-g]').forEach(b => b.onclick = () => { const k = +b.dataset.g; got.has(k) ? got.delete(k) : (got.add(k), SND.sfx('star')); R.data[tk] = { g: [...got] }; persist(); redraw = true; draw(); });
         $('#n').onclick = () => { R.data[tk] = { g: [...got] }; next(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };

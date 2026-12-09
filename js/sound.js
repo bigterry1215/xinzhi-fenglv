@@ -37,7 +37,15 @@ window.SND = (() => {
     musicBus.connect(musicVol); musicVol.connect(master); sfxBus.connect(master);
     return true;
   }
-  function unlock() { if (!init()) return; if (ac.state === 'suspended') ac.resume(); preload(); if (want && !cur) start(want); }
+  /* v0.8.5 音樂突然消失：iPhone 去拍照、開導航、接電話、錄音之後，聲音引擎會停在 suspended 或 interrupted。
+     以前只在 suspended 時叫醒，interrupted 就一直沒聲音。現在只要不是 running 就叫醒，叫醒後音樂沒在播就重新開始。 */
+  const wake = () => { if (ac && ac.state !== 'running' && ac.state !== 'closed') { try { const p = ac.resume(); p && p.catch && p.catch(() => {}); } catch (e) {} } };
+  function unlock() {
+    if (!init()) return; wake(); preload();
+    if (!want || mode !== 0) return;
+    if (cur && cur !== want) { stop(); start(want); }   /* 沒聲音的時候換了場景，叫醒後換成這一頁的音樂 */
+    else if (!cur || (!srcNode && !timer && !bgmLoading)) { cur = null; start(want); }
+  }
 
   /* ---------- 音檔（CC0）：載入一次後留在記憶體，離線時由 sw.js 快取提供 ---------- */
   const A = 'assets/audio/';
@@ -114,7 +122,7 @@ window.SND = (() => {
   };
   function sfx(name) {
     if (mode >= 2 || !(SFX[name] || FILES.sfx[name])) return; if (!init()) return;
-    if (ac.state === 'suspended') ac.resume();
+    wake();
     const f = FILES.sfx[name], b = f && bufs[f[0]];
     let len = 2;
     if (b) { playBuf(b, sfxBus, f[1]); len = b.duration; }
@@ -167,7 +175,7 @@ window.SND = (() => {
     notes.push({ at: 63, m: th.key + 12, len: 1 });
     return notes;
   }
-  let srcNode = null;
+  let srcNode = null, bgmLoading = false;
   function fadeIn() {
     musicBus.gain.cancelScheduledValues(ac.currentTime);
     musicBus.gain.setValueAtTime(0.0001, ac.currentTime); musicBus.gain.exponentialRampToValueAtTime(0.5, ac.currentTime + 1.2);
@@ -176,8 +184,9 @@ window.SND = (() => {
     if (!init() || mode !== 0) return;
     const file = FILES.bgm[name];
     if (file && bufs[file] !== null) {
-      cur = name; clearInterval(timer); timer = 0;
+      cur = name; clearInterval(timer); timer = 0; bgmLoading = true;
       load(file).then(b => {
+        bgmLoading = false;
         if (cur !== name || mode !== 0) return;
         if (!b) { cur = null; return start(name); } // 載入失敗 → 用合成版
         stopSrc(); srcNode = playBuf(b, musicBus, MUSIC_VOL, true); fadeIn();
@@ -249,10 +258,17 @@ window.SND = (() => {
     const v = VOICE[who] || VOICE.narr; u.pitch = v.pitch; u.rate = v.rate; u.lang = 'zh-TW'; u.volume = vol.v;
     if (vol.v <= 0) return;
     if (zhVoice || pickVoice()) u.voice = zhVoice;
-    if (cur && musicBus) { musicBus.gain.setTargetAtTime(0.25, ac.currentTime, 0.2); u.onend = u.onerror = () => { if (cur) musicBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); }; }
+    if (cur && musicBus) {
+      musicBus.gain.setTargetAtTime(0.25, ac.currentTime, 0.2);
+      /* iPhone 換頁取消念稿時常常不會通知「念完了」，音樂就一直壓得很小；多一個保險：預估念完的時間一到就恢復 */
+      clearTimeout(duckT); duckT = setTimeout(unduck, 2500 + u.text.length * 380 / v.rate);
+      u.onend = u.onerror = unduck;
+    }
     speechSynthesis.speak(u);
   }
-  const hush = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
+  let duckT = 0;
+  function unduck() { clearTimeout(duckT); if (cur && ac && musicBus) musicBus.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); }
+  const hush = () => { if (window.speechSynthesis) { const was = speechSynthesis.speaking || speechSynthesis.pending; speechSynthesis.cancel(); if (was) unduck(); } };
   const whoOf = el => el.dataset.who || (el.closest('[data-who]') || {}).dataset?.who
     || (el.classList.contains('wisp-bubble') ? 'wisp' : el.classList.contains('story-text') ? 'narr' : document.body.dataset.who || 'narr');
   const textOf = el => { const c = el.cloneNode(true); c.querySelectorAll('.say').forEach(x => x.parentNode.removeChild(x)); return c.textContent.trim(); };
@@ -297,8 +313,10 @@ window.SND = (() => {
   }, true);
   document.addEventListener('visibilitychange', () => {
     if (!ac) return;
-    if (document.hidden) ac.suspend(); else ac.resume();
+    if (document.hidden) { try { ac.suspend(); } catch (e) {} } else wake();
   });
+  /* 從別的 app 回來：iPhone 有時候要等手指點一下才肯出聲，下一次點畫面時 unlock() 會補上 */
+  window.addEventListener('pageshow', wake);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBtn); else mountBtn();
 
   function setVol(k, x) {

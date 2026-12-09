@@ -222,7 +222,7 @@ function back(to = 'go') { return `<button class="btn ghost back" data-go="${to}
    去過的家長勾選廁所、停車、嬰兒車等；回報先進後台「設施回報」分頁，社工勾「社工確認」後才顯示給大家。 */
 let facCache = null;
 const facGuest = () => !!(S.session && S.session.token === 'guest');   /* 試玩隊不連後台，回報只留在這支手機 */
-async function facInfo() { if (facCache) return facCache; if (facGuest()) return (facCache = {}); try { facCache = (await API.call('facInfo')).info || {}; } catch (e) { facCache = {}; } return facCache; }
+async function facInfo() { if (facCache) return facCache; if (facGuest()) { const all = ls.get('facReports', {}) || {}, o = {}; Object.keys(all).forEach(k => { if (all[k].ok && !all[k].no) o[k] = all[k]; }); return (facCache = o); } try { facCache = (await API.call('facInfo')).info || {}; } catch (e) { facCache = {}; } return facCache; }
 async function facSheet(l, been) {
   const o = overlay(`<h3>🚻 ${esc(l.name)}・家長須知</h3><div id="fi"><p class="hint">讀取中…</p></div><div id="fb"></div><button class="btn ghost" id="fx">關閉</button>`);
   o.querySelector('#fx').onclick = () => o.remove();
@@ -241,7 +241,7 @@ async function facSheet(l, been) {
     fb.querySelector('#fs').onclick = async () => {
       const items = {}; Object.keys(pick).forEach(k => { if (pick[k]) items[k] = pick[k]; });
       fb.querySelector('#fs').disabled = true;
-      try { if (!facGuest()) await API.call('facReport', { locationId: l.id, items, note: fb.querySelector('#fn').value.trim() }); const all = ls.get('facReports', {}); all[l.id] = Object.assign({ at: Date.now() }, items); ls.set('facReports', all); o.remove(); toast('謝謝！社工確認後就會顯示給大家'); }
+      try { if (!facGuest()) await API.call('facReport', { locationId: l.id, items, note: fb.querySelector('#fn').value.trim() }); const all = ls.get('facReports', {}); all[l.id] = Object.assign({ at: Date.now() }, items, { note: fb.querySelector('#fn').value.trim() }); ls.set('facReports', all); facCache = null; o.remove(); toast('謝謝！社工確認後就會顯示給大家'); }
       catch (e) { toast('沒有送出：' + e.message); fb.querySelector('#fs').disabled = false; }
     };
     fitSoon();

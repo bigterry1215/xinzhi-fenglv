@@ -879,7 +879,7 @@ function home() {
     <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
     <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${lu.note}` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
     <div class="hw-mill">${millHTML()}</div>
-    ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${C.CREATURES[k].calm}" alt="${esc(C.CREATURES[k].name)}"></button></div>`).join('')}
+    ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${hwCalm(k)}" alt="${esc(C.CREATURES[k].name)}">${HW_AMB[k] || ''}</button></div>`).join('')}
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
   </div>`, { nav: 'house', bg: 'home', cls: 'homefull' });
   $('#gear').onclick = houseMenu;
@@ -1161,7 +1161,7 @@ function soothePlay(o, k, b, s) {
     const line = `呼……我好多了。謝謝你們陪我${s.name}。`; SND.sfx('chime'); SND.say(line, k);
     card.innerHTML = `<div class="stack center"><img src="${c.calm}" alt="" class="hp-beast sm glow"><h2>${esc(c.name)}平靜下來了</h2><p class="bubble">${esc(line)}</p><button class="btn" id="ok">太好了</button></div>`;
     card.querySelector('#ok').onclick = () => o.remove();
-    b.classList.remove('sulk'); b.querySelector('img').src = c.calm; b.querySelector('.hwb-cloud')?.remove(); b.setAttribute('aria-label', c.name); hpHop(b);
+    b.classList.remove('sulk'); b.querySelector('img').src = hwCalm(b.dataset.k); b.querySelector('.hwb-cloud')?.remove(); b.setAttribute('aria-label', c.name); hpHop(b);
   };
   const head = `<div class="center"><img src="${c.idle}" alt="" class="hp-beast sm"></div><h2>${esc(s.name)}</h2>`;
   if (s.id === 'breath') {
@@ -1400,6 +1400,14 @@ function feathers(zone) { return bladeOn(zone).filter(Boolean).length; }
 /* 舊存檔（v0.7 用委託變成好朋友的）照樣算好朋友 */
 const friendDone = zone => feathers(zone) >= 3 || !!((P().friends || {})[zone]);
 /* 心風獸現在的樣子：好朋友＝平靜；完成過據點＝稍微冷靜；還沒＝生氣 */
+/* v0.9.9 風之家小動畫：不用新圖，用疊在上面的小圖層動（有心事時全部停掉）
+   小焰火焰閃動＋偶爾打哈欠冒煙；小岩身上的小鳥偶爾飛走再回來、眨眼；霧霧變淡變濃（只用 CSS）；藤藤隨風搖＋開小花；咕咕轉頭歪頭（只用 CSS） */
+const HW_AMB = {
+  dragon: '<i class="amb ember e1"></i><i class="amb ember e2"></i><i class="amb ember e3"></i><i class="amb smoke"></i>',
+  giant: '<i class="amb bird"></i><i class="amb blink"></i>',
+  vine: '<i class="amb bloom"></i>'
+};
+const hwCalm = k => k === 'giant' ? 'assets/creatures/amb/giant-calm-nobird.webp' : C.CREATURES[k].calm;
 const beastImg = k => { const c = C.CREATURES[k]; if (!c) return ''; return friendDone(c.zone) ? c.calm : siteDone(c.zone) ? (c.mid || c.idle) : c.idle; };
 const featherTotal = () => ZONE_ORDER.reduce((a, z) => a + feathers(z), 0);
 const bladeData = () => ZONE_ORDER.map(z => ({ color: Z(z).color, on: bladeOn(z) }));

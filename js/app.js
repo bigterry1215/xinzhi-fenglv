@@ -140,7 +140,7 @@ function splitSentences(html) {
 }
 function paginate(root) {
   root.querySelectorAll(PG_SEL).forEach(el => {
-    if (el.dataset.pg || el.closest('.pg-off') || visLen(el.innerHTML) < PG_MIN || el.querySelector('button, input, img, svg')) return;
+    if (el.dataset.pg || el.closest('.pg-off') || visLen(el.innerHTML) < PG_MIN || el.querySelector('a, button, input, img, svg')) return;
     const chunks = splitSentences(el.innerHTML); if (chunks.length < 2) return;
     el.dataset.pg = '1';
     const box = el.closest('.overlay > .card') || root, gate = [...box.querySelectorAll('.btn:not(.ghost):not(.soft), label.btn')].filter(b => !el.contains(b));
@@ -804,7 +804,7 @@ function goMap() {
     }).join('');
   }).join('');
   show(`<div class="top"><h1>地圖</h1><div class="seg" style="width:180px"><button data-who="us" class="${mapWho === 'us' ? 'on' : ''}">看我們</button><button data-who="all" class="${mapWho === 'all' ? 'on' : ''}">看大家</button></div></div>
-  <p class="hint" style="margin:4px 0 0">${mapWho === 'all' ? `圖釘上的數字是去過的旅隊數${API.mode === 'local' ? '（試玩為示範數字）' : ''}。` : '點領地名字看地點，點圖釘直接去。<span class="key"><i class="k-done">✓</i>完成 <i class="k-doing">${FOOT}</i>進行中</span>'}</p>
+  <p class="hint" style="margin:4px 0 0">${mapWho === 'all' ? `圖釘上的數字是去過的旅隊數${API.mode === 'local' ? '（試玩為示範數字）' : ''}。` : `點領地名字看地點，點圖釘直接去。<span class="key"><i class="k-done">✓</i>完成 <i class="k-doing">${FOOT}</i>進行中</span>`}</p>
   <div class="world">${worldSVG()}${pins}</div>`, { nav: 'go' });
   $$('[data-l]').forEach(b => b.onclick = () => locPage(b.dataset.l));
   $$('.zone-label').forEach(b => b.onclick = () => zonePage(b.dataset.z));

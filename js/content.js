@@ -196,7 +196,7 @@ window.CONTENT = {
       note: { by: 'kid', q: '請小旅人說一說：身體哪裡是晴天、哪裡是下雨？照他的話記下來。', ph: '例如：肚子是陰天，因為早上被罵了' } },
     { id: 'C04', zone: 'fire',  quick: true,  title: '紅燈停一停',   guide: '過馬路等紅燈時，一起慢慢吸氣、吐氣，數到綠燈亮。' },
     { id: 'C05', zone: 'fire',  quick: false, title: '慢慢走一條街', guide: '用比平常慢一倍的速度走一小段路。慢慢走時，你發現了什麼平常沒看到的東西？' },
-    { id: 'C06', zone: 'fire',  quick: false, title: '生氣溫度計',   guide: '說一件最近讓你有點生氣的事，用0到10說說有多生氣，再一起深呼吸三次。' },
+    { id: 'C06', zone: 'fire',  quick: false, title: '生氣溫度計',   guide: '說一件最近讓你有點生氣的事，用手指比 1 到 5 說說有多生氣，再一起深呼吸三次。' },
     { id: 'C07', zone: 'moss',  quick: true,  title: '找一張笑臉',   guide: '在附近找一個在笑的人（或海報上的人），猜猜他為什麼開心。' },
     { id: 'C08', zone: 'moss',  quick: false, title: '小狗小貓的心情', guide: '找一隻路上的小動物，看牠的耳朵和尾巴，猜猜牠現在是什麼心情。' },
     { id: 'C09', zone: 'moss',  quick: false, title: '誰需要幫忙',   guide: '走一小段路，找找看有沒有人看起來需要幫忙。我們可以怎麼做？' },

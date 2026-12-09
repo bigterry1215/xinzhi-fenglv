@@ -192,7 +192,7 @@ textarea{min-height:90px;resize:vertical}
 .role-legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .role-legend .r{color:#fff;border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px}
 .r.guide{background:#7A5C44}.r.kid{background:#E0833F}.r.both{background:#6E8F4E}
-.ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-right:46px}
 .stages{display:flex;gap:4px}
 .stages span{font-size:13px;font-weight:700;padding:4px 8px;border-radius:99px;background:var(--paper2);border:2px solid var(--line);color:var(--ink2);white-space:nowrap}
 .stages span.done{background:var(--ok);border-color:var(--ok);color:#fff}

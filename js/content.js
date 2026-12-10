@@ -104,20 +104,20 @@ window.CONTENT = {
   LOCATIONS: [
     /* ---- 火光谷＝竹東鎮（小焰，生氣・自我管理） ---- */
     { id: 'L04', stage: 1, lead: true, active: true, name: '竹東台泥公園', zone: 'fire', town: '竹東鎮',
-      lon: 121.099, lat: 24.737, address: '新竹縣竹東鎮東寧路一段（國光客運竹東站對面）',
+      lon: 121.093607, lat: 24.728773, address: '新竹縣竹東鎮東寧路一段（國光客運竹東站對面）',
       fee: '免費', hours: '24 小時', note: '3 座大滑梯加大沙坑', demoCode: '1111', tasks: [] },
     { id: 'L01', stage: 1, active: true, name: '竹東鐵道親子公園', zone: 'fire', town: '竹東鎮',
       lon: 121.093, lat: 24.744, address: '新竹縣竹東鎮北興路一段（沛納海社區旁）', navQ: '竹東鐵道親子公園',
       fee: '免費', hours: '全日', note: '攀爬山丘、隧道、滾輪溜滑梯、鳥巢鞦韆；沒有附設停車場', demoCode: '1112', tasks: [] },
     { id: 'L02', stage: 1, active: true, name: '竹東生態河濱公園', zone: 'fire', town: '竹東鎮',
-      lon: 121.080, lat: 24.749, address: '新竹縣竹東鎮頭前溪畔',
+      lon: 121.088264, lat: 24.746904, address: '新竹縣竹東鎮頭前溪畔',
       fee: '免費', hours: '24 小時', note: '河邊步道，2 月中到 3 月初有櫻花', demoCode: '1113', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
     { id: 'L20', stage: 1, active: true, name: '竹東鎮立圖書館', zone: 'fire', town: '竹東鎮', lon: 121.0905, lat: 24.7325, address: '新竹縣竹東鎮環山路 1 號', navQ: '竹東鎮立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區，可辦借書證', demoCode: '1114', tasks: [] },
 
     /* ---- 苔石原＝新竹市（小岩，孤單・社會覺察） ---- */
     { id: 'L09', stage: 2, lead: true, active: true, name: '新竹市立動物園', zone: 'moss', town: '新竹市東區',
-      lon: 120.979, lat: 24.799, address: '新竹市東區食品路（新竹公園內）',
+      lon: 120.980016, lat: 24.800186, address: '新竹市東區食品路（新竹公園內）',
       fee: '大人 50 元，6 歲以下免費', hours: '9:00–17:00，週一休', note: '竹市 12 歲以下免費；外縣市 6 到 12 歲 25 元', demoCode: '2221',
       tasks: [
         { title: '動物心情猜猜看', guide: '找三隻動物，看牠的臉和動作，猜猜牠現在是什麼心情。你怎麼看出來的？' },
@@ -151,7 +151,7 @@ window.CONTENT = {
         { title: '說出來', guide: '小聲跟嚮導說：「我剛剛有一點……」把感覺說出來。說不出來也可以用心情臉。' }
       ] },
     { id: 'L16', stage: 3, active: true, name: '綠世界生態農場', zone: 'mist', town: '北埔鄉',
-      lon: 121.070, lat: 24.685, address: '新竹縣北埔鄉大湖村 7 鄰 20 號',
+      lon: 121.071344, lat: 24.698922, address: '新竹縣北埔鄉大湖村 7 鄰 20 號',
       fee: '全票 380 元、半票 320 元，未滿 3 歲免費（2026 年資料，出發前請再查官網）', hours: '依農場公告', note: '羊駝、鵜鶘、樹懶，可以待一整天', demoCode: '3333',
       tasks: [
         { title: '遠遠看一下', guide: '遇到有點怕的動物時，先站遠一點觀察。說說看：「我有一點害怕，因為……」' },
@@ -163,7 +163,7 @@ window.CONTENT = {
 
     /* ---- 藤結林＝芎林鄉（藤藤，難過委屈・人際技巧） ---- */
     { id: 'L10', stage: 4, active: true, name: '紙寮窩造紙工坊', zone: 'vine', town: '芎林鄉',
-      lon: 121.105, lat: 24.760, address: '新竹縣芎林鄉文林村 10 鄰紙寮窩 10-3 號', fee: '導覽、DIY 各約 150 元起（請先預約）', hours: '8:00–17:00，建議先預約',
+      lon: 121.083171, lat: 24.780352, address: '新竹縣芎林鄉文林村 10 鄰紙寮窩 10-3 號', fee: '導覽、DIY 各約 150 元起（請先預約）', hours: '8:00–17:00，建議先預約',
       note: '古法造紙與植物拓染，可以一起動手做紙', demoCode: '4441', tasks: [] },
     { id: 'L26', stage: 4, lead: true, active: true, name: '芎林公一方口獅公園', zone: 'vine', town: '芎林鄉',
       lon: 121.0925, lat: 24.7745, address: '新竹縣芎林鄉光明六街 119 號（文盛街、文強街口）', navQ: '芎林公一方口獅公園',
@@ -176,7 +176,7 @@ window.CONTENT = {
 
     /* ---- 岔路門＝橫山鄉（咕咕，緊張擔心・負責任決策） ---- */
     { id: 'L18', stage: 5, lead: true, active: true, name: '合興車站', zone: 'cross', town: '橫山鄉',
-      lon: 121.162, lat: 24.717, address: '新竹縣橫山鄉中山街一段 17 號', fee: '車站免費；迷你小火車另收小額車資',
+      lon: 121.154595, lat: 24.716782, address: '新竹縣橫山鄉中山街一段 17 號', fee: '車站免費；迷你小火車另收小額車資',
       hours: '9:00–17:00，小火車假日才開', note: '有好幾股分岔的舊軌道', demoCode: '5551', tasks: [] },
     { id: 'L19', stage: 5, active: true, name: '內灣老街', zone: 'cross', town: '橫山鄉',
       lon: 121.1825, lat: 24.7055, address: '新竹縣橫山鄉內灣村（內灣車站旁）', fee: '免費（點心自費）', hours: '全日，假日人多',

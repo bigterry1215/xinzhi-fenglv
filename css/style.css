@@ -1044,15 +1044,15 @@ img.face-l{transform:scaleX(-1)}
 /* v1.0.6 點火星：主畫面的草地當背景，風車在左下，小焰躲在右上山坡的石頭後面，火星從右上斜斜飄下來 */
 .spark-field{background:url(../assets/bg/meadow.webp) center 62%/cover no-repeat}
 .sf-mill{left:2%;bottom:-8%;width:40%;transform:none;opacity:1}
-.sf-hide{position:absolute;right:4%;top:22%;width:26%;aspect-ratio:1}
+.sf-hide{position:absolute;right:3%;top:24%;width:30%;aspect-ratio:1}
 .sf-rock{position:absolute;left:0;bottom:0;width:100%;z-index:1;filter:drop-shadow(0 4px 4px #0003)}
-.sf-tail{position:absolute;right:auto;left:8%;bottom:28%;width:84%;transition:bottom .9s cubic-bezier(.3,1.4,.5,1);animation:peekwig 1.2s ease-in-out infinite alternate}
-.spark-field.peek .sf-tail{bottom:55%;animation:none}
+.sf-tail{position:absolute;right:auto;left:8%;bottom:56%;width:84%;transition:bottom .9s cubic-bezier(.3,1.4,.5,1);animation:peekwig 1.2s ease-in-out infinite alternate}
+.spark-field.peek .sf-tail{bottom:76%;animation:none}
 @keyframes peekwig{from{transform:translateY(4px)}to{transform:translateY(-5px)}}
 .spark{animation-name:drift;animation-timing-function:ease-in;z-index:2}
 @keyframes drift{0%{transform:translate(0,0)}25%{transform:translate(calc(var(--dx) * .22 + 14px),calc(var(--dy) * .25))}50%{transform:translate(calc(var(--dx) * .5 - 14px),calc(var(--dy) * .5))}75%{transform:translate(calc(var(--dx) * .76 + 12px),calc(var(--dy) * .75))}100%{transform:translate(var(--dx),var(--dy))}}
 /* v1.0.6 氣球呼吸：小焰正面大臉佔滿上半，氣球在下方 */
-.breath-face{position:relative;width:min(100%,380px);aspect-ratio:1;margin:0 auto;border-radius:24px;overflow:hidden;box-shadow:0 6px 18px #0002}
+.breath-face{position:relative;width:min(100%,360px,44vh);aspect-ratio:1;margin:0 auto;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#FFF3E0,#F8D9B8 70%,#F2C49A);box-shadow:0 6px 18px #0002}
 .breath-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #dg2{opacity:0;transition:opacity .9s}#dg2.on{opacity:1}
 .breath-face + .breath-stage{min-height:170px;justify-content:center}

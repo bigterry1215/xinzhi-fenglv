@@ -1734,7 +1734,7 @@ function runErrand(e, resume) {
     P().stamps.push({ type: 'foot', id: 'E' + Date.now(), zone: e.zone, name: e.title, at: Date.now() });
     const sk = learnSkill(e);
     const photo = Object.values(d).map(v => v && (v.photo || (v.shots && (v.shots.find(Boolean) || {}).photo))).find(Boolean) || null;
-    addMemory({ id: 'E-' + Date.now(), zone: e.zone, title: '委託：' + e.title, mood: d.mood, photo, community: true, creature: cr.name });
+    addMemory({ id: 'E-' + Date.now(), zone: e.zone, title: '委託：' + e.title, mood: d.mood, photo, community: true, words: Object.keys(d).filter(k => k.startsWith('words_')).map(k => d[k]).filter(Boolean), creature: cr.name });
     save();
     API.call('checkin', { kind: 'foot', place: '委託：' + e.title, zone: e.zone, mood: d.mood || 'calm', text: '' }).catch(() => {});
     const times = errandState().filter(x => x.id === e.id).length;
@@ -1847,6 +1847,7 @@ function memoryView(m, after) {
   <h2>${esc(m.title)}</h2><p class="hint">${new Date(m.at).toLocaleDateString('zh-TW')}${m.creature ? '・安撫了' + esc(m.creature) : ''}</p>
   ${md ? `<div class="row" style="justify-content:flex-start"><span style="flex:0 0 48px">${A.mood(md.id, md.color)}</span><span>心情：${md.name}</span></div>` : ''}
   ${m.text ? `<p class="hand" style="font-size:20px">「${esc(m.text)}」</p>` : ''}
+  ${(m.words || []).map(w => `<p class="hint" style="margin-bottom:0">嚮導想對你說：</p><p class="hand" style="font-size:20px;margin-top:2px">「${esc(w)}」</p>`).join('')}
   ${m.photo0 ? `<p class="hint">剛到的時候 → 現在</p><div class="row"><img src="${m.photo0}" alt="剛到" style="border-radius:12px;width:100%">${m.photo ? `<img src="${m.photo}" alt="現在" style="border-radius:12px;width:100%">` : `<div class="center">${MOOD(m.mood1) ? A.mood(m.mood1, MOOD(m.mood1).color) : ''}<small>現在（沒拍照）</small></div>`}</div>` : ''}
   ${(m.audio || []).length ? `<p class="hint">我們的錄音（${API.mode === 'remote' ? '有備份在雲端，只有你們登入後聽得到，社工看不到也聽不到' : '試玩模式只存在這支手機'}）</p><div id="aud"></div>` : ''}
   <button class="btn soft" id="cl">${after ? '回到風之家' : '關閉'}</button></div>`);
@@ -2448,7 +2449,25 @@ function runChapter(l, resume, opt = {}) {
       $('#n').onclick = () => next(); bindSkip();
     },
     record(st) {
-      const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+      /* v1.1.1 嚮導的話（說一句話給孩子、換嚮導播報）：不用按住了。按一下 🎤 說話，說的話變成文字，
+         家長可以改，至少 10 個字才能送出（使用者指定）。不能轉文字的手機改成按一下開始、再按一下停的錄音。 */
+      if (st.role === 'guide') {
+        const id = 'gw';
+        show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p><div class="line-card hand">${esc(st.line)}</div>
+          <div class="note-paper"><b>💬 嚮導想說的話</b><textarea id="${id}" maxlength="100" placeholder="按下面的 🎤 說，或直接打字"></textarea>${voiceBtn(id)}<p class="hint"><span class="ncount" data-for="${id}">0 / ${NOTE_MIN}</span>　說完可以再改字，至少 ${NOTE_MIN} 個字。</p></div>
+          <button class="btn" id="n">說完了，送出</button>${skip}`));
+        bindSkip();
+        $('#n').onclick = () => {
+          if (noteShort(id)) return;
+          voiceStop();
+          const t = $('#' + id);
+          R.data['words_' + (st.id || R.i)] = t.value.trim();
+          if (t.dataset.audio) R.data[st.id || ('rec' + R.i)] = t.dataset.audio;
+          persist(); next();
+        };
+        return;
+      }
+      const can =!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
       show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p>${st.role === 'kid' ? '<p class="hint">嚮導先念一次，小旅人跟著說，說幾個字都可以。</p>' : ''}<div class="line-card hand${st.role === 'kid' ? ' speak" data-who="narr" data-auto="' : ''}">${esc(st.line)}</div>
         <div class="rec-wrap"><button class="mic" id="mic" aria-label="按住錄音">🎤</button><div class="hint" id="rs">${can ? '按住說話，放開就停' : '這支手機現在不能錄音，直接對著手機說出來就好'}</div><audio id="pl" controls hidden></audio></div>
         <button class="btn" id="n" ${can ? 'disabled' : ''}>${can ? '說完了' : '我說完了！'}</button>${skip}`));
@@ -2693,7 +2712,7 @@ function runChapter(l, resume, opt = {}) {
     P().gifts = Array.from(new Set([...(P().gifts || []), ch.gift.id]));
     P().tasks[l.id] = [{ mood: R.data.mood, at: Date.now() }, { at: Date.now() }, { at: Date.now() }];
     const d = R.data;
-    addMemory({ id: l.id, zone: l.zone, title: l.name, mood: d.mood, size: d.size, text: d.note, photo: (d.end && d.end.photo) || (d.mark && d.mark.photo), photo0: d.start && d.start.photo, mood0: d.start && d.start.mood, mood1: d.end && d.end.mood, audio: Object.keys(d).filter(k => k.startsWith('rec') || k === 'guideWords').map(k => d[k]).filter(Boolean), creature: cr.name, chapter: ch.title });
+    addMemory({ id: l.id, zone: l.zone, title: l.name, mood: d.mood, size: d.size, text: d.note, photo: (d.end && d.end.photo) || (d.mark && d.mark.photo), photo0: d.start && d.start.photo, mood0: d.start && d.start.mood, mood1: d.end && d.end.mood, audio: Object.keys(d).filter(k => k.startsWith('rec') || k === 'guideWords').map(k => d[k]).filter(Boolean), words: Object.keys(d).filter(k => k.startsWith('words_')).map(k => d[k]).filter(Boolean), creature: cr.name, chapter: ch.title });
     P().run = null; save();
     // 禮物
     const left = Math.max(0, 3 - spotsDone(l.zone));

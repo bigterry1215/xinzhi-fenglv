@@ -1056,3 +1056,11 @@ img.face-l{transform:scaleX(-1)}
 .breath-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #dg2{opacity:0;transition:opacity .9s}#dg2.on{opacity:1}
 .breath-face + .breath-stage{min-height:170px;justify-content:center}
+
+/* v1.1.1 背景圖變豐富後，直接壓在背景上的說明字看不清楚（使用者回報）：
+   一律加粗、字色加深、加一圈米白光暈；短的按鈕字和提示再墊一塊半透明米白底。卡片裡的字不動。 */
+#app[data-bg] :is(.ch-body > p, .ch-body > h2, .ch-body > .hint, .game > p, .game > h2, .fit > p.hint, .fit > .hint){font-weight:800;color:#3B2614;text-shadow:0 0 2px #FFF8EA,0 0 4px #FFF8EA,0 0 8px #FFF8EA,0 1px 12px rgba(255,248,234,.95)}
+#app[data-bg] .fit > p.hint .key{font-weight:800}
+#app[data-bg] :is(.ch-top #ex, .game #gsk, .fit > .back, .mini-beast small, .ch-body > p#ch, .game > p#th){font-weight:800;color:#3B2614;text-shadow:none;background:rgba(255,248,234,.88);border-radius:999px;padding:3px 12px;box-shadow:0 1px 4px rgba(60,38,20,.18)}
+#app[data-bg] :is(.ch-top #ex, .game #gsk, .fit > .back){min-height:34px;width:auto;text-decoration:none}
+#app[data-bg] .ch-body > p#ch, #app[data-bg] .game > p#th{display:table;margin-left:auto;margin-right:auto}

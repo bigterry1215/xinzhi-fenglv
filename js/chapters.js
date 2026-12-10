@@ -151,7 +151,7 @@ window.STORY = {
         { name: '回顧', steps: [
           { type: 'mood', role: 'kid', say: '小旅人，你現在的心情是哪一個？有多大？' },
           { type: 'ask', role: 'guide', note: { by: 'guide', q: '今天排隊等待的時候，孩子跟平常比起來有什麼不一樣？他用了什麼方法讓自己慢下來？', ph: '例如：排第二次隊時，他自己小聲數到 10，沒有推前面的人' }, questions: ['今天哪一刻最好玩？', '哪一刻最難？', '下次生氣的時候，我們可以怎麼做？'], tip: '孩子答不出來也沒關係，你可以先說你的答案。' },
-          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按住麥克風，接著這句話，說一件今天看到孩子做得很好的事。', free: true },
+          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按一下 🎤，接著這句話，說一件今天看到孩子做得很好的事。', free: true },
           { type: 'selfie', role: 'both', id: 'end', title: '現在的心情合照', say: '再拍一張現在的合照，等一下跟剛到的時候比比看。', after: '小旅人，選一個「現在」的心情貼上去。' },
           { type: 'stamp', role: 'kid' }
         ] }
@@ -194,7 +194,7 @@ window.STORY = {
         { name: '回顧', steps: [
           { type: 'mood', role: 'kid', say: '小旅人，你現在的心情是哪一個？有多大？' },
           { type: 'ask', role: 'guide', note: { by: 'kid', q: '請小旅人說一說：下次在學校看到一個人的同學，他想怎麼做？照他的話記下來。', ph: '例如：我會問他要不要一起玩鬼抓人' }, questions: ['哪一隻動物的心情最難猜？', '你有沒有一個人、覺得沒人看見你的時候？', '下次看到一個人的同學，你想怎麼做？'], tip: '如果孩子說到被排擠的經驗，先聽完、說「謝謝你告訴我」，有需要可以找社工老師聊聊。' },
-          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按住麥克風，說一件今天看到孩子做得很好的事。', free: true },
+          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按一下 🎤，說一件今天看到孩子做得很好的事。', free: true },
           { type: 'selfie', role: 'both', id: 'end', title: '現在的心情合照', say: '再拍一張現在的合照，跟剛到的時候比比看。', after: '小旅人，選一個「現在」的心情貼上去。' },
           { type: 'stamp', role: 'kid' }
         ] }
@@ -238,7 +238,7 @@ window.STORY = {
         { name: '回顧', steps: [
           { type: 'mood', role: 'kid', say: '小旅人，你現在的心情是哪一個？有多大？' },
           { type: 'ask', role: 'guide', note: { by: 'guide', q: '今天孩子害怕的時候，是怎麼讓你知道的？用說的、用表情，還是用身體？下次你可以怎麼接住他？', ph: '例如：他不說話、一直拉我的衣角。下次我可以先問「你有幾分害怕？」' }, questions: ['今天哪一刻最害怕？害怕有幾分？', '害怕的時候，什麼讓你比較安心？', '下次害怕的時候，你想怎麼告訴我？'], tip: '可以約定一個「我有點怕」的手勢，例如捏兩下手，回家也能用。' },
-          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按住麥克風，說一件今天看到孩子做得很好的事。', free: true },
+          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按一下 🎤，說一件今天看到孩子做得很好的事。', free: true },
           { type: 'selfie', role: 'both', id: 'end', title: '現在的心情合照', say: '再拍一張現在的合照，跟剛到的時候比比看。', after: '小旅人，選一個「現在」的心情貼上去。' },
           { type: 'stamp', role: 'kid' }
         ] }
@@ -281,7 +281,7 @@ window.STORY = {
         { name: '回顧', steps: [
           { type: 'mood', role: 'kid', say: '小旅人，你現在的心情是哪一個？有多大？' },
           { type: 'ask', role: 'guide', note: { by: 'guide', q: '今天分工和說對不起的時候，孩子是怎麼做的？有沒有哪一刻讓你覺得他很會聽別人說？', ph: '例如：蓋城堡時他讓妹妹先，還說「換你」' }, questions: ['今天一起蓋城堡，哪裡最好玩？', '說對不起難不難？', '下次我們吵架，可以用什麼暗號提醒彼此？'], tip: '一起約定一個和好暗號，例如勾小指，回家也能用。' },
-          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按住麥克風，說一件今天看到孩子做得很好的事。', free: true },
+          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按一下 🎤，說一件今天看到孩子做得很好的事。', free: true },
           { type: 'selfie', role: 'both', id: 'end', title: '和好合照', say: '在方口獅旁邊拍一張和好合照。', after: '小旅人，選一個「現在」的心情貼上去。' },
           { type: 'stamp', role: 'kid' }
         ] }
@@ -325,7 +325,7 @@ window.STORY = {
         { name: '回顧', steps: [
           { type: 'mood', role: 'kid', say: '小旅人，你現在的心情是哪一個？有多大？' },
           { type: 'ask', role: 'guide', note: { by: 'kid', q: '請小旅人說一說：今天他做了哪個決定？為什麼這樣選？把他的原因記下來。', ph: '例如：我選左邊的軌道，因為它比較直，火車不會翻' }, questions: ['當小站長的感覺怎麼樣？', '今天哪一個選擇最難？', '家裡有什麼事，下次也想讓你自己選？'], tip: '最後一題可以當場答應一件小事，讓孩子在家也能練習做決定。' },
-          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按住麥克風，說一件今天看到孩子做得很好的事。', free: true },
+          { type: 'record', role: 'guide', id: 'guideWords', title: '說一句話給孩子', line: '「我今天看到你……」', say: '嚮導按一下 🎤，說一件今天看到孩子做得很好的事。', free: true },
           { type: 'selfie', role: 'both', id: 'end', title: '完成合照', say: '在車站拍一張完成合照。', after: '小旅人，選一個「現在」的心情貼上去。' },
           { type: 'stamp', role: 'kid' }
         ] }

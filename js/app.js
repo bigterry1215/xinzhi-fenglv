@@ -1067,7 +1067,7 @@ function feedLine(m1, m2) {
   if (m1.id === m2.id) return [`你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, '你們')}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`, ''];
   return [`小旅人的${FEED_TASTE[m1.id]}，${g}的${FEED_TASTE[m2.id]}，我都好好收下了。${ask}`, ''];
 }
-const FEED_GAP = 2 * 3600e3, FEED_TURNS = 4;   /* 4 口（兩人各 2 口） */
+const FEED_GAP = 2 * 3600e3, FEED_TURNS = 2;   /* v1.0.4 小旅人、嚮導各餵一口就飽（使用者指定） */
 function feedWind(k) {
   const c = C.CREATURES[k], hp = ls.get('homePlay', {}), fed = hp.fed || {};
   if (Date.now() - (fed[k] || 0) < FEED_GAP) {
@@ -1078,14 +1078,12 @@ function feedWind(k) {
   const who = ['小旅人', '嚮導'];
   /* v1.0.1 餵心情：選自己現在的心情圖案，把圖案拖到心風獸身上（或點一下讓它飛過去）餵給牠；不用吹氣、不用按住（使用者指定） */
   const o = overlay(`<div class="center stack hp-feed"><h2>餵${esc(c.name)}吃心情</h2>
-    <p class="hint">${esc(c.name)}想收下大家的心情。小旅人和嚮導輪流：選一個自己現在的心情，再把心情圖案餵給牠。</p>
+    <p class="hint">${esc(c.name)}想收下大家的心情。小旅人和嚮導各選一個自己現在的心情，把心情圖案餵給牠，牠就吃飽了。</p>
     <div class="hp-stage solo"><img src="${c.calm}" alt="" class="hp-beast"></div><div class="hp-bar"><i></i></div>
-    <div class="hp-fstep"></div>
-    <button class="btn ghost" id="x">先不玩了</button></div>`);
+    <div class="hp-fstep"></div></div>`);   /* v1.0.4 拿掉「先不玩了」：常被誤點，要餵飽才結束（使用者指定） */
   const img = o.querySelector('.hp-beast'), bar = o.querySelector('.hp-bar i'), step = o.querySelector('.hp-fstep');
   let tm = 0, closed = false, turn = 0, kidFeel = null;
   const stop = () => { closed = true; clearTimeout(tm); };
-  o.querySelector('#x').onclick = () => { stop(); o.remove(); };
   const pick = () => {
     if (closed) return;
     if (turn) o.querySelector('.hp-feed > .hint')?.remove();   /* 第二輪起把說明收起來，小手機才放得下 */
@@ -1127,7 +1125,7 @@ function feedWind(k) {
     stop(); const st = ls.get('homePlay', {}); st.fed = st.fed || {}; st.fed[k] = Date.now(); ls.set('homePlay', st);
     const line = '謝謝你們把心情分給我，每一種心情我都好好接住了，現在肚子飽飽的。';
     SND.sfx('chime'); SND.say(line, k); bar.style.width = '100%'; img.classList.add('spin');
-    o.querySelector('h2').textContent = `${c.name}吃飽飽了！`; o.querySelector('#x').remove();
+    o.querySelector('h2').textContent = `${c.name}吃飽飽了！`;
     step.innerHTML = `<p class="bubble">${esc(line)}</p><p class="hint">把心情說出來、交給願意聽的人，心會輕一點。下次生氣、難過或緊張的時候，也可以一起說說看。</p><button class="btn" id="ok">不客氣！</button>`;
     step.querySelector('#ok').onclick = () => o.remove();
   };

@@ -94,10 +94,13 @@ window.API = (() => {
   };
 
   async function call(action, data = {}) {
-    if (mode === 'remote') return remote(action, data);
+    /* 試玩隊（長按標題進來的）就算在正式版也只用手機本機，不碰後台、不會用到這支手機上其他家庭的登入 */
+    if (mode === 'remote' && !(GUEST_LOCAL.includes(action) && api.isGuest && api.isGuest())) return remote(action, data);
     await new Promise(r => setTimeout(r, 250));
     return local[action](data);
   }
 
-  return { call, mode, ls, hash };
+  const GUEST_LOCAL = ['save', 'unlock', 'checkin', 'feed', 'sticker', 'facReport', 'facInfo', 'uploadAudio', 'getAudio'];
+  const api = { call, mode, ls, hash, isGuest: null };
+  return api;
 })();

@@ -63,6 +63,7 @@ window.API = (() => {
       if (loc && String(d.code).trim() === String(over.code || loc.demoCode)) { if (over.code || over.rotate) { const all = ls.get('demoCodes', {}); const o = all[d.locationId] = all[d.locationId] || {}; o.used = (o.used || 0) + 1; if (o.rotate) { o.code = String(Math.floor(1000 + Math.random() * 9000)); o.at = Date.now(); } ls.set('demoCodes', all); } return { ok: true }; }
       throw new Error('密語不對喔，再看一次現場的牌子。');
     },
+    async unlockGps() { return { ok: true }; },
     async checkin(d) {
       const feed = ls.get('feed', null) || demoFeed();
       const s = ls.get('session', {});
@@ -100,7 +101,7 @@ window.API = (() => {
     return local[action](data);
   }
 
-  const GUEST_LOCAL = ['save', 'unlock', 'checkin', 'feed', 'sticker', 'facReport', 'facInfo', 'uploadAudio', 'getAudio'];
+  const GUEST_LOCAL = ['save', 'unlock', 'unlockGps', 'checkin', 'feed', 'sticker', 'facReport', 'facInfo', 'uploadAudio', 'getAudio'];
   const api = { call, mode, ls, hash, isGuest: null };
   return api;
 })();

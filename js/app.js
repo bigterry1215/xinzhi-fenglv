@@ -1231,6 +1231,24 @@ function worldSVG() {
     <g transform="translate(${WORLD.village[0]} ${WORLD.village[1]}) scale(.62)"><circle r="40" fill="#FBF6EAd9" stroke="#8A5A3A" stroke-width="2.5"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></g>
   </svg>`;
 }
+/* GPS 解鎖：在據點 300 公尺內（扣掉手機回報的誤差）就算到了；誤差超過 500 公尺的讀數不採用。
+   拒絕權限、室內抓不到、iPhone 主畫面版沒跳權限時，一律退回用密語。 */
+const GPS_RANGE = 300, GPS_MAX_ACC = 500, GPS_TRIES = {};
+const distM = (a1, o1, a2, o2) => { const R = 6371000, r = Math.PI / 180, da = (a2 - a1) * r, dn = (o2 - o1) * r; const h = Math.sin(da / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + ' 公里' : Math.round(m / 10) * 10 + ' 公尺';
+function gpsNear(l) {
+  return new Promise(done => {
+    if (!navigator.geolocation || !window.isSecureContext) return done({ why: '這支手機沒辦法用定位。' });
+    navigator.geolocation.getCurrentPosition(p => {
+      const acc = Math.round(p.coords.accuracy >= 0 ? p.coords.accuracy : 9999), dist = Math.round(distM(p.coords.latitude, p.coords.longitude, l.lat, l.lon));
+      if (acc > GPS_MAX_ACC) return done({ why: '位置抓得不太準（室內常常這樣），走到戶外比較好抓。' });
+      if (dist - acc <= GPS_RANGE) return done({ ok: true, dist, acc });
+      done({ why: `看起來離${l.name}還有大約 ${fmtDist(dist)}。` });
+    }, e => done({ why: e.code === 1 ? '沒有拿到定位權限（iPhone 可到「設定 > 隱私權與安全性 > 定位服務」打開）。' : '現在抓不到位置（室內常常這樣），走到戶外比較好抓。' }),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+
 /* 執行到一半：輸入過密語解鎖、或章節玩到一半先離開，但還沒蓋章 */
 const FOOT = '<img src="assets/fx/foot.webp" alt="" class="fx-ic">';
 function locDoing(id) {
@@ -1296,7 +1314,8 @@ function locPage(id) {
     <div class="gd"><div class="gd-row"><span>📍 ${esc(l.address || l.town)}</span><a class="navi" href="${nav}" target="_blank" rel="noopener">🧭 導航</a></div><div>💰 ${esc(l.fee || '')}　🕘 ${esc(l.hours || '')}</div>${l.note ? `<div class="hint clamp1">${esc(l.note)}</div>` : ''}<button type="button" class="fac-btn" id="fac">🚻 家長須知：廁所、停車、嬰兒車 ▸</button></div><div class="wm">${zIcon(l.zone)}</div></div>
   ${siteDone(l.zone) && !stamped ? `<p class="hint" style="margin:6px 0 0">⭐ 這是${esc(z.name)}的第 ${spotsDone(l.zone) + 1} 個據點，完成葉片會再亮一格。</p>` : ''}
   ${zoneSpots(l.zone).length > 1 ? `<p class="hint" style="margin:8px 0 4px">這一章有 ${zoneSpots(l.zone).length} 個地點，順序隨你們，任選 3 個完成，心風獸就變成好朋友：</p><div class="spot-chips">${zoneSpots(l.zone).map(x => `<button class="chip ${x.id === id ? 'on' : ''}" data-sp="${x.id}">${esc(x.name)}${P().stamps.some(s => s.id === x.id) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
-  ${!unlocked ? `<div class="card" style="margin-top:12px"><h3>到了嗎？輸入現場密語</h3><p class="hint" style="margin:4px 0">社工給的密語，或密語卡上的 6 位數（每組用一次）${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
+  ${!unlocked ? `<div class="card" style="margin-top:12px"><h3>到了嗎？</h3>${GPS_TRIES[id] >= 2 ? '' : `<button class="btn" id="gps">📍 我們到了！用定位解鎖</button><p class="hint" id="gpsm" style="margin:6px 0 0">在據點 300 公尺內，按一下就能解鎖。</p>`}
+    <h3 style="margin-top:14px">或輸入現場密語</h3><p class="hint" style="margin:4px 0">社工給的密語，或密語卡上的 6 位數（每組用一次）${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
     <input id="code" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" ${lockLeft ? 'disabled' : ''}><p class="err" id="er" style="margin:4px 0">${lockLeft ? `錯太多次了，請 ${Math.ceil(lockLeft / 60000)} 分鐘後再試。` : ''}</p>
     <button class="btn" id="ul" ${lockLeft ? 'disabled' : ''}>解鎖</button></div>`
   : CH(l) ? `<div class="card" style="margin-top:12px"><h3>${esc(CH(l).title)}：${esc(CH(l).sub)}</h3><p class="hint">大約 ${CH(l).minutes} 分鐘・${stamped ? '已完成，可以再玩一次' : P().run && P().run.loc === id ? '上次玩到一半' : '還沒開始'}</p><button class="btn" id="ch">${stamped ? '再玩一次' : P().run && P().run.loc === id ? '繼續這一章' : '開始這一章'}</button></div>`
@@ -1306,13 +1325,28 @@ function locPage(id) {
   $('[data-go]').onclick = () => go('go');
   $$('[data-sp]').forEach(b => b.onclick = () => { if (b.dataset.sp !== id) locPage(b.dataset.sp); });
   $('#fac').onclick = () => facSheet(l, unlocked || stamped);
+  const opened = () => { P().unlocked[id] = Date.now(); P().lock = { fails: 0, until: 0 }; if (!CH(l)) revealBeast(Z(l.zone).creature); save(); toast('解鎖成功！'); CH(l) ? chapterIntro(l) : locPage(id); };
+  const gb = $('#gps');
+  if (gb) gb.onclick = async () => {
+    const msg = t => { $('#gpsm').textContent = t; };
+    gb.disabled = true; msg('正在找你們的位置⋯⋯（可能要十幾秒）');
+    const r = await gpsNear(l);
+    if (r.ok) {
+      API.call('unlockGps', { locationId: id, dist: r.dist, acc: r.acc }).catch(() => {}); /* 後台只是紀錄，失敗也照樣解鎖 */
+      return opened();
+    }
+    GPS_TRIES[id] = (GPS_TRIES[id] || 0) + 1;
+    const last = GPS_TRIES[id] >= 2;
+    msg(r.why + (last ? '定位這次幫不上忙，沒關係，請跟社工老師拿密語，輸入在下面。' : '可以再按一次試試，或直接輸入下面的密語。'));
+    gb.disabled = last; if (last) gb.style.display = 'none';
+  };
   const ul = $('#ul');
   if (ul) ul.onclick = async () => {
     const code = $('#code').value.trim(); if (!code) return;
     ul.disabled = true;
     try {
       await API.call('unlock', { locationId: id, code });
-      P().unlocked[id] = Date.now(); P().lock = { fails: 0, until: 0 }; if (!CH(l)) revealBeast(Z(l.zone).creature); save(); toast('解鎖成功！'); CH(l) ? chapterIntro(l) : locPage(id);
+      opened();
     } catch (e) {
       const lk = P().lock; lk.fails++;
       if (lk.fails >= 5) { lk.until = Date.now() + 10 * 60000; lk.fails = 0; }

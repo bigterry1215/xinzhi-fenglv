@@ -16,7 +16,7 @@ const SHEETS = {
   creatures: ['心風獸', ['代號', '名稱', '區域', '真正心情', '待機圖', '平靜圖', '出場台詞', '猜對台詞', '猜錯台詞', '平靜台詞', '晚安台詞']],
   checkins:  ['打卡',   ['編號', '時間', '旅隊代碼', '隊名', '類型', '地點', '據點編號', '區域', '心情', '一句話', '社工回覆', '隱藏', '貼紙']],
   stickers:  ['貼紙',   ['時間', '旅隊代碼', '動態編號', '貼紙']],
-  unlocks:   ['解鎖',   ['時間', '旅隊代碼', '據點編號', '結果']],
+  unlocks:   ['解鎖',   ['時間', '旅隊代碼', '據點編號', '結果', '方式']],
   cards2:    ['密語卡', ['旅隊代碼', '密語', '已使用', '使用時間', '使用據點']],
   audio:     ['錄音',   ['時間', '旅隊代碼', '錄音編號', '檔案ID']],
   facility:  ['設施回報', ['時間', '旅隊代碼', '隊名', '據點編號', '據點名稱', '廁所', '尿布台或哺乳室', '停車', '嬰兒車', '下雨天', '補充', '社工確認', '不採用']],
@@ -165,16 +165,23 @@ const ACTIONS = {
       const ci = cards.findIndex(r => r[0] === t.v[0] && String(r[1]) === code && !(r[2] === true || String(r[2]).toUpperCase() === 'TRUE'));
       if (ci >= 0) {
         sh('cards2').getRange(ci + 2, 3, 1, 3).setValues([[true, now(), req.locationId]]);
-        sh('unlocks').appendRow([now(), t.v[0], req.locationId, '成功']);
+        sh('unlocks').appendRow([now(), t.v[0], req.locationId, '成功', '密語卡']);
         return { ok: true, via: 'card' };
       }
       const ok = String(data[i][1]).trim() === code;
-      sh('unlocks').appendRow([now(), t.v[0], req.locationId, ok ? '成功' : '失敗']);
+      sh('unlocks').appendRow([now(), t.v[0], req.locationId, ok ? '成功' : '失敗', '密語']);
       if (!ok) { const left = fail(key); throw new Error('密語不對喔（還可以試 ' + Math.max(0, left) + ' 次）'); }
       const rotate = data[i][2] === true || String(data[i][2]).toUpperCase() === 'TRUE';
       s.getRange(i + 2, 2, 1, 4).setValues([[rotate ? newCode() : data[i][1], data[i][2], now(), Number(data[i][4] || 0) + 1]]);
       return { ok: true };
     } finally { lock.releaseLock(); }
+  },
+
+  /* GPS 解鎖：手機判斷在據點 300 公尺內，這裡只做紀錄（方式欄寫 GPS、距離與誤差） */
+  unlockGps(req) {
+    const t = auth(req);
+    sh('unlocks').appendRow([now(), t.v[0], req.locationId, '成功', 'GPS ' + Number(req.dist || 0) + 'm ±' + Number(req.acc || 0) + 'm']);
+    return { ok: true };
   },
 
   /* 錄音備份：存在雲端硬碟的私人資料夾，只有這個家庭登入後能取回；管理頁不提供播放 */

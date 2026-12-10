@@ -722,7 +722,7 @@ function noteBox(n, id = 'nt') {
   return `<div class="note-paper"><b>${kid ? '✏️ 記下小旅人說的話' : '👀 嚮導的觀察筆記'}</b><p class="note-q">${esc(n.q)}</p><textarea id="${id}" maxlength="100" placeholder="${esc(n.ph || '')}"></textarea>${voiceBtn(id)}<p class="hint">${hint}</p></div>`;
 }
 /* ---------- 必須完成（v0.5.0） ----------
-   正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲 40 秒後才能跳過。
+   正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲不能跳過（v1.1.1 起只有長按標題進來的示範隊能跳過）。
    試玩（保留跳過）：本機試玩版、按「直接試玩」、正式版隊名開頭是「測試」。
    試玩版的 ⚙️ 可以打開「模擬正式家庭」，自己試試必填的感覺（xfl.strictSim）。
    溫和例外照舊：冷泉不想碰也能完成、「只有一個人在」、風車改用手指轉、✕ 先離開（會存檔）。 */
@@ -795,6 +795,7 @@ function isPlay() {
   return API.mode === 'local' || !!(S && S.session && S.session.token === 'guest') || /^\s*測試/.test(tn);
 }
 const strict = () => !isPlay();
+const canSkipGame = () => facGuest() && !ls.get('strictSim', false);
 /* 筆記還不夠：提示並回傳 true（擋住送出） */
 function noteShort(id) {
   const t = $('#' + id); if (!t) return false;   /* v0.8：試玩也一樣，至少 10 個字 */
@@ -2122,11 +2123,9 @@ function miniGame(key, done, hard) {
   };
   const shell = inner => show(nm(`${key === "vine" ? "<div class=\"role-ribbon both\">嚮導和小旅人一起玩</div>" : "<div class=\"role-ribbon kid\">嚮導念，小旅人來按</div>"}
     <div class="game"><h2 class="center" style="margin:6px 0">🎮 ${esc(g.title)}${hard ? ' <span class="hard-tag">🔥 加分挑戰</span>' : ''}</h2><p class="game-say speak" data-who="${key}" data-auto>${esc(hard && g.hard ? g.hard : g.say)}</p>${inner}
-    <button class="btn ghost" id="gsk" ${strict() ? 'hidden' : ''}>${strict() ? '玩不下去？可以先跳過' : '跳過小遊戲'}</button></div>`));
-  /* 正式家庭：前 40 秒不能跳過，給手指不靈活的孩子留一條路 */
-  const t0 = Date.now();
-  const bindSkip = () => { const b = $('#gsk'); if (!b) return; b.onclick = () => { over = true; done(); };
-    if (b.hidden) setTimeout(() => { const b2 = $('#gsk'); if (b2 && !over) b2.hidden = false; }, Math.max(0, 40000 - (Date.now() - t0))); };
+    ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`));
+  /* v1.1.1 只有長按標題 3 秒進來的示範／測試隊看得到「跳過小遊戲」，其他人都拿掉；卡關就按「✕ 先離開」（使用者指定） */
+  const bindSkip = () => { const b = $('#gsk'); if (!b) return; b.onclick = () => { over = true; done(); }; };
 
   if (key === 'dragon') {
     shell(`<div class="g-dragon" id="gd"><img src="${cr.idle}" alt="" draggable="false"><div class="heat" id="ht"></div></div><div class="meter"><i id="mt"></i></div>`);

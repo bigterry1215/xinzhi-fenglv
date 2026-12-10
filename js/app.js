@@ -1934,7 +1934,7 @@ function blowMill(done) {
   };
 }
 
-/* v1.0.6 小焰正面大臉：生氣、有點生氣、平靜（點火星時躲在石頭後探頭、氣球呼吸時一次換一張） */
+/* v1.0.6 小焰正面大臉：生氣、有點生氣、稍微平靜（點火星時躲在石頭後探頭、氣球呼吸時一次換一張） */
 const DRAGON_FACE = ['angry', 'mid', 'calm'].map(k => `assets/creatures/dragon-face-${k}.webp`);
 /* 2. 火星突發事件：點掉 10 顆火星（沒有時間限制、不會失敗） */
 function sparkEvent(done) {
@@ -2007,13 +2007,13 @@ function balloonBreath(done) {
       count('吐氣', OUT, 4, () => {
         round++;
         $$('#rd i').forEach((d, k) => d.classList.toggle('on', k < round));
-        /* v1.0.6 每吐完一口氣，小焰的臉就淡淡換一張：生氣 → 有點生氣 → 平靜 */
-        const next = DRAGON_FACE[Math.min(round, 2)], d1 = $('#dg'), d2 = $('#dg2');
+        /* v1.0.6 吐完第 1 口變有點生氣，吐完第 3 口才稍微平靜（後面主線還要繼續陪小焰） */
+        const next = DRAGON_FACE[[0, 1, 1, 2][round]], d1 = $('#dg'), d2 = $('#dg2');
         if (!d1.src.endsWith(next)) { d2.src = next; d2.classList.add('on'); setTimeout(() => { d1.src = next; d2.classList.remove('on'); }, 900); }
         bt.textContent = round < ROUNDS ? '很好！' : '做到了！';
         busy = false;
         if (round >= ROUNDS) {
-          $('#wb').innerHTML = '你看，小焰的火變小了，臉也放鬆了，牠慢下來了。';
+          $('#wb').innerHTML = '你看，小焰的火變小了一點，臉也沒那麼兇了。<br>牠慢慢在慢下來喔。';
           $('#go').outerHTML = '<button class="btn" id="go2">太好了！</button>';
           $('#go2').onclick = () => moveCard('balloon', done);
         } else { $('#go').disabled = false; $('#go').textContent = `再一次（第 ${round + 1} 次）`; }

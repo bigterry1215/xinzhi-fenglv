@@ -1934,6 +1934,8 @@ function blowMill(done) {
   };
 }
 
+/* v1.0.6 小焰正面大臉：生氣、有點生氣、稍微平靜（點火星時躲在石頭後探頭、氣球呼吸時一次換一張） */
+const DRAGON_FACE = ['angry', 'mid', 'calm'].map(k => `assets/creatures/dragon-face-${k}.webp`);
 /* 2. 火星突發事件：點掉 10 顆火星（沒有時間限制、不會失敗） */
 function sparkEvent(done) {
   SND.bgm('tense'); SND.sfx('hello');
@@ -1943,20 +1945,26 @@ function sparkEvent(done) {
     <div class="role-ribbon both">${esc(guideName())}和${esc(kidName())}一起</div>
     ${wispSay('糟了！天上掉下好多<b>火星</b>！<br>好像有誰在生氣……火星會燒到風車，快幫我點掉它們！', 'wb')}
     <div class="spark-field" id="sf"><div class="sf-mill">${A.windmill(greyBlades())}</div>
-      <img class="sf-tail" src="${cr.idle}" alt=""></div>
+      <div class="sf-hide"><img class="sf-tail" src="${DRAGON_FACE[0]}" alt=""><img class="sf-rock" src="assets/fx/rock.webp" alt=""></div></div>
     <p class="center hand" style="font-size:26px;margin:0"><span id="cnt">0</span> / ${NEED}</p></div>`);
   const sf = $('#sf'); let got = 0, made = 0, over = false;
   const spawn = () => {
     if (over || !document.body.contains(sf)) return;
     if (sf.querySelectorAll('.spark').length < 4) {
       const b = document.createElement('button'); b.className = 'spark'; b.setAttribute('aria-label', '火星');
-      b.innerHTML = FLAME; b.style.left = (8 + Math.random() * 76) + '%'; b.style.animationDuration = (3.6 + Math.random() * 1.6) + 's';
+      /* v1.0.6 火星從右上角（小焰躲的石頭那邊）斜斜飄向左下的風車，路上被風吹得左右擺 */
+      const W = sf.clientWidth, H = sf.clientHeight, top = Math.random() < .6;
+      const x0 = top ? W * (.5 + Math.random() * .45) : W - 20, y0 = top ? -60 : H * Math.random() * .3;
+      const x1 = W * (.05 + Math.random() * .35);
+      b.innerHTML = FLAME; b.style.left = (x0 - 31) + 'px'; b.style.top = y0 + 'px';
+      b.style.setProperty('--dx', (x1 - x0) + 'px'); b.style.setProperty('--dy', (H + 70 - y0) + 'px');
+      b.style.animationDuration = (4 + Math.random() * 1.6) + 's';
       b.onclick = () => {
         if (b.classList.contains('pop')) return; b.classList.add('pop'); SND.sfx('pop'); got++; $('#cnt').textContent = got;
         navigator.vibrate && navigator.vibrate(25); setTimeout(() => b.remove(), 250);
         if (got >= NEED) win();
       };
-      b.addEventListener('animationend', e => { if (e.animationName === 'fall') b.remove(); });
+      b.addEventListener('animationend', e => { if (e.animationName === 'drift') b.remove(); });
       sf.appendChild(b); made++;
     }
     setTimeout(spawn, 650);
@@ -1977,16 +1985,15 @@ function sparkEvent(done) {
   };
 }
 
-/* 3. 氣球呼吸：一起做 3 次，每吐一口氣，小焰身邊的火星少一些 */
+/* 3. 氣球呼吸：一起做 3 次，小焰的正面大臉在上、氣球在下，每吐一口氣小焰就平靜一些 */
 function balloonBreath(done) {
   SND.bgm('calm');
   const cr = C.CREATURES.dragon, ROUNDS = 3, IN = 3000, OUT = 4000;
   show(`<div class="intro stack">
     <div class="role-ribbon both">${esc(guideName())}和${esc(kidName())}一起做</div>
     ${wispSay('這招叫<b>氣球呼吸</b>。<br>用鼻子吸氣，把肚子裡的氣球吹大；再用嘴巴慢慢吐氣，讓氣球消下去。我們做 3 次，小焰也會跟著做喔。', 'wb')}
-    <div class="breath-stage"><div class="balloon" id="bl"><span id="bt">準備</span></div>
-      <div class="br-dragon"><img src="${cr.idle}" alt="${esc(cr.name)}" id="dg">
-        <div class="br-sparks" id="bs">${Array.from({ length: 6 }, (_, k) => `<i style="--k:${k}">${FLAME}</i>`).join('')}</div></div></div>
+    <div class="breath-face"><img src="${DRAGON_FACE[0]}" alt="${esc(cr.name)}" id="dg"><img src="${DRAGON_FACE[1]}" alt="" id="dg2" aria-hidden="true"></div>
+    <div class="breath-stage"><div class="balloon" id="bl"><span id="bt">準備</span></div></div>
     <div class="dots" id="rd">${Array.from({ length: ROUNDS }, () => '<i></i>').join('')}</div>
     <button class="btn" id="go">準備好了，開始吸氣</button></div>`);
   let round = 0, busy = false;
@@ -2000,12 +2007,13 @@ function balloonBreath(done) {
       count('吐氣', OUT, 4, () => {
         round++;
         $$('#rd i').forEach((d, k) => d.classList.toggle('on', k < round));
-        $$('#bs i').forEach((f, k) => f.classList.toggle('out', k < round * 2));
+        /* v1.0.6 吐完第 1 口變有點生氣，吐完第 3 口才稍微平靜（後面主線還要繼續陪小焰） */
+        const next = DRAGON_FACE[[0, 1, 1, 2][round]], d1 = $('#dg'), d2 = $('#dg2');
+        if (!d1.src.endsWith(next)) { d2.src = next; d2.classList.add('on'); setTimeout(() => { d1.src = next; d2.classList.remove('on'); }, 900); }
         bt.textContent = round < ROUNDS ? '很好！' : '做到了！';
         busy = false;
         if (round >= ROUNDS) {
-          $('#dg').src = cr.calm;
-          $('#wb').innerHTML = '你看，火星都不見了，小焰也慢下來了。';
+          $('#wb').innerHTML = '你看，小焰的火變小了一點，臉也沒那麼兇了。<br>牠慢慢在慢下來喔。';
           $('#go').outerHTML = '<button class="btn" id="go2">太好了！</button>';
           $('#go2').onclick = () => moveCard('balloon', done);
         } else { $('#go').disabled = false; $('#go').textContent = `再一次（第 ${round + 1} 次）`; }

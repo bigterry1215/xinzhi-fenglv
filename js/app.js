@@ -2062,7 +2062,7 @@ function introCliff(done) {
     <div class="role-ribbon guide">${esc(guideName())}念給${esc(kidName())}聽</div>
     <div class="beast"><img src="${cr.idle}" alt="${esc(cr.name)}" style="width:170px"></div>
     <div class="bubble" data-who="dragon" data-auto>呼……好一點了。謝謝你們陪我呼吸。<br>可是……我心裡還是好生氣，氣到說不出為什麼。<br>我住在<b>${esc(z.name)}</b>，你們……會來找我嗎？</div>
-    ${wispSay(`小焰願意說話了！<br>牠的家在${esc(z.name)}，就是<b>${esc(z.town)}</b>。台泥公園、秘境公園、河濱公園，選一個去找牠吧！`)}
+    ${wispSay(`小焰願意說話了！<br>牠的家在${esc(z.name)}，就是<b>${esc(z.town)}</b>。台泥公園、鐵道親子公園、河濱公園、圖書館，選一個去找牠吧！`)}
     <button class="btn" id="ok">好！我們會去找你</button></div>`);
   $('#ok').onclick = () => {
     const p = P(); p.met = Object.assign(p.met || {}, { dragon: Date.now() }); p.introDone = true; save();

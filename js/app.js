@@ -2719,10 +2719,15 @@ function runChapter(l, resume, opt = {}) {
   if (API.mode === 'remote') {
     /* v0.5.5：遊戲內容以 content.js 為準，不再用試算表蓋掉（試算表少了劇情需要的欄位，蓋掉會壞）。
        只接受試算表上的「開放」開關和地址、費用、時間、備註，方便社工臨時關閉某個據點。 */
-    try { const c = await API.call('content'); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); }); } catch (e) {}
+    try { /* v1.0.5 後台最多等 4 秒，連不上或太慢就先用手機裡的內容開始，不會一直卡在「載入中」 */ const c = await Promise.race([API.call('content'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); }); } catch (e) {}
   }
   window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, setPassTab: t => { passTab = t; } } };
-  boot();
+  try { boot(); } catch (e) {
+    /* v1.0.5 開不起來時不要停在「載入中」：顯示原因和重新整理按鈕 */
+    console.error(e);
+    const a = document.getElementById('app');
+    if (a) a.innerHTML = `<main class="screen full"><div class="hero"><h1 class="logo">心之風旅</h1><p>開啟時出了一點問題，請按下面重新整理。</p><button class="btn" onclick="location.reload()">重新整理</button><p class="hint" style="font-size:12px">${String(e && e.message || e).replace(/[<>&]/g, '')}</p></div></main>`;
+  }
 })();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) {

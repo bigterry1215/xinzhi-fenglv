@@ -986,7 +986,10 @@ img.face-l{transform:scaleX(-1)}
 .hw-beasts .hwb.sulk .amb{display:none}
 .hw-beasts .hwb.sulk img{animation:none!important}
 /* 小焰：火焰亮暗閃動、火星往上飄、偶爾打個小哈欠冒一縷煙 */
-.hw-beasts .hwb[data-k="dragon"] img{transform-origin:50% 100%;animation:ambFire 1.7s ease-in-out infinite,ambYawn 15s ease-in-out var(--d,0s) infinite}
+.hw-beasts .hwb[data-k="dragon"] img{transform-origin:50% 100%;animation:ambYawn 15s ease-in-out var(--d,0s) infinite}
+/* v1.0.1 只有火焰慢慢忽明忽暗（疊一層只有火焰的圖，身體顏色不變）（使用者指定） */
+.amb.flame{inset:0;background-image:url(../assets/creatures/amb/dragon-flame.webp);background-size:100% 100%;transform-origin:50% 100%;filter:brightness(1.35) saturate(1.25);opacity:0;animation:ambFlame 3.8s ease-in-out var(--d,0s) infinite,ambYawn 15s ease-in-out var(--d,0s) infinite}
+@keyframes ambFlame{0%,100%{opacity:0}50%{opacity:.75}}
 @keyframes ambFire{0%,100%{filter:drop-shadow(0 4px 4px #4E342033) brightness(1) saturate(1)}30%{filter:drop-shadow(0 4px 4px #4E342033) drop-shadow(0 0 5px #FFB34766) brightness(1.07) saturate(1.12)}60%{filter:drop-shadow(0 4px 4px #4E342033) brightness(.98)}}
 @keyframes ambYawn{0%,80%,92%,100%{transform:none}84%,88%{transform:scale(.98,1.05) rotate(-2deg)}}
 .amb.ember{width:5%;height:5%;border-radius:50%;background:radial-gradient(#FFF3B0,#FF9A3C 60%,#FF7A2200);opacity:0;animation:ambEmber 2.6s ease-out infinite}
@@ -1025,3 +1028,15 @@ img.face-l{transform:scaleX(-1)}
 .kv-stage2 .kb-keeper:not(.fly){left:39.2%;top:17.6%;width:21.3%}
 /* 飛行的咕咕：以「頭頂到腳」的高度換算成咕咕 45% 的大小（翅膀張開所以圖比較寬） */
 .kv-stage2 .kb-keeper.fly{left:62%;top:8%;width:31%}
+/* v1.0.1 點心風獸的對話框：字和按鈕都不超出框線（框加寬、按鈕平均分、字不換行也放得下） */
+.hwb-say{width:min(250px,calc(100% - 16px));box-sizing:border-box}
+.hwb-say p{overflow-wrap:anywhere}
+.hwb-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:5px}
+.hwb-chips button{min-width:0;padding:4px 2px;font-size:13px;letter-spacing:0;overflow:hidden;text-overflow:clip}
+/* v1.0.1 餵心情：拖心情圖案給心風獸 */
+.hp-morsel{width:88px;height:88px;margin:4px auto;border-radius:50%;background:#FFF8E8;border:3px solid var(--line);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;z-index:5;box-shadow:0 4px 10px #4E342026;animation:morselBob 1.6s ease-in-out infinite}
+.hp-morsel.on{cursor:grabbing;animation:none;box-shadow:0 10px 18px #4E342040}
+.hp-morsel svg,.hp-morsel .mood-img{width:62px;height:62px;pointer-events:none}
+@keyframes morselBob{50%{translate:0 -5px}}
+.hp-beast.eat{animation:hpEat .5s ease-in-out infinite}
+.hp-beast.want{filter:drop-shadow(0 0 12px #FFD166)}

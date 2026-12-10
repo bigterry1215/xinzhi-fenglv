@@ -1005,7 +1005,7 @@ function hpSay(b, text, k, chips = []) {
   const d = document.createElement('div'); d.className = 'hwb-say';
   d.innerHTML = `<p>${esc(text)}</p>${chips.length ? `<div class="hwb-chips">${chips.map(([id, t]) => `<button type="button" data-p="${id}">${t}</button>`).join('')}</div>` : ''}`;
   const r = b.getBoundingClientRect(), pr = box.getBoundingClientRect();
-  d.style.left = Math.max(8, Math.min(r.left - pr.left + r.width / 2 - 110, pr.width - 228)) + 'px';
+  d.style.left = Math.max(8, Math.min(r.left - pr.left + r.width / 2 - 125, pr.width - Math.min(250, pr.width - 16) - 8)) + 'px';
   d.style.bottom = (pr.bottom - r.top + 6) + 'px';
   box.appendChild(d); SND.say(text, k);
   const close = ev => { if (!d.contains(ev.target)) { d.remove(); document.removeEventListener('pointerdown', close, true); } };
@@ -1052,8 +1052,9 @@ function highFive(k) {
    吃飽後同一隻 2 小時內不能再餵，再點會說還飽飽的。 */
 /* 餵心情的回應：接住心情、不評價（難過、生氣也不說「不要」），再邀請親子聊聊。
    小旅人和嚮導選一樣的心情就用完整的一句；不一樣就合成一句。聊聊的對象隨機：嚮導的稱呼或社工老師（使用者指定，不寫爸爸媽媽） */
-const FEED_SAY = { happy: '哇，暖暖的！你的開心也讓我想轉圈圈～', sad: '我收到了，有點重重的。難過的時候，我陪你。', angry: '好燙的風！生氣沒關係，謝謝你慢慢吐出來給我。',
-  scared: '我抱緊這口風了，你不是一個人喔。', surprised: '咦！好特別的味道，發生了什麼事？', calm: '好舒服的風，我想在這裡睡個午覺。' };
+/* v1.0.1 吃到心情時是「接住」，不說喜歡（有的心情是生氣、難過）（使用者指定） */
+const FEED_SAY = { happy: '開心暖暖的，謝謝你分給我，我也跟著笑了～', sad: '難過有點重，我接住了，幫你一起抱著。', angry: '我收到你的生氣了，熱熱的。生氣沒關係，我在這裡。',
+  scared: '害怕抖抖的，我把它抱緊了，你不是一個人喔。', surprised: '咦！跳跳的驚訝，我接到了，發生了什麼事？', calm: '平靜軟軟的，好舒服，我好好收下了。' };
 const FEED_TASTE = { happy: '開心暖暖的', sad: '難過重重的', angry: '生氣燙燙的', scared: '害怕抖抖的', surprised: '驚訝跳跳的', calm: '平靜軟軟的' };
 const FEED_NEG = new Set(['sad', 'angry', 'scared']);
 /* 回傳 [心風獸說的話, 給大人的小提醒]。嚮導（家長）選了負面心情（難過、生氣、害怕）時，聊聊的對象一律是社工老師（使用者指定） */
@@ -1066,7 +1067,7 @@ function feedLine(m1, m2) {
   if (m1.id === m2.id) return [`你們兩個都是${m1.name}！${FEED_SAY[m1.id].replace(/你/g, '你們')}${m1.id === 'surprised' ? `想跟${talk}說說嗎？` : ask}`, ''];
   return [`小旅人的${FEED_TASTE[m1.id]}，${g}的${FEED_TASTE[m2.id]}，我都好好收下了。${ask}`, ''];
 }
-const FEED_GAP = 2 * 3600e3, FEED_TURNS = 4, FEED_FULL = 5;   /* 4 口（兩人各 2 口）；一口吐滿 5 秒算最飽 */
+const FEED_GAP = 2 * 3600e3, FEED_TURNS = 4;   /* 4 口（兩人各 2 口） */
 function feedWind(k) {
   const c = C.CREATURES[k], hp = ls.get('homePlay', {}), fed = hp.fed || {};
   if (Date.now() - (fed[k] || 0) < FEED_GAP) {
@@ -1075,83 +1076,62 @@ function feedWind(k) {
     return b ? (hpHop(b), hpSay(b, line, k)) : toast(line);
   }
   const who = ['小旅人', '嚮導'];
+  /* v1.0.1 餵心情：選自己現在的心情圖案，把圖案拖到心風獸身上（或點一下讓它飛過去）餵給牠；不用吹氣、不用按住（使用者指定） */
   const o = overlay(`<div class="center stack hp-feed"><h2>餵${esc(c.name)}吃心情</h2>
-    <p class="hint">${esc(c.name)}最喜歡吃大家的心情。小旅人和嚮導輪流：先選自己現在的心情，再把它化成<b>一口長長的呼吸</b>，對著手機下方的麥克風慢慢吐給牠。</p>
+    <p class="hint">${esc(c.name)}想收下大家的心情。小旅人和嚮導輪流：選一個自己現在的心情，再把心情圖案餵給牠。</p>
     <div class="hp-stage solo"><img src="${c.calm}" alt="" class="hp-beast"></div><div class="hp-bar"><i></i></div>
-    <div class="hp-fstep"><button class="btn" id="mic">🎤 用麥克風吹</button><button class="btn soft" id="tap">用按的（按住慢慢吐氣）</button></div>
-    <button class="btn ghost" id="x">先不玩了</button><p class="hint" style="font-size:12px;margin:0">麥克風只用來聽吹氣的大小，不會錄音。</p></div>`);
-  const card = o.querySelector('.card'), img = o.querySelector('.hp-beast'), bar = o.querySelector('.hp-bar i'), step = o.querySelector('.hp-fstep');
-  let stream = null, actx = null, an = null, buf = null, raf = 0, tm = 0, closed = false, total = 0, turn = 0, feel = null, kidFeel = null;
-  const stop = () => { closed = true; cancelAnimationFrame(raf); clearTimeout(tm); if (stream) stream.getTracks().forEach(t => t.stop()); if (actx) actx.close().catch(() => {}); };
+    <div class="hp-fstep"></div>
+    <button class="btn ghost" id="x">先不玩了</button></div>`);
+  const img = o.querySelector('.hp-beast'), bar = o.querySelector('.hp-bar i'), step = o.querySelector('.hp-fstep');
+  let tm = 0, closed = false, turn = 0, kidFeel = null;
+  const stop = () => { closed = true; clearTimeout(tm); };
   o.querySelector('#x').onclick = () => { stop(); o.remove(); };
-  const level = () => { an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i]; return Math.sqrt(q / buf.length); };
-  /* 一口：吸氣 4 秒（同時量環境音）→ 吐氣（最多 7 秒，停下來 0.8 秒就算吐完） */
-  const breath = () => {
+  const pick = () => {
     if (closed) return;
-    o.querySelector('.hp-feed > .hint')?.remove();   /* 開始以後把說明收起來，小手機才放得下 */
+    if (turn) o.querySelector('.hp-feed > .hint')?.remove();   /* 第二輪起把說明收起來，小手機才放得下 */
     if (turn >= FEED_TURNS) return finish();
     const p = who[turn % 2];
     step.innerHTML = `<p class="hp-who">換<b>${p}</b>：你現在是什麼心情？</p><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>`;
-    step.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { SND.sfx('tap'); inhale(MOOD(x.dataset.m)); });
+    step.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { SND.sfx('tap'); serve(MOOD(x.dataset.m)); });
   };
-  const inhale = mood => {
-    const useMic = !!an, p = who[turn % 2]; feel = mood;
-    step.innerHTML = `<p class="hp-who"><b>${p}</b>把「${esc(mood.name)}」變成一口長長的呼吸</p><div class="hp-breath"><span>吸氣…</span></div><p class="hint">用鼻子慢慢吸氣，數 1、2、3、4</p>`;
-    const ci = step.querySelector('.hp-breath'), lb = ci.querySelector('span'), tip = step.querySelector('.hint');
-    SND.sfx('breathIn'); requestAnimationFrame(() => ci.classList.add('in'));
-    let base = 0, n = 0; const t0 = performance.now();
-    
-    const sample = () => { if (closed) return; if (useMic) { base += level(); n++; } if (performance.now() - t0 < 4000) raf = requestAnimationFrame(sample); else exhale(useMic, n ? base / n : 0); };
-    raf = requestAnimationFrame(sample);
-    const exhale = (mic, b0) => {
-      if (closed) return;
-      ci.className = 'hp-breath out'; lb.textContent = '吐氣…';
-      tip.innerHTML = mic ? `把${esc(feel.name)}的心情，對著麥克風<b>慢慢、長長</b>地吐給牠` : '<button class="btn" id="hold">按住我，慢慢吐氣</button>';
-      const th = Math.max(0.015, b0 * 2.5); let blown = 0, quiet = 0, last = performance.now(), held = false, started = false; const t1 = last;
-      if (!mic) { const h = step.querySelector('#hold'); h.onpointerdown = e => { e.preventDefault(); held = true; h.classList.add('on'); }; h.onpointerup = h.onpointercancel = h.onpointerleave = () => { held = false; h.classList.remove('on'); }; }
-      const loop = now => {
-        if (closed) return;
-        const dt = (now - last) / 1000; last = now;
-        const on = mic ? level() > th : held;
-        if (on) { blown += dt; quiet = 0; started = true; img.classList.add('eat'); } else { quiet += dt; img.classList.remove('eat'); }
-        bar.style.width = Math.min(100, (total + Math.min(blown, FEED_FULL) / FEED_FULL / FEED_TURNS * 100)) + '%';
-        const tooLong = (now - t1) / 1000 > (started ? FEED_FULL + 2 : 10);
-        if ((started && quiet > 0.8) || blown >= FEED_FULL || tooLong) return done(blown);
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    };
-    const done = blown => {
-      img.classList.remove('eat'); total += Math.min(blown, FEED_FULL) / FEED_FULL / FEED_TURNS * 100; bar.style.width = Math.min(100, total) + '%';
-      const len = blown >= 3.5 ? '好長、好慢的一口，我好喜歡。' : blown >= 1.5 ? '再慢一點、長一點，我會吃得更飽喔。' : '咦？心情跑掉了一點，下一口慢慢吐吐看。';
-      let say, tip = '', pair = turn % 2 === 1;
-      if (!pair) { kidFeel = feel; say = `嗯～小旅人的${feel.name}，我吃到了。${len}`; }
-      else { [say, tip] = feedLine(kidFeel, feel); img.classList.remove('m-happy', 'm-sad', 'm-angry'); void img.offsetWidth; img.classList.add('m-' + kidFeel.id); }
-      SND.sfx(blown >= 1.5 ? 'soft' : 'tap'); SND.say(say, k);
-      /* 兩人都吐完的那句比較長，讓親子讀完、聊一聊再按繼續 */
-      step.innerHTML = `<p class="bubble">${esc(c.name)}：「${esc(say)}」</p>${tip ? `<p class="hp-tip">${esc(tip)}</p>` : ''}${pair ? '<button class="btn soft" id="go">好，繼續</button>' : ''}`;
-      img.classList.remove('gulp'); void img.offsetWidth; img.classList.add('gulp');
-      turn++;
-      if (pair) step.querySelector('#go').onclick = breath; else tm = setTimeout(breath, 2600);
-    };
+  /* 心情圖案出現在下面：拖到心風獸身上放開就吃到；點一下圖案，它會自己飛過去 */
+  const serve = mood => {
+    const p = who[turn % 2];
+    step.innerHTML = `<p class="hp-who"><b>${p}</b>的「${esc(mood.name)}」</p><div class="hp-morsel" role="button" tabindex="0" aria-label="把${esc(mood.name)}餵給${esc(c.name)}">${A.mood(mood.id, mood.color)}</div><p class="hint">把心情拖到${esc(c.name)}身上，或點一下讓它飛過去</p>`;
+    const m = step.querySelector('.hp-morsel'); let sx = 0, sy = 0, dx = 0, dy = 0, drag = false, moved = false, fed = false;
+    const onBeast = () => { const a = m.getBoundingClientRect(), r = img.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2; return cx > r.left && cx < r.right && cy > r.top && cy < r.bottom + 10; };
+    const fly = () => { if (fed) return; fed = true; const a = m.getBoundingClientRect(), r = img.getBoundingClientRect();
+      m.style.transition = 'transform .55s cubic-bezier(.3,.7,.4,1), opacity .55s'; m.style.transform = `translate(${r.left + r.width / 2 - (a.left + a.width / 2 - dx)}px,${r.top + r.height * .45 - (a.top + a.height / 2 - dy)}px) scale(.25)`; m.style.opacity = '.2';
+      img.classList.add('eat'); tm = setTimeout(() => eat(mood), 560); };
+    m.onpointerdown = e => { if (fed) return; e.preventDefault(); drag = true; moved = false; sx = e.clientX - dx; sy = e.clientY - dy; m.setPointerCapture(e.pointerId); m.classList.add('on'); };
+    m.onpointermove = e => { if (!drag) return; dx = e.clientX - sx; dy = e.clientY - sy; if (Math.hypot(dx, dy) > 8) moved = true; m.style.transform = `translate(${dx}px,${dy}px) scale(1.1)`; img.classList.toggle('want', onBeast()); };
+    m.onpointerup = m.onpointercancel = () => { if (!drag) return; drag = false; m.classList.remove('on'); img.classList.remove('want');
+      if (!moved || onBeast()) return fly();
+      dx = dy = 0; m.style.transition = 'transform .3s'; m.style.transform = ''; setTimeout(() => { m.style.transition = ''; }, 320); };
+    m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fly(); } };
+  };
+  const eat = feel => {
+    if (closed) return;
+    img.classList.remove('eat'); bar.style.width = Math.min(100, (turn + 1) / FEED_TURNS * 100) + '%';
+    let say, tip = '', pair = turn % 2 === 1;
+    if (!pair) { kidFeel = feel; say = `小旅人，${FEED_SAY[feel.id]}`; }
+    else { [say, tip] = feedLine(kidFeel, feel); img.classList.remove('m-happy', 'm-sad', 'm-angry'); void img.offsetWidth; img.classList.add('m-' + kidFeel.id); }
+    SND.sfx('soft'); SND.say(say, k);
+    /* 兩人都餵完的那句比較長，讓親子讀完、聊一聊再按繼續 */
+    step.innerHTML = `<p class="bubble">${esc(c.name)}：「${esc(say)}」</p>${tip ? `<p class="hp-tip">${esc(tip)}</p>` : ''}${pair ? '<button class="btn soft" id="go">好，繼續</button>' : ''}`;
+    img.classList.remove('gulp'); void img.offsetWidth; img.classList.add('gulp');
+    turn++;
+    if (pair) step.querySelector('#go').onclick = pick; else tm = setTimeout(pick, 2800);
   };
   const finish = () => {
     stop(); const st = ls.get('homePlay', {}); st.fed = st.fed || {}; st.fed[k] = Date.now(); ls.set('homePlay', st);
-    const line = '謝謝你們把心情分給我，我吃得飽飽的，心也好平靜！';
+    const line = '謝謝你們把心情分給我，每一種心情我都好好接住了，現在肚子飽飽的。';
     SND.sfx('chime'); SND.say(line, k); bar.style.width = '100%'; img.classList.add('spin');
     o.querySelector('h2').textContent = `${c.name}吃飽飽了！`; o.querySelector('#x').remove();
-    step.innerHTML = `<p class="bubble">${esc(line)}</p><p class="hint">說出心情、再慢慢吐氣，能讓身體和心都放鬆。下次生氣、難過或緊張的時候，也可以一起試試看。</p><button class="btn" id="ok">不客氣！</button>`;
+    step.innerHTML = `<p class="bubble">${esc(line)}</p><p class="hint">把心情說出來、交給願意聽的人，心會輕一點。下次生氣、難過或緊張的時候，也可以一起說說看。</p><button class="btn" id="ok">不客氣！</button>`;
     step.querySelector('#ok').onclick = () => o.remove();
   };
-  o.querySelector('#tap').onclick = () => breath();
-  o.querySelector('#mic').onclick = async () => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      if (closed) return stop();
-      const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); an = actx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
-      actx.createMediaStreamSource(stream).connect(an); breath();
-    } catch (e) { an = null; toast('麥克風打不開，改用按的就可以了'); breath(); }
-  };
+  pick();
 }
 /* 今天的心事：猜心情 → 牠說發生了什麼事 → 選一種安撫方法一起做 → 換回平靜 */
 function sulkFlow(k, b) {
@@ -1419,7 +1399,7 @@ const friendDone = zone => feathers(zone) >= 3 || !!((P().friends || {})[zone]);
 /* v0.9.9 風之家小動畫：不用新圖，用疊在上面的小圖層動（有心事時全部停掉）
    小焰火焰閃動＋偶爾打哈欠冒煙；小岩身上的小鳥偶爾飛走再回來、眨眼；霧霧變淡變濃（只用 CSS）；藤藤隨風搖＋開小花；咕咕轉頭歪頭（只用 CSS） */
 const HW_AMB = {
-  dragon: '<i class="amb ember e1"></i><i class="amb ember e2"></i><i class="amb ember e3"></i><i class="amb smoke"></i>',
+  dragon: '<i class="amb flame"></i><i class="amb smoke"></i>',
   giant: '<i class="amb bird"></i><i class="amb blink"></i>',
   vine: '<i class="amb bloom"></i>'
 };

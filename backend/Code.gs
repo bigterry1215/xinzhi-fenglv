@@ -58,6 +58,9 @@ function hash(t) {
 }
 function now() { return new Date(); }
 function isTrue(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+function sha(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+/* 每隊固定的鹽：用隊伍代碼和試算表的 SALT 算出來，不用另外存 */
+function teamSalt(t) { return sha(setting('SALT', 'xfl') + '|team|' + t.v[0]).slice(0, 24); }
 function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
 /* 隊名就是帳號：比對時忽略空白和大小寫 */
 function normName(n) { return String(n || '').replace(/\s+/g, '').toLowerCase(); }
@@ -173,6 +176,38 @@ const ACTIONS = {
       if (!ok) { const left = fail(key); throw new Error('密語不對喔（還可以試 ' + Math.max(0, left) + ' 次）'); }
       const rotate = data[i][2] === true || String(data[i][2]).toUpperCase() === 'TRUE';
       s.getRange(i + 2, 2, 1, 4).setValues([[rotate ? newCode() : data[i][1], data[i][2], now(), Number(data[i][4] || 0) + 1]]);
+      return { ok: true };
+    } finally { lock.releaseLock(); }
+  },
+
+  /* v1.2.0 離線密語：只給手機「加鹽雜湊」，不給密語本身。每隊的鹽不同，別隊手機上的資料對不上 */
+  offlineKeys(req) {
+    const t = auth(req), salt = teamSalt(t), loc = {};
+    rows('codes').forEach(r => { if (r[0] && String(r[1]).trim()) loc[String(r[0])] = sha(salt + '|loc|' + String(r[0]) + '|' + String(r[1]).trim()); });
+    const cards = rows('cards2').filter(r => r[0] === t.v[0] && String(r[1]).trim() && !(r[2] === true || String(r[2]).toUpperCase() === 'TRUE')).map(r => sha(salt + '|card|' + String(r[1]).trim()));
+    return { salt, loc, cards, at: Date.now() };
+  },
+
+  /* 離線時輸入的密語，有網路後補傳：對得上目前密語或沒用過的密語卡就照常記一次；
+     對不上（多半是一次一碼已被別隊換新）也記下來給社工看，手機那邊已經解鎖了 */
+  unlockOffline(req) {
+    const t = auth(req), salt = teamSalt(t), h = String(req.h || ''), when = req.at ? new Date(Number(req.at)) : now();
+    const lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try {
+      const cards = rows('cards2');
+      const ci = cards.findIndex(r => r[0] === t.v[0] && !(r[2] === true || String(r[2]).toUpperCase() === 'TRUE') && sha(salt + '|card|' + String(r[1]).trim()) === h);
+      if (ci >= 0) {
+        sh('cards2').getRange(ci + 2, 3, 1, 3).setValues([[true, when, req.locationId]]);
+        sh('unlocks').appendRow([when, t.v[0], req.locationId, '成功', '密語卡（離線）']);
+        return { ok: true };
+      }
+      const data = rows('codes'), i = data.findIndex(r => String(r[0]) === String(req.locationId));
+      const ok = i >= 0 && sha(salt + '|loc|' + String(data[i][0]) + '|' + String(data[i][1]).trim()) === h;
+      sh('unlocks').appendRow([when, t.v[0], req.locationId, '成功', ok ? '密語（離線）' : '密語（離線，密語已換新，請社工確認）']);
+      if (ok) {
+        const rotate = data[i][2] === true || String(data[i][2]).toUpperCase() === 'TRUE';
+        sh('codes').getRange(i + 2, 2, 1, 4).setValues([[rotate ? newCode() : data[i][1], data[i][2], now(), Number(data[i][4] || 0) + 1]]);
+      }
       return { ok: true };
     } finally { lock.releaseLock(); }
   },

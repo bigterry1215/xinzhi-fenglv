@@ -1349,6 +1349,7 @@ function locPage(id) {
       await API.call('unlock', { locationId: id, code });
       opened();
     } catch (e) {
+      if (e.net) { $('#er').textContent = '沒有網路時密語沒辦法確認，請用上面的定位解鎖，或等有訊號再輸入。'; ul.disabled = false; return; }
       const lk = P().lock; lk.fails++;
       if (lk.fails >= 5) { lk.until = Date.now() + 10 * 60000; lk.fails = 0; }
       save(false); $('#er').textContent = lk.until > Date.now() ? '錯太多次了，請 10 分鐘後再試。' : API.mode === 'remote' ? e.message : e.message + `（還可以試 ${5 - lk.fails} 次）`;
@@ -2795,5 +2796,22 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|a
   /* 新版快取裝好後自動重新整理一次，避免新舊檔混用而缺圖 */
   let hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } hadCtl = true; });
+  /* v1.2.0 離線包：每次打開、恢復網路時檢查有沒有缺檔，缺的補抓 */
+  const askFill = () => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ t: 'fill' })).catch(() => {});
+  askFill(); window.addEventListener('online', askFill);
+  navigator.serviceWorker.addEventListener('message', e => {
+    const m = e.data || {}; if (m.t !== 'pack') return;
+    netPill.pack = m.done < m.total ? Math.floor(m.done / m.total * 100) : null; netPill();
+    if (m.done >= m.total && !ls.get('packOk', false)) { ls.set('packOk', true); toast('離線包下載好了，沒有網路也能玩！'); }
+  });
 }
+/* v1.2.0 右上角小提示：離線包下載進度、還沒上傳的紀錄筆數 */
+function netPill() {
+  let d = document.getElementById('netpill');
+  const n = API.pending ? API.pending() : 0, txt = n ? `☁️ ${n} 筆紀錄還沒上傳${navigator.onLine === false ? '・有網路會自動補傳' : '・上傳中'}` : netPill.pack != null ? `📦 離線包下載中 ${netPill.pack}%` : '';
+  if (!txt) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'netpill'; d.setAttribute('role', 'status'); document.body.appendChild(d); }
+  d.textContent = txt;
+}
+if (API.onPending) { API.onPending(netPill); window.addEventListener('online', netPill); window.addEventListener('offline', netPill); setTimeout(netPill, 500); }
 }

@@ -18,13 +18,51 @@ window.API = (() => {
     } catch (e) { return 'p' + t; }
   }
 
-  async function remote(action, data) {
-    const r = await fetch(URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, token: (ls.get('session', {}) || {}).token }, data)) });
-    const j = await r.json();
-    if (j.error && /重新登入/.test(j.error)) { ls.del('session'); ls.del('state'); setTimeout(() => location.reload(), 1500); }
+  /* 連不上網路（不是後台說錯）時丟出 net:true，讓下面決定要不要先排隊 */
+  async function remote(action, data, opt = {}) {
+    let j;
+    try {
+      const ctl = opt.timeout && typeof AbortController !== 'undefined' ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), opt.timeout);
+      const r = await fetch(URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, token: opt.token !== undefined ? opt.token : (ls.get('session', {}) || {}).token }, data)), signal: ctl ? ctl.signal : undefined });
+      clearTimeout(t);
+      j = await r.json();
+    } catch (e) { throw Object.assign(new Error('現在連不上網路，等一下再試試。'), { net: true }); }
+    if (j.error && /重新登入/.test(j.error) && !opt.quiet) { ls.del('session'); ls.del('state'); setTimeout(() => location.reload(), 1500); }
     if (j.error) throw new Error(j.error);
     return j;
   }
+
+  /* ---------- v1.2.0 離線排隊：沒網路時，解鎖紀錄、打卡、家長回報、進度、錄音先存在手機，有網路自動補傳 ---------- */
+  const QUEUE = ['save', 'unlockGps', 'checkin', 'facReport', 'sticker', 'uploadAudio'];
+  const outbox = () => ls.get('outbox', []) || [];
+  const listeners = [];
+  const changed = () => { const n = outbox().length; listeners.forEach(f => { try { f(n); } catch (e) {} }); };
+  function enqueue(action, data) {
+    const token = (ls.get('session', {}) || {}).token;
+    let q = outbox();
+    if (action === 'save') q = q.filter(x => !(x.a === 'save' && x.token === token)); /* 進度只要留最新的一份 */
+    q.push({ a: action, d: data, token, at: Date.now() });
+    if (!ls.set('outbox', q)) { q = q.filter(x => x.a !== 'uploadAudio'); if (action !== 'uploadAudio') ls.set('outbox', q); } /* 手機空間不夠時先放棄錄音備份（錄音本身還在手機裡） */
+    changed(); later(20000);
+    return { ok: true, queued: true };
+  }
+  let flushing = false, retryT = 0;
+  function later(ms) { clearTimeout(retryT); retryT = setTimeout(flush, ms); }
+  async function flush() {
+    if (flushing || mode !== 'remote' || !outbox().length) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return later(30000);
+    flushing = true;
+    try {
+      while (outbox().length) {
+        const x = outbox()[0];
+        try { await remote(x.a, x.d, { token: x.token, quiet: true, timeout: 20000 }); }
+        catch (e) { if (e.net) { later(30000); break; } } /* 後台說不行（例如登入過期）就丟掉這筆，避免卡住後面的 */
+        const q = outbox(); if (q[0] && q[0].at === x.at && q[0].a === x.a) { q.shift(); ls.set('outbox', q); }
+        changed();
+      }
+    } finally { flushing = false; }
+  }
+  if (typeof window !== 'undefined') { window.addEventListener('online', () => flush()); setTimeout(flush, 3000); }
 
   /* ---------- 試玩模式：用手機本機模擬後台 ---------- */
   const demoFeed = () => [
@@ -96,12 +134,18 @@ window.API = (() => {
 
   async function call(action, data = {}) {
     /* 試玩隊（長按標題進來的）就算在正式版也只用手機本機，不碰後台、不會用到這支手機上其他家庭的登入 */
-    if (mode === 'remote' && !(GUEST_LOCAL.includes(action) && api.isGuest && api.isGuest())) return remote(action, data);
+    if (mode === 'remote' && !(GUEST_LOCAL.includes(action) && api.isGuest && api.isGuest())) {
+      if (!QUEUE.includes(action)) return remote(action, data);
+      /* 前面還有沒傳出去的，就排在後面，順序才不會亂（例如舊進度蓋掉新進度） */
+      if (outbox().length || (typeof navigator !== 'undefined' && navigator.onLine === false)) { const r = enqueue(action, data); flush(); return r; }
+      try { return await remote(action, data, { timeout: 15000 }); }
+      catch (e) { if (e.net) return enqueue(action, data); throw e; }
+    }
     await new Promise(r => setTimeout(r, 250));
     return local[action](data);
   }
 
   const GUEST_LOCAL = ['save', 'unlock', 'unlockGps', 'checkin', 'feed', 'sticker', 'facReport', 'facInfo', 'uploadAudio', 'getAudio'];
-  const api = { call, mode, ls, hash, isGuest: null };
+  const api = { call, mode, ls, hash, isGuest: null, pending: () => outbox().length, onPending: f => listeners.push(f), flush };
   return api;
 })();

@@ -1064,3 +1064,6 @@ img.face-l{transform:scaleX(-1)}
 #app[data-bg] :is(.ch-top #ex, .game #gsk, .fit > .back, .mini-beast small, .ch-body > p#ch, .game > p#th){font-weight:800;color:#3B2614;text-shadow:none;background:rgba(255,248,234,.88);border-radius:999px;padding:3px 12px;box-shadow:0 1px 4px rgba(60,38,20,.18)}
 #app[data-bg] :is(.ch-top #ex, .game #gsk, .fit > .back){min-height:34px;width:auto;text-decoration:none}
 #app[data-bg] .ch-body > p#ch, #app[data-bg] .game > p#th{display:table;margin-left:auto;margin-right:auto}
+
+/* v1.2.0 離線小提示：加粗＋米白光暈 */
+#netpill{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:900;max-width:76vw;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#3B2614;background:rgba(255,248,234,.9);border-radius:999px;padding:3px 10px;text-shadow:0 0 2px #FFF8EA,0 0 4px #FFF8EA;box-shadow:0 1px 4px rgba(60,38,20,.18);pointer-events:none}

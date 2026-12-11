@@ -1349,7 +1349,7 @@ function locPage(id) {
       await API.call('unlock', { locationId: id, code });
       opened();
     } catch (e) {
-      if (e.net) { $('#er').textContent = '沒有網路時密語沒辦法確認，請用上面的定位解鎖，或等有訊號再輸入。'; ul.disabled = false; return; }
+      if (e.net) { $('#er').textContent = e.message; ul.disabled = false; return; }
       const lk = P().lock; lk.fails++;
       if (lk.fails >= 5) { lk.until = Date.now() + 10 * 60000; lk.fails = 0; }
       save(false); $('#er').textContent = lk.until > Date.now() ? '錯太多次了，請 10 分鐘後再試。' : API.mode === 'remote' ? e.message : e.message + `（還可以試 ${5 - lk.fails} 次）`;

@@ -33,7 +33,7 @@ window.API = (() => {
   }
 
   /* ---------- v1.2.0 離線排隊：沒網路時，解鎖紀錄、打卡、家長回報、進度、錄音先存在手機，有網路自動補傳 ---------- */
-  const QUEUE = ['save', 'unlockGps', 'checkin', 'facReport', 'sticker', 'uploadAudio'];
+  const QUEUE = ['save', 'unlockGps', 'unlockOffline', 'checkin', 'facReport', 'sticker', 'uploadAudio'];
   const outbox = () => ls.get('outbox', []) || [];
   const listeners = [];
   const changed = () => { const n = outbox().length; listeners.forEach(f => { try { f(n); } catch (e) {} }); };
@@ -63,6 +63,27 @@ window.API = (() => {
     } finally { flushing = false; }
   }
   if (typeof window !== 'undefined') { window.addEventListener('online', () => flush()); setTimeout(flush, 3000); }
+  /* ---------- v1.2.0 離線密語：手機只存後台給的「加鹽雜湊」，沒有密語本身 ---------- */
+  async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  async function refreshKeys() {
+    const tok = (ls.get('session', {}) || {}).token;
+    if (mode !== 'remote' || !tok || tok === 'guest' || (api.isGuest && api.isGuest()) || navigator.onLine === false) return;
+    try { const k = await remote('offlineKeys', {}, { quiet: true, timeout: 15000 }); if (k && k.salt) ls.set('okeys', Object.assign(k, { token: tok })); } catch (e) {} /* 後台還沒更新也沒關係，只是離線不能用密語 */
+  }
+  async function unlockOffline(d) {
+    const k = ls.get('okeys', null), tok = (ls.get('session', {}) || {}).token;
+    if (!k || !k.salt || k.token !== tok) throw Object.assign(new Error('這支手機還沒存好離線密語，請用上面的定位解鎖，或等有訊號再輸入。'), { net: true });
+    const code = String(d.code).trim();
+    const hc = await sha(k.salt + '|card|' + code), hl = await sha(k.salt + '|loc|' + d.locationId + '|' + code);
+    let h = null;
+    if ((k.cards || []).includes(hc)) { h = hc; k.cards = k.cards.filter(x => x !== hc); ls.set('okeys', k); } /* 密語卡用過就從手機清單拿掉 */
+    else if ((k.loc || {})[d.locationId] === hl) h = hl;
+    if (!h) throw new Error('密語不對喔，再看一次現場的牌子。');
+    enqueue('unlockOffline', { locationId: d.locationId, h, at: Date.now() });
+    return { ok: true, offline: true };
+  }
+  if (typeof window !== 'undefined') { window.addEventListener('online', () => setTimeout(refreshKeys, 2000)); setTimeout(refreshKeys, 5000); }
+
 
   /* ---------- 試玩模式：用手機本機模擬後台 ---------- */
   const demoFeed = () => [
@@ -135,7 +156,12 @@ window.API = (() => {
   async function call(action, data = {}) {
     /* 試玩隊（長按標題進來的）就算在正式版也只用手機本機，不碰後台、不會用到這支手機上其他家庭的登入 */
     if (mode === 'remote' && !(GUEST_LOCAL.includes(action) && api.isGuest && api.isGuest())) {
-      if (!QUEUE.includes(action)) return remote(action, data);
+      if (action === 'unlock') {
+        if (navigator.onLine === false) return unlockOffline(data);
+        try { const r = await remote(action, data, { timeout: 15000 }); setTimeout(refreshKeys, 1000); return r; }
+        catch (e) { if (e.net) return unlockOffline(data); throw e; }
+      }
+      if (!QUEUE.includes(action)) { const r = await remote(action, data); if (action === 'login' || action === 'register') setTimeout(refreshKeys, 1500); return r; }
       /* 前面還有沒傳出去的，就排在後面，順序才不會亂（例如舊進度蓋掉新進度） */
       if (outbox().length || (typeof navigator !== 'undefined' && navigator.onLine === false)) { const r = enqueue(action, data); flush(); return r; }
       try { return await remote(action, data, { timeout: 15000 }); }

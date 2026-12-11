@@ -2,7 +2,7 @@
    - 改程式：把 VERSION 加一。程式快取會換新，圖片音樂不用重抓（省家長流量）。
    - 換掉同名的圖片或音樂、或刪檔：把 MEDIA_VER 也加一，手機才會重抓全部圖片音樂。
    - 新增圖片音樂：加進下面 MEDIA 清單就好，手機只會補抓新的那幾個。 */
-const VERSION = 'xfl-v1.2.0';
+const VERSION = 'xfl-v1.2.1';
 const MEDIA_VER = 'xfl-media-2';
 const CODE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/content.js', 'js/chapters.js', 'js/errands.js', 'js/art.js',

@@ -1,0 +1,103 @@
+# 合併到 main 且 backend/ 有變動時，自動把 backend/Code.gs 更新到 Google Apps Script，
+# 並把既有的網頁應用程式部署換成新版本（網址不變，前端不用改）。
+# 也可以在 GitHub「Actions」分頁手動按「Run workflow」執行。
+#
+# 需要兩個 GitHub Secrets（Settings → Secrets and variables → Actions）：
+#   CLASPRC_JSON    在自己電腦執行 `npx @google/clasp@3.4.1 login` 後，~/.clasprc.json 的完整內容
+#   APPS_SCRIPT_ID  Apps Script 編輯器 → 專案設定 → 指令碼 ID
+# 部署 ID 直接從 js/config.js 的 API_URL 讀出來。
+name: 部署後台到 Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安裝 clasp
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: 寫入登入資料
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::error::還沒設定 CLASPRC_JSON 或 APPS_SCRIPT_ID 這兩個 Secrets"
+            exit 1
+          fi
+          printf '%s' "$CLASPRC" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: 讀取部署 ID
+        id: ids
+        run: |
+          DEPLOY_ID=$(grep -oE 'script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec' js/config.js | head -1 | sed -E 's#.*/s/([^/]+)/exec#\1#')
+          if [ -z "$DEPLOY_ID" ]; then
+            echo "::error::在 js/config.js 找不到 Apps Script 網址"
+            exit 1
+          fi
+          echo "deploy_id=$DEPLOY_ID" >> "$GITHUB_OUTPUT"
+
+      - name: 下載線上專案（保留設定檔與其他檔案）
+        env:
+          SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gas"
+          cd "$RUNNER_TEMP/gas"
+          printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}\n' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          echo "線上專案的檔案："
+          ls -1
+          # 只允許一個程式檔 Code.gs，避免推上去後出現兩份重複的函式
+          OTHERS=$(ls -1 *.gs 2>/dev/null | grep -vx 'Code.gs' || true)
+          if [ -n "$OTHERS" ]; then
+            echo "::error::線上專案除了 Code.gs 還有其他程式檔：$OTHERS。請先在 Apps Script 把程式檔改名為 Code 或移除多餘的檔案。"
+            exit 1
+          fi
+
+      - name: 換上新版 Code.gs 並推送
+        run: |
+          cp backend/Code.gs "$RUNNER_TEMP/gas/Code.gs"
+          cd "$RUNNER_TEMP/gas"
+          clasp push --force
+
+      - name: 更新網頁應用程式部署（網址不變）
+        env:
+          DEPLOY_ID: ${{ steps.ids.outputs.deploy_id }}
+          MSG: ${{ github.sha }}
+        run: |
+          cd "$RUNNER_TEMP/gas"
+          clasp redeploy "$DEPLOY_ID" --description "GitHub ${MSG:0:7}"
+
+      - name: 確認後台有回應
+        run: |
+          URL=$(grep -oE 'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec' js/config.js | head -1)
+          sleep 5
+          curl -sSL --max-time 30 "$URL" | tee /tmp/resp.txt
+          echo
+          grep -q '"ok":true' /tmp/resp.txt || { echo "::warning::後台回應不是 ok:true，請到 Apps Script 檢查"; }
+
+      - name: 清除登入資料
+        if: always()
+        run: rm -f ~/.clasprc.json

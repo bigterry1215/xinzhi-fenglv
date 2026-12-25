@@ -1096,14 +1096,30 @@ img.face-l{transform:scaleX(-1)}
 .fullbg .g-roll{background:url(../assets/bg/moss.webp) center 92%/cover no-repeat}
 .fullbg .g-roll :is(.g-giant,.g-friend){filter:drop-shadow(0 4px 5px #3B261455)}
 .fullbg .g-target{border-color:#fff;background:#FFF8EA55;box-shadow:0 0 0 2px #6E8F4E88}
-/* 地圖：一個領地一組，圖釘縮小但手指可按的範圍不變小；說明移到地圖下面 */
-.world{width:min(calc(100% + 32px),calc((100dvh - 200px) * .8),440px)}
-.world .zone-beast{width:19%;height:15.5%;object-fit:contain;object-position:50% 100%;transform:translate(-50%,-100%);margin:0}
+/* 地圖：從螢幕頂端鋪到選單上緣（位置由 app.js 的 placeMap 算）；標題和說明浮在地圖的紙面上 */
+.screen.mapfull{padding:0}
+.screen.mapfull>.fit{flex:1 0 auto;display:flex;flex-direction:column}
+.world{flex:1 0 min(140vw,672px);width:100%;aspect-ratio:auto;margin:0;left:0;transform:none;overflow:hidden;background:#F0E2C6}
+.wm-base,.wm-part{position:absolute;display:block;max-width:none;pointer-events:none}
+.wm-base{inset:0;width:100%;height:100%}
+.wm-hub{position:absolute;width:calc(var(--u,1px) * 60);height:calc(var(--u,1px) * 60);transform:translate(-50%,-50%);pointer-events:none}
+.world-svg{fill:none;pointer-events:none}
+.wm-fog{position:absolute;width:calc(var(--u,1px) * 206);height:calc(var(--u,1px) * 172);transform:translate(-50%,-50%);background:radial-gradient(closest-side,#F3EEE48c,#E9E3D880 70%,#E9E3D800);pointer-events:none}
+.world .zone-beast{width:calc(var(--u,1px) * 80);height:calc(var(--u,1px) * 82);object-fit:contain;object-position:50% 100%;transform:translate(-50%,-100%);margin:0}
 .world .zone-label{padding:1px 12px;font-size:16px;z-index:2}
 .world .pin-b{width:30px;height:30px;margin:-15px 0 0 -15px;border-width:2px;z-index:2}
 .world .pin-b::before{content:"";position:absolute;inset:-8px -4px}
 .world .pin-b.done::after{width:15px;height:15px;right:-5px;top:-6px;font-size:10px;line-height:15px;border-width:1px}
-.map-hint{margin:10px 0 0;text-align:center}
+.map-top{position:absolute;z-index:3;left:18px;right:16px;top:30px;pointer-events:none}
+.map-top>*{pointer-events:auto}
+.map-top h1{text-shadow:0 0 3px #FFF8EA,0 0 8px #FFF8EA,0 0 14px #FFF8EA}
+.map-top .seg{box-shadow:0 2px 8px #4E342026}
+.map-top .seg button{min-height:36px}
+.map-tip{position:absolute;z-index:3;bottom:14px;margin:0;font-size:13px;font-weight:800;line-height:1.5;color:#3B2614;text-shadow:0 0 2px #FFF8EA,0 0 5px #FFF8EA,0 0 9px #FFF8EA;pointer-events:none;max-width:104px}
+.map-tip.l{left:16px}.map-tip.r{right:14px;text-align:right}
+.map-tip span{display:flex;align-items:center;gap:4px}
+.map-tip i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-style:normal;font-size:11px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);text-shadow:none}
+.map-tip .k-done{background:var(--ok)}.map-tip .k-doing{background:#E0833F}.map-tip i .ic-img,.map-tip i .fx-ic{width:11px;height:11px}
 
 /* ===== v1.2.2 讓物件踩進場景：腳下有往右斜的影子，前面有同色的草遮住底部 =====
    .gnd 畫在風車和人物的 SVG 裡，平常藏起來（卡片、換裝頁沒有草地），站在草地上的畫面才打開。

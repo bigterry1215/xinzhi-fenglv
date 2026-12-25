@@ -27,7 +27,7 @@ const MEDIA = [
   'assets/av/kid/h2-sb.webp', 'assets/av/kid/h2-skin.webp', 'assets/av/kid/h3-fix.webp', 'assets/av/kid/h3-hair.webp', 'assets/av/kid/h3-hb.webp',
   'assets/av/kid/h3-sb.webp', 'assets/av/kid/h3-skin.webp', 'assets/av/kid/h4-fix.webp', 'assets/av/kid/h4-hair.webp', 'assets/av/kid/h4-hb.webp',
   'assets/av/kid/h4-sb.webp', 'assets/av/kid/h4-skin.webp', 'assets/bg/cross.webp', 'assets/bg/fire.webp', 'assets/bg/meadow.webp',
-  'assets/bg/mist.webp', 'assets/bg/moss.webp', 'assets/bg/scene.webp', 'assets/bg/title.webp', 'assets/bg/vine.webp', 'assets/bg/world.webp',
+  'assets/bg/mist.webp', 'assets/bg/moss.webp', 'assets/bg/scene.webp', 'assets/bg/title.webp', 'assets/bg/vine.webp', 'assets/bg/map/base.webp', 'assets/bg/map/mist.webp', 'assets/bg/map/fire.webp', 'assets/bg/map/moss.webp', 'assets/bg/map/vine.webp', 'assets/bg/map/gate.webp', 'assets/bg/map/village.webp', 'assets/bg/map/tuft1.webp', 'assets/bg/map/tuft2.webp',
   'assets/creatures/amb/dragon-flame.webp', 'assets/creatures/amb/dragon-smoke.webp', 'assets/creatures/amb/giant-bird.webp',
   'assets/creatures/amb/giant-blink.webp', 'assets/creatures/amb/giant-calm-nobird.webp', 'assets/creatures/amb/vine-bloom.webp',
   'assets/creatures/dragon-calm.webp', 'assets/creatures/dragon-face-angry.webp', 'assets/creatures/dragon-face-calm.webp',

@@ -120,7 +120,7 @@ function paged(key, list, per) {
 function bindPager(redraw) { $$('[data-pg]').forEach(b => b.onclick = () => { PG[b.dataset.pg] = (PG[b.dataset.pg] || 0) + +b.dataset.d; SND.sfx && SND.sfx('page'); redraw(); }); }
 /* v0.7 場景背景：據點、劇情、安撫心風獸用該領地的背景；信件任務用草地家常背景；其他畫面是紙張 */
 let BG = '';
-const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow', 'home']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
+const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow', 'home', 'title']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
 function setBg(k) { BG = k || ''; }
 /* 對象感：親子在左邊，心風獸在右邊並轉頭面向他們。FACE_R 是原圖朝右的圖，放右邊時要左右翻轉 */
 const FACE_R = /dragon-(idle|calm)|giant-calm/;
@@ -309,7 +309,7 @@ function welcome() {
       ${on('giant') ? `<div class="kb kb-giant${cl('giant')}"><span class="dots"><i></i><i></i><i></i></span><img src="${im('giant')}" alt=""></div><i class="kb-rock"></i>` : ''}
     </div>
     <button class="btn kv-enter" id="enter">點擊進入遊戲</button>
-  </div>`);
+  </div>`, { bg: 'title', cls: 'fullbg' });
   $('#enter').onclick = () => login();
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
@@ -1203,35 +1203,57 @@ const WORLD = {
     vine:  { c: [322, 300], deco: 'tree' },
     cross: { c: [200, 425], deco: 'gate' }
   },
-  slots: [[-42, -14], [38, -24], [2, 30], [-50, 38], [52, 28], [-6, -52], [44, -60], [-58, -48]]
+/* v1.2.2 每個領地排成一組：心風獸在上、名牌在中間、據點圖釘散在周圍的地形上（以前會壓到名牌和角色）。at 是名牌中心 */
+  at: { mist: [102, 92], fire: [298, 92], moss: [84, 308], vine: [316, 308], cross: [200, 434] },
+/* 圖釘順著地形高低錯落（v1.2.2 使用者指定：不要排得太整齊），彼此、名牌、心風獸都不重疊。每區 4 個；之後加據點就接在後兩個備用位置 */
+  spots: {
+    mist:  [[35, 55], [64, 132], [118, 142], [172, 115], [162, 58], [24, 104]],
+    fire:  [[236, 106], [280, 134], [334, 130], [362, 72], [238, 60], [376, 118]],
+    moss:  [[46, 212], [148, 286], [38, 356], [112, 364], [26, 274], [158, 334]],
+    vine:  [[366, 238], [256, 300], [288, 360], [358, 350], [376, 292], [322, 386]],
+    cross: [[126, 414], [152, 471], [210, 476], [266, 446], [276, 404], [106, 452]]
+  },
+  pinAt(z, i) { const a = this.spots[z]; return a[i % a.length]; },
+  /* v1.2.2 滿版地圖：底圖可以拉長（只有柔軟的色塊），上面疊 6 塊不變形的水彩（assets/bg/map/，由 world 原圖切出來）。
+     手機越長，各領地就往下散開、稍微放大，不留空白。box 是每塊在原圖（寬 400）的 [x, y, 寬, 高]；
+     fit：c 是放大縮小的中心，dy 是往下分到多少空間，s 是最多放大多少。top 是留給上方標題的高度。 */
+  top: 62,
+  box: { mist: [6.6, 6.6, 207.4, 182], fire: [190.6, 6.6, 203.5, 191.8], moss: [6.6, 160.9, 192.2, 236.7], vine: [219.5, 169.9, 174.6, 241.4], cross: [73.8, 331.6, 268.8, 158.6], village: [115.2, 133.2, 167.2, 155.9], tuft1: [10.5, 166, 127.3, 86.3], tuft2: [220.3, 275.4, 71.1, 71.1] },
+  img: { cross: 'gate' },
+  fit: { mist: { c: [60, 92], dy: .08, s: .1 }, fire: { c: [345, 92], dy: .2, s: .1 }, moss: { c: [30, 280], dy: .62, s: .14 }, vine: { c: [375, 290], dy: .7, s: .14 }, cross: { c: [200, 415], dy: .9, s: .2 }, village: { c: [200, 210], dy: .4, s: .16 },
+    /* 手機很長時，領地之間的空地補上草叢、石頭和秋天的樹叢 */
+    tuft1: { c: [70, 200], dy: .36, s: .05 }, tuft2: { c: [255, 311], dy: -.02, dx: 95, s: 0 } },
+  /* 風車村通往各領地的石板路：前半段的點跟著領地走，後半段跟著村子走，中間自然拉長 */
+  roads: { mist: [[113, 117], [127, 137], [150, 157], [161, 179]], fire: [[288, 123], [275, 142], [249, 163], [241, 178]], moss: [[80, 250], [101, 245], [124, 243], [135, 237]], vine: [[307, 269], [288, 256], [270, 252], [256, 249]], cross: [[199, 346], [204, 322], [200, 301], [195, 278]] },
+  at4(z, U) { const f = this.fit[z], R = Math.max(0, U - this.H - this.top), k = 1 + f.s * Math.min(1, R / 200); return (x, y) => [f.c[0] + (f.dx || 0) + (x - f.c[0]) * k, f.c[1] + (y - f.c[1]) * k + this.top + f.dy * R, k]; }
 };
-function worldSVG() {
-  const zc = id => Z(id).color;
+/* 地圖的底圖和各領地的圖；位置由 placeMap 依螢幕高度決定 */
+function worldArt() {
   const lit = id => P().stamps.some(s => s.zone === id && s.type === 'site');
-  const deco = {
-    cloud: (x, y) => `<g fill="#fff" opacity=".85"><ellipse cx="${x - 40}" cy="${y - 40}" rx="22" ry="10"/><ellipse cx="${x + 30}" cy="${y - 48}" rx="18" ry="8"/></g><path d="M${x - 70} ${y + 30} q30-40 60-10 q30-40 70 5" fill="none" stroke="#fff8" stroke-width="5"/>`,
-    fire: (x, y) => `<path d="M${x - 30} ${y + 20} l30-58 30 58z" fill="#B8643E" opacity=".55"/><path d="M${x} ${y - 46} q-8-14 0-24 q8 10 0 24z" fill="#F2B04A"/>`,
-    stone: (x, y) => `<g fill="#6E8257" opacity=".45"><ellipse cx="${x - 50}" cy="${y + 50}" rx="14" ry="9"/><ellipse cx="${x + 40}" cy="${y - 40}" rx="11" ry="7"/><ellipse cx="${x + 55}" cy="${y + 55}" rx="9" ry="6"/></g>`,
-    tree: (x, y) => `<g fill="#7a3f22" opacity=".5">${[[-50, -40], [50, -45], [-55, 55], [58, 50]].map(([a, b]) => `<path d="M${x + a} ${y + b - 18} l12 22 h-24z"/>`).join('')}</g><path d="M${x - 60} ${y} q30-20 60 0 t60 0" fill="none" stroke="#5f2e18" stroke-width="3" opacity=".4"/>`,
-    gate: (x, y) => `<path d="M${x - 26} ${y + 10} v-34 q26-26 52 0 v34" fill="none" stroke="#2f4560" stroke-width="7" opacity=".55"/><path d="M${x - 90} ${y + 40} q50-20 90 0 M${x} ${y + 40} q40-20 90 -5" fill="none" stroke="#fff8" stroke-width="4" stroke-dasharray="6 6"/>`
-  };
-  const regions = C.ZONES.map(z => {
-    const w = WORLD.zones[z.id]; if (!w) return '';
-    const [x, y] = w.c, on = lit(z.id);
-    /* v0.6.3 底圖是水彩畫（assets/bg/world.webp），還沒點亮的領地蓋一層淡淡的霧 */
-    return `<g class="region ${on ? 'lit' : ''}" data-z="${z.id}">
-      ${on ? '' : `<ellipse cx="${x}" cy="${y}" rx="96" ry="80" fill="url(#fog)"/>`}
-    </g>`;
-  }).join('');
   const sp = Math.max(2, 14 - stampCount() * 3);
-  return `<svg viewBox="0 0 ${WORLD.W} ${WORLD.H}" class="world-svg" aria-label="五境地圖">
-    <defs><filter id="wc"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
-    <radialGradient id="fog"><stop offset="0" stop-color="#F3EEE4" stop-opacity=".55"/><stop offset=".7" stop-color="#E9E3D8" stop-opacity=".5"/><stop offset="1" stop-color="#E9E3D8" stop-opacity="0"/></radialGradient></defs>
-    <image href="assets/bg/world.webp" width="${WORLD.W}" height="${WORLD.H}" preserveAspectRatio="xMidYMid slice"/>
-    ${regions}
-    <g transform="translate(${WORLD.village[0]} ${WORLD.village[1]}) scale(.62)"><circle r="40" fill="#FBF6EAd9" stroke="#8A5A3A" stroke-width="2.5"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></g>
-  </svg>`;
+  return `<img class="wm-base" src="assets/bg/map/base.webp" alt="">
+    ${['tuft1', 'tuft2', 'mist', 'fire', 'moss', 'vine', 'cross', 'village'].map(k => `<img class="wm-part" data-part="${k}" src="assets/bg/map/${WORLD.img[k] || k}.webp" alt="">`).join('')}
+    <svg class="world-svg" id="roads" aria-hidden="true"></svg>
+    ${C.ZONES.filter(z => WORLD.box[z.id] && !lit(z.id)).map(z => `<i class="wm-fog" data-fog="${z.id}"></i>`).join('')}
+    <svg class="wm-hub" viewBox="-42 -42 84 84" data-z4="village" data-x="${WORLD.village[0]}" data-y="${WORLD.village[1]}" aria-hidden="true"><circle r="40" fill="#FBF6EAd9" stroke="#8A5A3A" stroke-width="2.5"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></svg>`;
 }
+function placeMap() {
+  const w = $('.world'); if (!w) return;
+  const k = w.clientWidth / WORLD.W, U = w.clientHeight / k; if (!k) return;
+  const put = (e, x, y) => { e.style.left = x * k + 'px'; e.style.top = y * k + 'px'; };
+  w.style.setProperty('--u', k + 'px');
+  w.querySelectorAll('[data-part]').forEach(e => { const b = WORLD.box[e.dataset.part], [x, y, z] = WORLD.at4(e.dataset.part, U)(b[0], b[1]); put(e, x, y); e.style.width = b[2] * z * k + 'px'; e.style.height = b[3] * z * k + 'px'; });
+  w.querySelectorAll('[data-fog]').forEach(e => { const [x, y] = WORLD.at4(e.dataset.fog, U)(...WORLD.zones[e.dataset.fog].c); put(e, x, y); });
+  w.querySelectorAll('[data-z4]').forEach(e => { const [x, y] = WORLD.at4(e.dataset.z4, U)(+e.dataset.x, +e.dataset.y); put(e, x, y); });
+  const rd = $('#roads'); rd.setAttribute('viewBox', `0 0 ${WORLD.W} ${U}`);
+  rd.innerHTML = Object.keys(WORLD.roads).map(z => {
+    const za = WORLD.at4(z, U), va = WORLD.at4('village', U), r = WORLD.roads[z], n = r.length - 1;
+    const [a, b, c, d] = r.map((q, i) => { const t = i / n, A = za(...q), B = va(...q); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; });
+    const path = `M${a} C${b} ${c} ${d}`;
+    return `<path d="${path}" stroke="#6B4A2E" stroke-width="5" stroke-dasharray="5.4 2.4"/><path d="${path}" stroke="#F6EBD3" stroke-width="3.2" stroke-dasharray="3.6 4.2" stroke-dashoffset="-.9"/>`;
+  }).join('');
+}
+window.addEventListener('resize', () => requestAnimationFrame(placeMap));
 /* GPS 解鎖：在據點 300 公尺內（扣掉手機回報的誤差）就算到了；誤差超過 500 公尺的讀數不採用。
    拒絕權限、室內抓不到、iPhone 主畫面版沒跳權限時，一律退回用密語。 */
 const GPS_RANGE = 300, GPS_MAX_ACC = 500, GPS_TRIES = {};
@@ -1262,19 +1284,21 @@ function goMap() {
   const pins = C.ZONES.map(z => {
     const w = WORLD.zones[z.id]; if (!w) return '';
     const locs = C.LOCATIONS.filter(l => l.zone === z.id);
-    const cr = C.CREATURES[z.creature];
+    const cr = C.CREATURES[z.creature], [lx, ly] = WORLD.at[z.id];
     const lit = P().stamps.some(s => s.zone === z.id && s.type === 'site');
-    const head = `<button class="zone-label" data-z="${z.id}" style="left:${w.c[0] / WORLD.W * 100}%;top:${(w.c[1] - 92) / WORLD.H * 100}%;background:${z.color}">${esc(z.name)}</button>
-      ${cr ? `<img class="zone-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}" style="left:${(w.c[0] + 52) / WORLD.W * 100}%;top:${(w.c[1] + 34) / WORLD.H * 100}%">` : ''}`;
+    const head = `<button class="zone-label" data-z="${z.id}" data-z4="${z.id}" data-x="${lx}" data-y="${ly}" style="background:${z.color}">${esc(z.name)}</button>
+      ${cr ? `<img class="zone-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}" data-z4="${z.id}" data-x="${lx}" data-y="${ly - 10}">` : ''}`;
     return head + locs.map((l, i) => {
-      const [dx, dy] = WORLD.slots[i % WORLD.slots.length];
+      const [px, py] = WORLD.pinAt(z.id, i);
       const c = cnt(l.id);
-      return `<button class="pin-b ${l.active ? '' : 'off'} ${done(l.id) ? 'done' : locDoing(l.id) ? 'doing' : ''}" style="left:${(w.c[0] + dx) / WORLD.W * 100}%;top:${(w.c[1] + dy) / WORLD.H * 100}%;background:${z.color}" data-l="${l.id}" aria-label="${esc(l.name)}${done(l.id) ? '（完成）' : locDoing(l.id) ? '（進行中）' : ''}">${zIcon(l.zone)}${locDoing(l.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}${c != null ? `<span class="cnt">${c}</span>` : ''}</button>`;
+      return `<button class="pin-b ${l.active ? '' : 'off'} ${done(l.id) ? 'done' : locDoing(l.id) ? 'doing' : ''}" data-z4="${z.id}" data-x="${px}" data-y="${py}" style="background:${z.color}" data-l="${l.id}" aria-label="${esc(l.name)}${done(l.id) ? '（完成）' : locDoing(l.id) ? '（進行中）' : ''}">${zIcon(l.zone)}${locDoing(l.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}${c != null ? `<span class="cnt">${c}</span>` : ''}</button>`;
     }).join('');
   }).join('');
-  show(`<div class="top"><h1>地圖</h1><div class="seg" style="width:180px"><button data-who="us" class="${mapWho === 'us' ? 'on' : ''}">看我們</button><button data-who="all" class="${mapWho === 'all' ? 'on' : ''}">看大家</button></div></div>
-  <p class="hint" style="margin:4px 0 0">${mapWho === 'all' ? `圖釘上的數字是去過的旅隊數${API.mode === 'local' ? '（試玩為示範數字）' : ''}。` : `點領地名字看地點，點圖釘直接去。<span class="key"><i class="k-done">✓</i>完成 <i class="k-doing">${FOOT}</i>進行中</span>`}</p>
-  <div class="world">${worldSVG()}${pins}</div>`, { nav: 'go' });
+  show(`<div class="world">${worldArt()}${pins}
+    <div class="top map-top"><h1>地圖</h1><div class="seg" style="width:180px"><button data-who="us" class="${mapWho === 'us' ? 'on' : ''}">看我們</button><button data-who="all" class="${mapWho === 'all' ? 'on' : ''}">看大家</button></div></div>
+    ${mapWho === 'all' ? `<p class="map-tip l">數字是有幾隊<br>去過${API.mode === 'local' ? '（示範）' : ''}</p>` : `<p class="map-tip l"><span><i class="k-done">✓</i>完成</span><span><i class="k-doing">${FOOT}</i>進行中</span></p><p class="map-tip r">點名字看地點<br>點圖釘直接去</p>`}
+  </div>`, { nav: 'go', cls: 'mapfull' });
+  placeMap();
   $$('[data-l]').forEach(b => b.onclick = () => locPage(b.dataset.l));
   $$('.zone-label').forEach(b => b.onclick = () => zonePage(b.dataset.z));
   $$('[data-who]').forEach(b => b.onclick = async () => {
@@ -2124,7 +2148,7 @@ function miniGame(key, done, hard) {
   };
   const shell = inner => show(nm(`${key === "vine" ? "<div class=\"role-ribbon both\">嚮導和小旅人一起玩</div>" : "<div class=\"role-ribbon kid\">嚮導念，小旅人來按</div>"}
     <div class="game"><h2 class="center" style="margin:6px 0">🎮 ${esc(g.title)}${hard ? ' <span class="hard-tag">🔥 加分挑戰</span>' : ''}</h2><p class="game-say speak" data-who="${key}" data-auto>${esc(hard && g.hard ? g.hard : g.say)}</p>${inner}
-    ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`));
+    ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`), { cls: 'fullbg' });
   /* v1.1.1 只有長按標題 3 秒進來的示範／測試隊看得到「跳過小遊戲」，其他人都拿掉；卡關就按「✕ 先離開」（使用者指定） */
   const bindSkip = () => { const b = $('#gsk'); if (!b) return; b.onclick = () => { over = true; done(); }; };
 
@@ -2164,10 +2188,12 @@ function miniGame(key, done, hard) {
     const gf = $('#gf'), cv = $('#cv'), r = gf.getBoundingClientRect();
     cv.width = Math.round(r.width); cv.height = Math.round(r.height);
     const x = cv.getContext('2d');
-    const grd = x.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#d9dde0'); grd.addColorStop(1, '#b8c2c8');
+    /* v1.2.2 水彩霧：底色配合迷霧之丘，疊上邊緣柔軟的霧團（以前是一顆顆灰圓圈） */
+    const grd = x.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#C9D9E6'); grd.addColorStop(.55, '#DDE6EA'); grd.addColorStop(1, '#C3D2D2');
     x.fillStyle = grd; x.fillRect(0, 0, cv.width, cv.height);
-    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.2})`; x.beginPath(); x.arc(Math.random() * cv.width, Math.random() * cv.height, 20 + Math.random() * 50, 0, 7); x.fill(); }
-    x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 46;
+    const puff = (cx, cy, rx, ry, rgb, a) => { x.save(); x.translate(cx, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.6, `rgba(${rgb},${a * .55})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 7); x.fill(); x.restore(); };
+    for (let i = 0; i < 46; i++) { const w = cv.width * (.2 + Math.random() * .3); puff(Math.random() * cv.width, Math.random() * cv.height, w, w * (.28 + Math.random() * .22), i % 3 ? '255,255,255' : '142,170,192', i % 3 ? .5 : .32); }
+    x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 46 * Math.max(1, Math.sqrt(cv.width * cv.height) / 280);   /* 畫面變大，手指擦的範圍跟著變寬，擦的時間差不多 */
     let last = null, checkT = 0;
     const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
     const check = () => {
@@ -2587,12 +2613,12 @@ function runChapter(l, resume, opt = {}) {
       const met0 = metNamed(ch.creature), stg = cr.stg || {};
       const apLine = fr0 ? (stg.meet || [])[2] || cr.meet : sp0 >= 1 ? (stg.meet || [])[Math.min(sp0, 2) - 1] || cr.meet
         : `${met0 ? cr.meet || '' : cr.first || ''}\n${soft(st.say)}`;
-      const apName = (cr.species || '') + (cr.nick || cr.name);
+      const apName = (cr.species && cr.species !== cr.nick ? cr.species : '') + (cr.nick || cr.name);   /* v1.2.2 藤藤的種類和小名一樣，不要念兩次 */
       meetBeast(ch.creature); beastNames();
       show(nm(`<div class="appear" style="--c:${z.color}"><div class="ch-top"><button class="btn ghost" id="ex" style="min-height:36px;padding:0;width:auto">✕ 先離開</button></div>
-        <p class="ap-tag">⚠ 心風獸現身！</p><div class="ap-beast"><img src="${imgStart}" alt=""></div><h1 class="center">${esc(apName)}</h1>
+        <p class="ap-tag">⚠ 心風獸現身！</p><h1 class="center ap-name">${esc(apName)}</h1><div class="ap-beast ap-${ch.creature}"><img src="${imgStart}" alt=""></div>
         <div class="bubble big" data-who="${ch.creature}" data-auto style="margin-bottom:8px">${esc(apLine).replace(/\n/g, '<br>')}</div>
-        <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`));
+        <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`), { cls: 'fullbg' });
       $('#n').onclick = () => next();
     },
     landmark(st) {

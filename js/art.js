@@ -134,11 +134,11 @@ window.ART = (() => {
       return `<g class="lid" style="transform-origin:${cx}px ${(ly + HY + ldy - lh).toFixed(2)}px"><ellipse cx="${cx}" cy="${cy}" rx="${lr.toFixed(2)}" ry="${lh.toFixed(2)}" fill="${lsk}"/><path d="M${(+cx - lr * .95).toFixed(2)} ${(+cy + lh * .55).toFixed(2)} q${(lr * .95).toFixed(2)} ${(lh * .5).toFixed(2)} ${(lr * 1.9).toFixed(2)} 0" fill="none" stroke="#3b2a20" stroke-width="${(lr * .16).toFixed(2)}" stroke-linecap="round"/></g>`; }).join('')}</g>`;
     /* aspect-ratio：iPhone Safari 在自動寬度的容器裡會把沒有寬度的 SVG 縮成一個小點（v0.8.5） */
     return `<svg viewBox="0 0 100 ${P.H}" class="person ${kind} painted" style="overflow:visible;aspect-ratio:100/${P.H}" aria-hidden="true">
+      <g class="gnd"><defs><radialGradient id="gndp"><stop offset="0" stop-color="#2F3A10" stop-opacity=".6"/><stop offset=".6" stop-color="#2F3A10" stop-opacity=".3"/><stop offset="1" stop-color="#2F3A10" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="${P.H - 4}" rx="42" ry="7" fill="url(#gndp)"/><ellipse cx="51" cy="${P.H - 3}" rx="27" ry="4.5" fill="url(#gndp)"/></g>
       <defs>${tintF(k + 's', a.skin)}${tintF(k + 'c', a.outfit)}${tintF(k + 'h', hc)}${sc ? `<clipPath id="${sc}"><path d="${P.shoulder}"/></clipPath>` : ''}${HY ? `<filter id="${k}k"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><mask id="${mk}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/></mask><mask id="${mk}h" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="${P.H + 40}"><rect x="-20" y="-20" width="140" height="${P.H + 40}" fill="#fff"/><image href="${d}b-shirt.webp" x="${P.x}" y="0" width="${P.w}" height="${P.h}" filter="url(#${k}k)"/>${sc ? `<image href="${d}b-shirt.webp" x="${P.x}" y="${-P.shoulderUp}" width="${P.w}" height="${P.h}" filter="url(#${k}k)" clip-path="url(#${sc})"/>` : ''}</mask>` : ''}</defs>
       <ellipse cx="50" cy="${P.H - 4}" rx="24" ry="4.5" fill="#5a403022"/>
       ${shoes ? `<clipPath id="xns${++SEQ}"><rect x="-20" y="-20" width="140" height="${shoeY + 20}"/></clipPath>` : ''}${defs}
-      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk}${hi === 1 ? 'h' : ''})">` : ''}${im('h' + hi + '-hb', 'h', HY, HX)}${HY ? '</g>' : ''}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-sb', 's', HY, HX)}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${lids}${ringFront}${front}
-    </svg>`;
+      ${back}${feetBack}<g${shoes ? ` clip-path="url(#xns${SEQ})"` : ''}>${im('b-fix')}${im('b-skin', 's')}${im('b-shirt', 'c')}${sc ? `<g clip-path="url(#${sc})">${im('b-shirt', 'c', -P.shoulderUp)}</g>` : ''}</g>${waist}${strap}${neck}${HY ? `<g mask="url(#${mk}${hi === 1 ? 'h' : ''})">` : ''}${im('h' + hi + '-hb', 'h', HY, HX)}${HY ? '</g>' : ''}${HY ? `<g mask="url(#${mk})">` : ''}${im('h' + hi + '-sb', 's', HY, HX)}${im('h' + hi + '-fix', '', HY, HX)}${im('h' + hi + '-skin', 's', HY, HX)}${HY ? '</g>' : ''}${HY && hi === 1 ? `<g mask="url(#${mk}h)">${im('h1-hair', 'h', HY, HX)}</g>` : im('h' + hi + '-hair', 'h', HY, HX)}${lids}${ringFront}${front}<image class="gnd gnd-g" href="assets/fx/grass-meadow.webp" x="13" y="${P.H - 10}" width="76" height="11.4"/></svg>`;
   }
 
   function person(a, kind) {
@@ -241,8 +241,11 @@ window.ART = (() => {
     const cols = [...new Set(['#efe6d2', ...blades.map(b => b.color)])];
     return `<svg viewBox="-100 -100 200 280" class="windmill" aria-hidden="true">
       <defs>${cols.map(ff).join('')}${BAND.map(([r0, r1], j) => `<clipPath id="xflband${j}"><rect x="-40" y="${-r1}" width="80" height="${r1 - r0}"/></clipPath>`).join('')}
-        <clipPath id="xflhub"><circle r="12.6"/></clipPath></defs>
+        <clipPath id="xflhub"><circle r="12.6"/></clipPath>
+        <radialGradient id="gndsh"><stop offset="0" stop-color="#2F3A10" stop-opacity=".62"/><stop offset=".55" stop-color="#2F3A10" stop-opacity=".34"/><stop offset="1" stop-color="#2F3A10" stop-opacity="0"/></radialGradient></defs>
+      <g class="gnd"><ellipse cx="22" cy="170" rx="104" ry="13" fill="url(#gndsh)"/><ellipse cx="3" cy="171" rx="84" ry="8" fill="url(#gndsh)"/></g>
       <image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/>
+      <image class="gnd" href="assets/fx/grass-meadow.webp" x="-98" y="156" width="196" height="29.4"/>
       <g class="wm-rot">${blades.map((_, k) => blade(k)).join('')}
       <g clip-path="url(#xflhub)"><image href="${T}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}"/></g><circle r="12.6" fill="none" stroke="#5A3A24" stroke-width="1.4" opacity=".6"/></g></svg>`;
   }

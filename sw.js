@@ -2,11 +2,11 @@
    - 改程式：把 VERSION 加一。程式快取會換新，圖片音樂不用重抓（省家長流量）。
    - 換掉同名的圖片或音樂、或刪檔：把 MEDIA_VER 也加一，手機才會重抓全部圖片音樂。
    - 新增圖片音樂：加進下面 MEDIA 清單就好，手機只會補抓新的那幾個。 */
-const VERSION = 'xfl-v1.2.4';
+const VERSION = 'xfl-v1.2.5';
 const MEDIA_VER = 'xfl-media-2';
 const CODE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/content.js', 'js/chapters.js', 'js/errands.js', 'js/art.js',
-  'js/api.js', 'js/sound.js', 'js/admin.js', 'js/app.js'
+  'js/api.js', 'js/sound.js', 'js/admin.js', 'js/wind.js', 'js/app.js'
 ];
 const MEDIA = [
   'assets/acc/bag.webp', 'assets/acc/boots-1.webp', 'assets/acc/boots-worn-guide.webp', 'assets/acc/boots-worn-kid.webp', 'assets/acc/boots.webp',
@@ -27,7 +27,7 @@ const MEDIA = [
   'assets/av/kid/h2-sb.webp', 'assets/av/kid/h2-skin.webp', 'assets/av/kid/h3-fix.webp', 'assets/av/kid/h3-hair.webp', 'assets/av/kid/h3-hb.webp',
   'assets/av/kid/h3-sb.webp', 'assets/av/kid/h3-skin.webp', 'assets/av/kid/h4-fix.webp', 'assets/av/kid/h4-hair.webp', 'assets/av/kid/h4-hb.webp',
   'assets/av/kid/h4-sb.webp', 'assets/av/kid/h4-skin.webp', 'assets/bg/cross.webp', 'assets/bg/fire.webp', 'assets/bg/meadow.webp',
-  'assets/bg/mist.webp', 'assets/bg/moss.webp', 'assets/bg/scene.webp', 'assets/bg/title.webp', 'assets/bg/vine.webp', 'assets/bg/map/base.webp', 'assets/bg/map/mist.webp', 'assets/bg/map/fire.webp', 'assets/bg/map/moss.webp', 'assets/bg/map/vine.webp', 'assets/bg/map/gate.webp', 'assets/bg/map/village.webp', 'assets/bg/map/tuft1.webp', 'assets/bg/map/tuft2.webp',
+  'assets/bg/mist.webp', 'assets/bg/moss.webp', 'assets/bg/scene.webp', 'assets/bg/title.webp', 'assets/bg/vine.webp', 'assets/bg/live/cross-mask.webp', 'assets/bg/live/cross-sky.webp', 'assets/bg/live/fire-mask.webp', 'assets/bg/live/meadow-mask.webp', 'assets/bg/live/meadow-sky.webp', 'assets/bg/live/mist-mask.webp', 'assets/bg/live/mist-sky.webp', 'assets/bg/live/moss-mask.webp', 'assets/bg/live/moss-sky.webp', 'assets/bg/live/title-mask.webp', 'assets/bg/live/title-sky.webp', 'assets/bg/live/vine-mask.webp', 'assets/bg/map/base.webp', 'assets/bg/map/mist.webp', 'assets/bg/map/fire.webp', 'assets/bg/map/moss.webp', 'assets/bg/map/vine.webp', 'assets/bg/map/gate.webp', 'assets/bg/map/village.webp', 'assets/bg/map/tuft1.webp', 'assets/bg/map/tuft2.webp',
   'assets/creatures/amb/dragon-flame.webp', 'assets/creatures/amb/dragon-smoke.webp', 'assets/creatures/amb/giant-bird.webp',
   'assets/creatures/amb/giant-blink.webp', 'assets/creatures/amb/giant-calm-nobird.webp', 'assets/creatures/amb/vine-bloom.webp',
   'assets/creatures/dragon-calm.webp', 'assets/creatures/dragon-face-angry.webp', 'assets/creatures/dragon-face-calm.webp',

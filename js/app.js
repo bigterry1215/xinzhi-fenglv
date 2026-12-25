@@ -121,7 +121,9 @@ function bindPager(redraw) { $$('[data-pg]').forEach(b => b.onclick = () => { PG
 /* v0.7 場景背景：據點、劇情、安撫心風獸用該領地的背景；信件任務用草地家常背景；其他畫面是紙張 */
 let BG = '';
 const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow', 'home', 'title']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
-function setBg(k) { BG = k || ''; }
+/* v1.2.5 領地的顏色：心風獸還沒平靜過，領地偏灰；平靜過就是彩色。章節進行中另外算（見 runChapter） */
+let GREY = 0;
+function setBg(k) { BG = k || ''; GREY = C.ZONES.some(z => z.id === BG) && !siteDone(BG) ? .85 : 0; }
 /* 對象感：親子在左邊，心風獸在右邊並轉頭面向他們。FACE_R 是原圖朝右的圖，放右邊時要左右翻轉 */
 const FACE_R = /dragon-(idle|calm)|giant-calm/;
 function beastTalk(src, alt = '', cls = '', imgCls = '') {
@@ -172,6 +174,8 @@ function show(html, opt = {}) {
   delete app.dataset.pgWait; voiceStop();
   app.dataset.bg = BG_OK.has(opt.bg || BG) ? (opt.bg || BG) : '';
   app.innerHTML = `${API.mode === 'local' || facGuest() ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : P() && P().cleared ? '全通關示範・只存在這支手機' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'} ${opt.cls || ''}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
+  delete app.dataset.reveal; app.dataset.grey = app.dataset.bg && app.dataset.bg === BG && GREY > .3 ? '1' : '';
+  WIND.scene(app, app.dataset.bg, app.dataset.bg === BG ? GREY : 0);
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   app.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast('🔒 ' + b.dataset.lock));
   placeScene();
@@ -1258,6 +1262,7 @@ function worldArt() {
     ${['tuft1', 'tuft2', 'mist', 'fire', 'moss', 'vine', 'cross', 'village'].map(k => `<img class="wm-part" data-part="${k}" src="assets/bg/map/${WORLD.img[k] || k}.webp" alt="">`).join('')}
     <svg class="world-svg" id="roads" aria-hidden="true"></svg>
     ${C.ZONES.filter(z => WORLD.box[z.id] && !lit(z.id)).map(z => `<i class="wm-fog" data-fog="${z.id}"></i>`).join('')}
+    <i class="wm-cloud"></i><i class="wm-cloud b"></i><i class="wm-cloud c"></i>
     <svg class="wm-hub" viewBox="-42 -42 84 84" data-z4="village" data-x="${WORLD.village[0]}" data-y="${WORLD.village[1]}" aria-hidden="true"><circle r="40" fill="#FBF6EAd9" stroke="#8A5A3A" stroke-width="2.5"/><g style="animation:spin ${sp}s linear infinite;${stampCount() ? '' : 'animation-play-state:paused'}"><path d="M0 0 L6.0 -30.0 L-6.0 -30.0z" fill="${siteDone('fire') || feathers('fire') ? Z('fire').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L30.4 -3.6 L26.7 -15.0z" fill="${siteDone('moss') || feathers('moss') ? Z('moss').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L12.8 27.8 L22.5 20.7z" fill="${siteDone('mist') || feathers('mist') ? Z('mist').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-22.5 20.7 L-12.8 27.8z" fill="${siteDone('vine') || feathers('vine') ? Z('vine').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/><path d="M0 0 L-26.7 -15.0 L-30.4 -3.6z" fill="${siteDone('cross') || feathers('cross') ? Z('cross').color : '#F3E6C2'}" stroke="#8A5A3A" stroke-width="2"/></g><circle r="4" fill="#E0833F"/></svg>`;
 }
 function placeMap() {
@@ -1453,7 +1458,7 @@ function soothe(l) {
   };
   const s3 = () => {
     show(`${beastTalk(cr.calm, '', 'calm')}<h2 class="center">${esc(cr.name)}平靜下來了</h2><div class="bubble">${esc(cr.calmed)}</div><button class="btn" id="st">蓋上據點章</button>`);
-    sparks($('#bx'), 24);
+    sparks($('#bx'), 24); if (GREY) app.dataset.reveal = '1'; GREY = 0; WIND.color($('#bx'));
     $('#st').onclick = () => {
       const tk = P().tasks[l.id] || [];
       const st = { type: 'site', id: l.id, zone: l.zone, name: l.name, at: Date.now() };
@@ -2410,6 +2415,8 @@ function runChapter(l, resume, opt = {}) {
   function step() {
     if (R.i >= flat.length) return finish();
     const st = flat[R.i];
+    /* v1.2.5 又被失衡之風影響的領地先變灰，心風獸每平靜一點，顏色就回來一點 */
+    GREY = !boss || R.done ? 0 : (fr0 ? .7 : siteDone(l.zone) ? .85 : 1) * (1 - .08 * Math.min(4, R.calm));
     /* v1.2.4 少換手：手機已經在孩子手上就不用再交一次（兩個以上的孩子要輪流，還是會換）；
        交回給嚮導只留在嚮導要說話、寫筆記的時候 */
     const writes = st.role === 'guide' && (st.type === 'ask' || st.type === 'record');
@@ -2765,7 +2772,7 @@ function runChapter(l, resume, opt = {}) {
     const stg = cr.stg || {};
     const says = fr0 ? cr.calmed : becomesFriend ? stg.friend || cr.calmed : (stg.calm || [])[Math.min(1, Math.max(0, after - 1))] || cr.calmed;
     show(frame(Object.assign({}, st), `<div class="beast calm" id="bx"><img src="${imgEnd}" alt=""></div><div class="line hand speak" data-who="${ch.creature}" data-auto>${esc(says)}</div><button class="btn" id="n">太好了！</button>`));
-    sparks($('#bx'), 26);
+    sparks($('#bx'), 26); if (GREY) app.dataset.reveal = '1'; GREY = 0; WIND.color($('#bx'));
     $('#n').onclick = () => next(true);
   }
 

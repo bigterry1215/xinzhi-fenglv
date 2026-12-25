@@ -1355,7 +1355,7 @@ img.face-l{transform:scaleX(-1)}
 #app[data-grey="1"] :is(.stand:not(.trio) img,.tr-b img){filter:grayscale(.6) brightness(.85)}
 #app[data-reveal] #bx img{animation:beastColor 2s ease-out both}
 @keyframes beastColor{from{filter:grayscale(.9) brightness(.7)}60%{filter:brightness(1.2) drop-shadow(0 0 18px #FFE9A0)}to{filter:none}}
-#app[data-reveal] :is(.line,.bubble,.btn,h2){animation:lateIn .7s ease-out 3s both}
+#app[data-reveal="1"] :is(.line,.bubble,.btn,h2){animation:lateIn .7s ease-out 3s both}
 @keyframes lateIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 /* 灰暗的背景上：直接壓在圖上的字改成米白，進度圓點墊一塊底，草叢也變灰 */
 #app[data-grey="1"] :is(.ap-name,.ch-body > p,.ch-body > h2,.ch-body > .hint,.game > p,.game > h2,.fit > p.hint,.fit > .hint){color:#FFF8EA;text-shadow:0 0 3px #2A2018,0 0 6px #2A2018,0 1px 10px #2A2018}
@@ -1380,3 +1380,17 @@ body.cam #app{will-change:transform}
 .ld-mill .wm-rot{animation-duration:5s;animation-play-state:running}
 .ld-slow{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:12%;margin:0;padding:14px 26px;border-radius:22px;background:#FFFBF0;text-align:center;font:700 17px/1.8 system-ui,sans-serif;color:#5A4330}
 .ld-slow button{margin-top:8px;border:0;border-radius:99px;background:#E0833F;color:#fff;font:inherit;padding:6px 22px}
+
+/* ---------- v1.2.7 重點劇情的運鏡（見 app.js 的 camShot） ---------- */
+/* 透明的一層：鏡頭在動時點哪裡都是略過 */
+.shot-tap{position:fixed;inset:0;z-index:9998;touch-action:manipulation}
+body.shot-q :is(#app .bubble,#app .line,#app .btn,#app .ap-name,#app .ch-top,#app .pg-nav,#app .endp p,.demo-flag,.snd-btn){opacity:0!important;animation:none!important}
+#app[data-shot="done"] :is(.bubble,.line,.btn,.ap-name,.ch-top,.pg-nav,.endp p){animation:shotIn .5s ease-out}
+@keyframes shotIn{from{opacity:0}}
+.seg-wait .seg-new{opacity:0;animation:none}
+/* 葉片亮起來的那一刻：風車後面暈開一圈金光 */
+.mill.seg-glow{position:relative}
+.mill.seg-glow::before{content:"";position:absolute;z-index:-1;left:50%;top:35.7%;width:210px;height:210px;margin:-105px;border-radius:50%;background:radial-gradient(closest-side,#FFFFFF,#FFFDF0 45%,#FFF3BEcc 66%,#FFE9A000);animation:segGlow 2.6s ease-out both;pointer-events:none}
+@keyframes segGlow{0%{opacity:0;transform:scale(.2)}22%{opacity:1;transform:scale(1.15)}65%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
+.seg-glow .seg-new{animation:segOn .5s ease-out both}
+@keyframes segOn{from{opacity:0}}

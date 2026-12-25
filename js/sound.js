@@ -281,7 +281,7 @@ window.SND = (() => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.textContent = '🔈'; b.setAttribute('aria-label', '念給我聽');
       b.onclick = e => { e.stopPropagation(); e.preventDefault(); say(textOf(el), whoOf(el)); };
       el.appendChild(b);
-      if (el.dataset.auto !== undefined && !el.dataset.said) { el.dataset.said = '1'; setTimeout(() => { if (document.body.contains(el)) say(textOf(el), whoOf(el)); }, 350); }
+      if (el.dataset.auto !== undefined && !el.dataset.said) { el.dataset.said = '1'; const go = () => { if (!document.body.contains(el)) return; if (document.body.classList.contains('shot-q')) return setTimeout(go, 150); say(textOf(el), whoOf(el)); }; setTimeout(go, 350); /* 運鏡中先不念，等文字出現 */ }
     });
   }
   new MutationObserver(ms => ms.forEach(m => {

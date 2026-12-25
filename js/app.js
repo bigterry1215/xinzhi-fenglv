@@ -169,6 +169,7 @@ function paginate(root) {
   });
 }
 function show(html, opt = {}) {
+  if (shotStop) shotStop(); delete app.dataset.shot;
   window.scrollTo(0, 0); SND.hush();
   /* v0.8.5：換畫面就把「還沒讀完的句子」計數歸零。之前畫面讀到一半就重畫（例如先點星星），計數會留下來，主要按鈕就永遠不出現 */
   delete app.dataset.pgWait; voiceStop();
@@ -2065,9 +2066,9 @@ function sparkEvent(done) {
   spawn();
   const win = () => {
     over = true; sf.querySelectorAll('.spark').forEach(x => x.remove());
-    sf.classList.add('peek');
     $('#wb').innerHTML = `點掉了！你們好厲害！<br>咦……石頭後面那是誰？`;
-    setTimeout(() => {
+    const peek = () => sf.classList.add('peek');
+    const meet = () => {
       meetBeast('dragon'); beastNames();
       const o = overlay(`<div class="center stack"><img src="${cr.idle}" alt="${esc(cr.name)}" style="width:150px;margin:0 auto" class="shake">
         <div class="bubble" data-who="dragon" data-auto>${esc(cr.first)}</div>
@@ -2077,7 +2078,9 @@ function sparkEvent(done) {
         const o2 = overlay(`<div class="center stack">${wispSay('別怕，牠不是壞龍。牠只是很生氣，氣到停不下來。<br>火星還會一直冒，要讓小焰<b>慢下來</b>才行。我教你們一招！')}<button class="btn" id="ok">好，教我們！</button></div>`);
         o2.querySelector('#ok').onclick = () => { o2.remove(); done(); };
       };
-    }, 900);
+    };
+    /* 先讀到「那是誰？」，鏡頭再拉近石頭，小焰從後面探出頭 */
+    if (!camShot('peek', $('.sf-hide'), { move: 'in', z: Math.max(2.3, app.clientHeight / sf.clientHeight), at: [.5, .3], within: sf, wait: 700, go: 1000, hold: 1300, quiet: false, hit: peek, done: meet })) { peek(); setTimeout(meet, 900); }
   };
 }
 
@@ -2399,6 +2402,7 @@ function runChapter(l, resume, opt = {}) {
   const soft = t => fr0 ? oldNames(t).replace(/(還是)?(好|又有點|有點)(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '有點$3') : again ? oldNames(t).replace(/(還是)?好(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '又有點$2') : t;
   const firstStory = flat.findIndex(x => x.type === 'story');
   R.hold = null; R.handed = null;
+  new Image().src = imgEnd;   /* 平靜後的圖先抓好，鏡頭貼近時不會空白 */
   P()[key] = R;
   const persist = () => { P()[key] = R; save(false); };
   const lastRole = () => { for (let k = R.i - 1; k >= 0; k--) if (flat[k].role) return flat[k].role; return 'guide'; };
@@ -2669,6 +2673,7 @@ function runChapter(l, resume, opt = {}) {
         <div class="bubble big" data-who="${ch.creature}" data-auto style="margin-bottom:8px">${esc(apLine).replace(/\n/g, '<br>')}</div>
         <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`), { cls: 'fullbg' });
       $('#n').onclick = () => next();
+      if (boss && !stamped0) camShot('appear-' + l.id, $('.ap-beast img'), { z: 2.1, hold: 700, back: 1600 });
     },
     landmark(st) {
       let photo = R.data[st.id] && R.data[st.id].photo;
@@ -2783,7 +2788,9 @@ function runChapter(l, resume, opt = {}) {
     const stg = cr.stg || {};
     const says = fr0 ? cr.calmed : becomesFriend ? stg.friend || cr.calmed : (stg.calm || [])[Math.min(1, Math.max(0, after - 1))] || cr.calmed;
     show(frame(Object.assign({}, st), `<div class="beast calm" id="bx"><img src="${imgEnd}" alt=""></div><div class="line hand speak" data-who="${ch.creature}" data-auto>${esc(says)}</div><button class="btn" id="n">太好了！</button>`));
-    sparks($('#bx'), 26); if (GREY) app.dataset.reveal = '1'; GREY = 0; WIND.color($('#bx'));
+    /* 鏡頭先貼近牠恢復顏色，再跟著往外暈開的顏色一起拉遠（跟原本等文字出現的時間一樣長） */
+    const shot = boss && !stamped0 && camShot('calm-' + l.id, $('#bx img'), { z: 2.3, hold: 1200, back: 1900 });
+    sparks($('#bx'), 26); if (GREY) app.dataset.reveal = shot ? 'cam' : '1'; GREY = 0; WIND.color($('#bx'));
     $('#n').onclick = () => next(true);
   }
 
@@ -2808,7 +2815,14 @@ function runChapter(l, resume, opt = {}) {
     show(`<div class="center stack" style="padding-top:12px"><div class="beast calm" id="bx"><img src="${fg.friend || fr0 ? cr.calm : (cr.mid || cr.calm)}" alt=""></div><div class="bubble big" data-who="${ch.creature}" data-auto>${nm(esc(giftLine))}</div>
       ${millHTML(fg.fresh)}<p class="hand" style="font-size:22px">${featherLine(l.zone, fg)}</p>
       <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`, { cls: 'bal endp' });
-    sparks($('#bx')); spinMill();
+    spinMill();
+    /* 鏡頭拉近大風車：新的一格亮起來、風車被風吹得轉一大圈，再拉遠聽心風獸說話 */
+    const mill = $('.mill'), rot = $('.wm-rot'), light = () => {
+      mill.classList.remove('seg-wait'); mill.classList.add('seg-glow'); sparks(document.body, 22);
+      rot.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 2400, delay: 700, easing: 'cubic-bezier(.35,0,.3,1)' }).onfinish = () => { rot.style.animationPlayState = 'running'; };
+    };
+    if (fg.fresh && camShot('blade-' + l.id, $('.windmill'), { move: 'inout', z: 3, at: [.5, 100 / 280], wait: 350, go: 900, hold: 1900, back: 1100, hit: light })) { mill.classList.add('seg-wait'); rot.style.animationPlayState = 'paused'; }
+    else sparks($('#bx'));
     const afterGift = () => {
       show(`<div class="stack" style="padding-top:30px"><div class="line hand">${nm(esc(ch.affirm))}</div>${famScene()}<button class="btn" id="n">下一步</button></div>`, { cls: 'bal endp' });
       $('#n').onclick = afterNote;
@@ -2895,6 +2909,68 @@ async function camOut(ld) {
   /* 動畫沒有回報結束（例如切到別的 App）也不會卡住 */
   await Promise.race([cam.finished, new Promise(r => setTimeout(r, CAM_MS + 1500))]);
   cam.cancel(); app.style.transformOrigin = '';
+}
+
+/* v1.2.7 重點劇情的運鏡：整個畫面對著 el 拉近、拉遠（跟開場同一種鏡頭）。
+   只用在四個地方：石頭後面探出頭的小焰、心風獸現身、平靜下來、葉片亮起來。
+   - key：同一幕每個家庭只播一次，重玩、接著玩都不用等。點一下畫面就略過；開了「減少動態效果」不播。
+   - move：out 從近處拉遠；inout 拉近、停一下、再拉遠；in 拉近後停住（後面會跳出對話框）。
+   - quiet：鏡頭在動時先收起文字和按鈕，配音也等鏡頭停了才念。
+   - at：對準 el 的哪一點 [寬, 高]，心風獸的圖自動對準臉。within：鏡頭不超出這個框（預設是整個畫面）。
+   - hit：鏡頭停在近處時做的事。done：結束（或略過）時做的事。換到別的畫面就直接收掉，不做 done。
+   回傳 false 代表不播，由呼叫的地方照原本的方式進行。 */
+const SHOT_EASE = 'cubic-bezier(.45,0,.2,1)';
+/* 每張心風獸圖上臉的位置（寬、高的比例），鏡頭對著臉 */
+const FACE_AT = { 'dragon-idle': [.72, .32], 'dragon-mid': [.78, .32], 'dragon-calm': [.62, .38], 'giant-idle': [.5, .48], 'giant-mid': [.54, .46], 'giant-calm': [.53, .37], 'ghost-idle': [.55, .44], 'ghost-mid': [.53, .45], 'ghost-calm': [.55, .48], 'vine-idle': [.55, .34], 'vine-mid': [.54, .32], 'vine-calm': [.51, .35], 'keeper-idle': [.54, .36], 'keeper-mid': [.46, .36], 'keeper-calm': [.52, .37] };
+let shotStop = null;
+function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900, hold = 500, back = 1500, quiet = true, hit, done }) {
+  if (!el || !app.animate || HP_REDUCE() || (P().cams || {})[key]) return false;
+  if (shotStop) shotStop();
+  P().cams = Object.assign(P().cams || {}, { [key]: 1 }); save(false);
+  const come = move === 'out' ? 0 : wait + go, total = come + hold + (move === 'in' ? 0 : back), k = ms => ms / total;
+  const far = 'translate(0px,0px) scale(1)', timers = [], t0 = performance.now();
+  let near, cam;
+  /* 量位置、架好鏡頭（先停在第一格） */
+  const aim = () => {
+    if (cam) cam.cancel();
+    fit(); app.style.transformOrigin = '0 0';
+    const box = app.getBoundingClientRect(), b = el.getBoundingClientRect(), W = box.width, H = box.height;
+    const face = el.matches('img') && FACE_AT[(el.src.match(/([a-z]+-[a-z]+)\.webp/) || [])[1]], [fx, fy] = at || face || [.5, .5];
+    /* 圖是正方形，靠下對齊在自己的框裡 */
+    const bw = face ? Math.min(b.width, b.height) : b.width, bh = face ? bw : b.height;
+    const x = b.left - box.left + (b.width - bw) / 2 + bw * fx, y = b.bottom - box.top - bh + bh * fy;
+    /* 目標移到畫面中間偏上；鏡頭不會拍到場景外面 */
+    const e = (within || app).getBoundingClientRect(), lim = (v, n, a, c) => Math.min(-a * z, Math.max(n - c * z, v));
+    near = `translate(${lim(W / 2 - x * z, W, e.left - box.left, e.right - box.left)}px,${lim(H * .45 - y * z, H, e.top - box.top, e.bottom - box.top)}px) scale(${z})`;
+    const frames = move === 'out' ? [] : [{ transform: far, offset: 0 }, { transform: far, offset: k(wait), easing: SHOT_EASE }];
+    frames.push({ transform: near, offset: k(come) }, { transform: near, offset: k(come + hold), easing: SHOT_EASE });
+    if (move !== 'in') frames.push({ transform: far, offset: 1 });
+    cam = app.animate(frames, { duration: total, fill: 'both' }); cam.pause();
+  };
+  aim();
+  const tap = document.createElement('div'); tap.className = 'shot-tap'; tap.setAttribute('aria-hidden', 'true'); document.body.appendChild(tap);
+  document.body.classList.toggle('shot-q', quiet);
+  let over = false, hitDone = false;
+  const doHit = () => { if (hitDone || over) return; hitDone = true; hit && hit(); };
+  const end = play => {
+    if (over) return; if (play) doHit(); over = true; shotStop = null;
+    timers.forEach(clearTimeout); tap.remove(); document.body.classList.remove('shot-q'); cam.cancel();
+    if (quiet) app.dataset.shot = 'done';
+    const rest = () => { app.style.transformOrigin = ''; fitSoon(); };
+    /* 對話框蓋上來時，鏡頭在後面退回原位 */
+    if (play && move === 'in') { const out = app.animate([{ transform: near }, { transform: far }], { duration: 600, easing: SHOT_EASE }); out.onfinish = out.oncancel = rest; } else rest();
+    if (play && done) done();
+  };
+  shotStop = () => end(false);
+  /* 剛按完按鈕的連點不算略過 */
+  tap.onclick = () => { if (performance.now() - t0 > 350) end(true); };
+  /* 圖還沒好就先等一下（最多 0.7 秒），鏡頭才不會對著空白 */
+  const im = el.matches('img') ? el : el.querySelector('img');
+  Promise.race([im && im.decode ? im.decode().catch(() => {}) : null, new Promise(r => setTimeout(r, 700))]).then(() => {
+    if (over) return; aim(); cam.play();   /* 圖載入後位置可能不同，重量一次 */
+    timers.push(setTimeout(doHit, come), setTimeout(() => end(true), total));
+  });
+  return true;
 }
 
 /* 內容覆蓋：正式模式從試算表讀最新內容 */

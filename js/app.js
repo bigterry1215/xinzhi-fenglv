@@ -2869,10 +2869,7 @@ function loaderOut() {
   /* 至少讓小風車轉一下（1 秒），載入很快時才不會一閃而過 */
   const min = new Promise(r => setTimeout(r, Math.max(0, 1000 - performance.now())));
   Promise.race([Promise.all([min, fonts, ...[...urls].filter(Boolean).map(img)]), new Promise(r => setTimeout(r, 5000))]).then(() => {
-    /* 小風車滑到開場風車的位置再淡出，看起來是同一座風車 */
-    const from = ld.querySelector('.windmill'), to = $('.kv-mill2 .windmill'), m = ld.querySelector('.ld-mill');
-    if (from && to) { const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(); if (f.width && t.width) m.style.transform = `translate(${t.left - f.left}px,${t.top - f.top}px) scale(${t.width / f.width})`; }
-    ld.classList.add('out'); setTimeout(() => ld.remove(), 1400);
+    ld.classList.add('out'); setTimeout(() => ld.remove(), 1200);
   });
 }
 

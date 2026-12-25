@@ -1203,9 +1203,17 @@ const WORLD = {
     vine:  { c: [322, 300], deco: 'tree' },
     cross: { c: [200, 425], deco: 'gate' }
   },
-/* v1.2.2 每個領地排成一組：心風獸在上、名牌在中間、據點圖釘整齊排一列在下（以前圖釘散開，會壓到名牌和角色）。at 是名牌中心 */
+/* v1.2.2 每個領地排成一組：心風獸在上、名牌在中間、據點圖釘散在周圍的地形上（以前會壓到名牌和角色）。at 是名牌中心 */
   at: { mist: [102, 92], fire: [298, 92], moss: [84, 308], vine: [316, 308], cross: [200, 434] },
-  pinAt(z, i, n) { const per = 5, row = Math.floor(i / per), m = Math.min(per, n - row * per), a = this.at[z]; return [a[0] + (i % per - (m - 1) / 2) * 38, a[1] + 34 + row * 34]; }
+/* 圖釘順著地形高低錯落（v1.2.2 使用者指定：不要排得太整齊），彼此、名牌、心風獸都不重疊。每區 4 個；之後加據點就接在後兩個備用位置 */
+  spots: {
+    mist:  [[38, 58], [64, 132], [118, 142], [168, 112], [162, 58], [24, 104]],
+    fire:  [[236, 106], [280, 134], [334, 130], [362, 72], [238, 60], [376, 118]],
+    moss:  [[28, 346], [78, 360], [126, 347], [150, 298], [28, 272], [118, 378]],
+    vine:  [[252, 302], [282, 350], [332, 346], [370, 358], [374, 274], [306, 378]],
+    cross: [[126, 414], [152, 471], [210, 476], [266, 446], [276, 404], [106, 452]]
+  },
+  pinAt(z, i) { const a = this.spots[z]; return a[i % a.length]; }
 };
 function worldSVG() {
   const zc = id => Z(id).color;
@@ -1269,7 +1277,7 @@ function goMap() {
     const head = `<button class="zone-label" data-z="${z.id}" style="left:${lx / WORLD.W * 100}%;top:${ly / WORLD.H * 100}%;background:${z.color}">${esc(z.name)}</button>
       ${cr ? `<img class="zone-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}" style="left:${lx / WORLD.W * 100}%;top:${(ly - 10) / WORLD.H * 100}%">` : ''}`;
     return head + locs.map((l, i) => {
-      const [px, py] = WORLD.pinAt(z.id, i, locs.length);
+      const [px, py] = WORLD.pinAt(z.id, i);
       const c = cnt(l.id);
       return `<button class="pin-b ${l.active ? '' : 'off'} ${done(l.id) ? 'done' : locDoing(l.id) ? 'doing' : ''}" style="left:${px / WORLD.W * 100}%;top:${py / WORLD.H * 100}%;background:${z.color}" data-l="${l.id}" aria-label="${esc(l.name)}${done(l.id) ? '（完成）' : locDoing(l.id) ? '（進行中）' : ''}">${zIcon(l.zone)}${locDoing(l.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}${c != null ? `<span class="cnt">${c}</span>` : ''}</button>`;
     }).join('');

@@ -591,7 +591,7 @@ function createCharacters(done) {
   const P0 = C.PROFILE, prev = S.avatar || {};
   const g = Object.assign({ title: '', other: '', gender: '', age: '' }, prev.guide || {});
   const prevKids = kidsOf(prev);
-  const ks = prevKids.length ? prevKids.map(x => Object.assign({ name: '', gender: '', age: 7 }, x)) : [{ name: (S.team && S.team.kid) || '', gender: '', age: 7 }];
+  const ks = prevKids.length ? prevKids.map(x => Object.assign({ name: '', gender: '', age: 5 }, x)) : [{ name: (S.team && S.team.kid) || '', gender: '', age: 5 }];
   let cur = 0;
   if (g.title && !P0.titles.includes(g.title)) { g.other = g.title; g.title = '其他'; }
   /* v1.2.4 一頁只問一件事，點了就到下一題。qs 是目前要問的題目，q 是第幾題 */
@@ -619,7 +619,7 @@ function createCharacters(done) {
     const [lo, hi] = P0.kidAge, k = ks[cur];
     if (it.age) { $('#am').onclick = () => { k.age = Math.max(lo, k.age - 1); $('#av').textContent = k.age; }; $('#ap').onclick = () => { k.age = Math.min(hi, k.age + 1); $('#av').textContent = k.age; }; }
     const bk = $('#b'); if (bk) bk.onclick = () => { if (q === 3 && cur) { if (!ks[cur].name) ks.splice(cur, 1); cur = ks.length - 1; q = 6; } else q--; s1(); };
-    const add = $('#add'); if (add) add.onclick = () => { ks.push({ name: '', gender: '', age: k.age }); cur = ks.length - 1; q = 3; s1(); };
+    const add = $('#add'); if (add) add.onclick = () => { ks.push({ name: '', gender: '', age: 5 }); cur = ks.length - 1; q = 3; s1(); };
     $$('[data-del]').forEach(b => b.onclick = () => { ks.splice(+b.dataset.del, 1); cur = Math.min(cur, ks.length - 1); s1(); });
     const n = $('#n'); if (n) n.onclick = () => {
       if (isOther) { g.other = $('#oti').value.trim(); if (!g.other) return $('#er').textContent = '請寫下孩子怎麼叫你。'; }

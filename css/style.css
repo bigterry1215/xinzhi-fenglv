@@ -1334,8 +1334,24 @@ img.face-l{transform:scaleX(-1)}
 .wind{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
 .wind.on{opacity:1;transition:opacity .5s}
 /* 地圖上還沒去過的領地：薄霧慢慢飄 */
-.wm-fog::before,.wm-fog::after{content:"";position:absolute;width:62%;aspect-ratio:1;background:url(../assets/fx/fog.webp) center/contain no-repeat;opacity:.55;animation:wmFog 16s ease-in-out infinite alternate}
+.wm-fog::before,.wm-fog::after{content:"";position:absolute;width:62%;aspect-ratio:1;background:url(../assets/fx/fog.webp) center/contain no-repeat;opacity:.72;animation:wmFog 5s ease-in-out infinite alternate}
 .wm-fog::before{left:-2%;top:-6%}
-.wm-fog::after{right:0;bottom:-12%;width:52%;opacity:.45;animation-duration:21s;animation-direction:alternate-reverse}
-@keyframes wmFog{from{transform:translateX(-14%)}to{transform:translateX(30%) scale(1.08)}}
+.wm-fog::after{right:0;bottom:-12%;width:52%;opacity:.66;animation-duration:6.5s;animation-direction:alternate-reverse}
+@keyframes wmFog{from{transform:translateX(-24%)}to{transform:translateX(52%) scale(1.14)}}
 @media (prefers-reduced-motion:reduce){.wm-fog::before,.wm-fog::after{animation:none}}
+/* 飄過整張地圖的雲；地名和圖釘在雲上面 */
+.wm-cloud{position:absolute;left:-46%;top:20%;width:44%;aspect-ratio:1.5;background:url(../assets/fx/fog.webp) center/100% 100% no-repeat;opacity:.75;pointer-events:none;animation:wmCloud 15s linear infinite}
+.wm-cloud.b{top:47%;width:36%;animation-duration:19s;animation-delay:-9s}
+.wm-cloud.c{top:72%;width:40%;animation-duration:17s;animation-delay:-5s}
+@keyframes wmCloud{to{transform:translateX(420%)}}
+@media (prefers-reduced-motion:reduce){.wm-cloud{display:none}}
+/* 灰暗的領地裡，心風獸也沒什麼顏色；平靜下來先是牠恢復顏色，再一圈圈往外擴散，最後才出現對話 */
+#app[data-grey="1"] :is(.stand:not(.trio) img,.tr-b img){filter:grayscale(.6) brightness(.85)}
+#app[data-reveal] #bx img{animation:beastColor 2s ease-out both}
+@keyframes beastColor{from{filter:grayscale(.9) brightness(.7)}60%{filter:brightness(1.2) drop-shadow(0 0 18px #FFE9A0)}to{filter:none}}
+#app[data-reveal] :is(.line,.bubble,.btn,h2){animation:lateIn .7s ease-out 3s both}
+@keyframes lateIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+/* 灰暗的背景上：直接壓在圖上的字改成米白，進度圓點墊一塊底，草叢也變灰 */
+#app[data-grey="1"] :is(.ap-name,.ch-body > p,.ch-body > h2,.ch-body > .hint,.game > p,.game > h2,.fit > p.hint,.fit > .hint){color:#FFF8EA;text-shadow:0 0 3px #2A2018,0 0 6px #2A2018,0 1px 10px #2A2018}
+#app[data-grey="1"] .ch-dots{background:#FFF8EAe6;border-radius:99px;padding:5px 12px}
+#app[data-grey="1"]:not([data-reveal]) :is(.stand-in,.tr-b,.ap-beast,.beast)::after{filter:grayscale(.75) brightness(.8)}

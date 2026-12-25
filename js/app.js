@@ -131,8 +131,9 @@ function beastTalk(src, alt = '', cls = '', imgCls = '') {
 /* ---------- 長段落分句（v0.8，第 8 點） ----------
    一段話太長時，先只顯示前面一兩句，按「下一句」才看到下一句；這段讀完之前，畫面上的主要按鈕先藏起來。
    切在句號、驚嘆號、問號、刪節號和換行之後，太短的句子會跟下一句併在一起。 */
-const PG_MAX = 34, PG_MIN = 46;
-const PG_SEL = '.bubble, .story-text, .wisp-bubble, .taskcard .gd, .clue p';
+const PG_MAX = 24, PG_MIN = 32;   /* v1.2.4 一次只放一句 */
+const PG_SEL = '.bubble, .story-text, .wisp-bubble, .taskcard .gd, .clue p, .line';
+
 const visLen = h => h.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, '.').length;
 function splitSentences(html) {
   const parts = html.replace(/([。！？!?]」?|……」?|<br\s*\/?>)/g, '$1\u0001').split('\u0001').map(x => x.replace(/^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/g, '')).filter(x => visLen(x));
@@ -183,11 +184,17 @@ const sceneHTML = (img, key = '') => `<div class="stand" aria-hidden="true"><div
 const famScene = () => S.avatar ? `<div class="stand fam" aria-hidden="true"><div class="stand-in">${KIDS().slice(0, 2).map(k => A.person(k, 'kid')).join('')}${A.person(S.avatar.guide, 'guide')}</div></div>` : '';
 /* 章節和委託進行中的畫面：自己有大圖的（氣球、數一數、摸摸頭、蓋章）就把大圖放中間，其他的請心風獸站在中間 */
 function placeScene() {
-  const b = $('.ch-body'), im = $('.mini-beast img'); if (!b || !im) return;
-  if (b.querySelector('.balloon-wrap, .stamp-panel, .cohold, .tap-big, .face-pair, .beast, .reply')) return b.classList.add('mid');
-  const at = [...b.children].find(x => x.matches('.moods, .choices, .btn, label.btn'));
-  const src = im.getAttribute('src'), key = Object.keys(C.CREATURES).find(k => ['idle', 'mid', 'calm'].some(v => C.CREATURES[k][v] === src)) || '';
-  const t = document.createElement('template'); t.innerHTML = sceneHTML(src, key);
+  const b = $('.ch-body'), im = $('.scene-src'); if (!b || !im) return;
+  /* 「聊一聊」放在主要按鈕旁邊 */
+  const tk = b.querySelector(':scope > .chat-b'), main = [b.querySelector(':scope > #go'), b.querySelector(':scope > #n') || b.querySelector(':scope > label.btn')].filter(Boolean);
+  if (tk && main.length) { const row = document.createElement('div'); row.className = 'b-row'; main[0].before(row); row.append(tk, ...main); }
+  if (b.querySelector('.balloon-wrap, .stamp-panel, .cohold, .tap-big, .face-pair, .beast, .note-paper, .selfie-box')) return b.classList.add('mid');
+  const at = [...b.children].find(x => x.matches('.moods, .choices, .sizes, .skill3, .skill-how, .hunt, .goals, .snail-track, .rec-wrap, .b-row, .btn, label.btn'));
+  const { src, key, role } = im.dataset;
+  const kids = !S.avatar || role === 'guide' ? [] : role === 'both' ? KIDS().slice(0, 2) : [KIDS()[CUR == null ? 0 : CUR] || KIDS()[0]].filter(Boolean);
+  const fam = S.avatar ? (role === 'kid' ? '' : A.person(S.avatar.guide, 'guide')) + kids.map(k => A.person(k, 'kid')).join('') : '';
+  const t = document.createElement('template');
+  t.innerHTML = `<div class="stand trio n${kids.length}" aria-hidden="true"><div class="tr-in">${fam}<div class="tr-b sc-${key}"><img src="${src}" alt=""></div></div></div>`;
   b.insertBefore(t.content, at || null);
 }
 /* 一屏原則：每個畫面都不用往下捲。版面先設計成放得下；萬一手機比較矮（或字比較多），
@@ -418,35 +425,35 @@ function startCleared() {
 }
 
 function register() {
-  show(`${back()}<h2>建立旅隊</h2>
-  <div class="role-ribbon both">大人和孩子一起想</div>
-  <p class="hint">先問問孩子：我們的旅隊要叫什麼？大人和孩子一起討論，想好再寫下來。</p>
-  <form id="f">
-    <label for="tn">旅隊名稱（以後就用它進入遊戲）</label><input id="tn" maxlength="12" required placeholder="一起想的隊名">
-    <p class="hint">每一隊的名字都不一樣，名字被用過的話會請你換一個。</p>
-    <label for="pn">設一個 4 位數密碼</label><input id="pn" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-    <p class="hint">忘記密碼也沒關係，請社工老師幫你重設。</p>
-    <p class="err" id="er"></p>
-    <button class="btn">建立旅隊</button>
-  </form>`);
-  $('[data-go]').onclick = login;
-  $('#f').onsubmit = async e => {
+  /* v1.2.4 一頁只問一件事：先取名字，再設密碼 */
+  let name = '';
+  const askName = err => {
+    show(`${back()}<div class="q1"><h2>我們的旅隊叫什麼？</h2><form id="f"><input id="tn" maxlength="12" autocomplete="off" aria-label="旅隊名稱" placeholder="一起想一個" value="${esc(name)}"><p class="err" id="er">${esc(err || '')}</p><button class="btn">下一步</button></form></div>`, { cls: 'bal' });
+    $('[data-go]').onclick = login;
+    $('#f').onsubmit = e => { e.preventDefault(); name = $('#tn').value.trim(); if (!name) return $('#er').textContent = '請幫旅隊取個名字。'; askPin(); };
+  };
+  const askPin = () => {
+    show(`${back()}<div class="q1"><h2>設 4 個數字的密碼</h2><form id="f" novalidate><input id="pn" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="4 位數密碼"><p class="err" id="er"></p><button class="btn">建立旅隊</button></form></div>`, { cls: 'bal' });
+    $('[data-go]').onclick = () => askName();
+    $('#f').onsubmit = make;
+  };
+  const make = async e => {
     e.preventDefault();
-    const v = id => $('#' + id).value.trim();
-    if (!v('tn')) return $('#er').textContent = '請幫旅隊取個名字。';
-    if (!/^\d{4}$/.test(v('pn'))) return $('#er').textContent = '密碼要是 4 個數字。';
+    const pin = $('#pn').value.trim();
+    if (!/^\d{4}$/.test(pin)) return $('#er').textContent = '密碼要是 4 個數字。';
     const b = $('#f .btn'); b.disabled = true; b.textContent = '建立中…';
     try {
-      const r = await API.call('register', { teamName: v('tn'), kidName: '', pin: v('pn') });
+      const r = await API.call('register', { teamName: name, kidName: '', pin });
       S = { session: { token: r.token, teamName: r.team.name }, team: r.team, avatar: null, progress: blank() };
       ls.set('session', S.session); ls.set('lastTeam', r.team.name); save(false); entered = true;
-      const o = overlay(`<div class="center stack"><h2>旅隊建立好了！</h2><p>以後進入遊戲要用這兩個，請拍照或寫下來：</p>
-        <p class="hint">旅隊名稱（帳號）</p><p class="hand" style="font-size:34px;margin:0">${esc(r.team.name)}</p>
-        <p class="hint">密碼</p><p class="hand" style="font-size:40px;letter-spacing:.3em;margin:0">${esc(v('pn'))}</p>
-        <p class="hint">這支手機會記住旅隊名稱。忘記密碼的話，請社工老師幫你重設。</p><button class="btn">我記好了</button></div>`);
+      const o = overlay(`<div class="center stack"><h2>拍照記下來</h2>
+        <p class="hint">旅隊名稱</p><p class="hand" style="font-size:34px;margin:0">${esc(r.team.name)}</p>
+        <p class="hint">密碼</p><p class="hand" style="font-size:40px;letter-spacing:.3em;margin:0">${esc(pin)}</p>
+        <button class="btn">我記好了</button></div>`);
       o.querySelector('.btn').onclick = () => { o.remove(); boot(); };
-    } catch (err) { $('#er').textContent = err.message; b.disabled = false; b.textContent = '建立旅隊'; }
+    } catch (err) { if (/名|隊/.test(err.message) && !/密碼/.test(err.message)) return askName(err.message); $('#er').textContent = err.message; b.disabled = false; b.textContent = '建立旅隊'; }
   };
+  askName();
 }
 
 function login() {
@@ -455,12 +462,12 @@ function login() {
   show(`${back()}<h2>進入旅隊</h2>
   <form id="f"><label for="tn">旅隊名稱</label><input id="tn" required maxlength="12" autocomplete="username" placeholder="例如：小星星隊" value="${esc(saved)}">
   <label for="pn">4 位數密碼</label><input id="pn" class="pin" type="password" inputmode="numeric" maxlength="4" required autocomplete="current-password" value="${esc(pin0)}">
-  <label class="remember"><input type="checkbox" id="rm" ${saved || !ls.get('forgetTeam', false) ? 'checked' : ''}> 這支手機記住旅隊名稱</label>
-  <label class="remember"><input type="checkbox" id="rp" ${pin0 ? 'checked' : ''}> 也記住密碼（下次直接進入）</label>
-  <p class="hint" id="rpw" style="margin:2px 0 0" ${pin0 ? '' : 'hidden'}>拿到這支手機的人都能進入你們的旅隊，借手機前可以先取消。</p>
+  <label class="remember"><input type="checkbox" id="rm" ${saved || !ls.get('forgetTeam', false) ? 'checked' : ''}> 記住旅隊名稱</label>
+  <label class="remember"><input type="checkbox" id="rp" ${pin0 ? 'checked' : ''}> 記住密碼</label>
+  <p class="hint" id="rpw" style="margin:2px 0 0" ${pin0 ? '' : 'hidden'}>借別人手機前，記得取消。</p>
   <p class="err" id="er" style="margin:4px 0"></p><button class="btn">進入遊戲</button></form>
   <button class="btn ghost" id="fg" style="min-height:40px">忘記密碼？</button>
-  <div class="login-more"><p class="hint center" style="margin:0 0 6px">還沒有旅隊？</p>
+  <div class="login-more">
     <div class="row"><button class="btn soft" id="b-new">建立新旅隊</button></div></div>`);
   $('[data-go]').onclick = welcome; $('#fg').onclick = recover; $('#b-new').onclick = register;
   if (saved && !pin0) setTimeout(() => $('#pn') && $('#pn').focus(), 50);
@@ -556,10 +563,9 @@ function storyPages(pages, opt, done) {
     SND.bgm('story'); if (i) SND.sfx('page');
     const text = opt.duo ? p.text.replace('小旅人和嚮導', `${kidsName()}和${guideName()}`) : p.text;
     const last = i === pages.length - 1;
-    const btn = opt.duo ? '我們出發！' : last && opt.first ? '換我們上場：建立角色' : last && opt.endBtn ? opt.endBtn : '下一頁';
+    const btn = opt.duo ? '我們出發！' : last && opt.first ? '換我們上場' : last && opt.endBtn ? opt.endBtn : '下一頁';
     show(`<div class="pro ${p.scene}"><div class="scene pro-scene ${p.scene === 'village' || p.scene === 'duo' ? '' : 'grey'}"><div class="sun"></div><div class="layer far">${A.layers.far}</div><div class="layer mid">${A.layers.mid}</div><div class="layer near ${p.scene === 'village' ? '' : 'still'}">${A.layers.near}</div><div class="pro-mill">${A.windmill(ZONE_ORDER.map(z => ({ color: Z(z).color, n: p.scene === 'village' ? 3 : 0 })))}</div>${art(p.scene)}</div>
-      <div class="pro-box"><div class="role-ribbon guide">${opt.duo ? esc(guideName()) + '念給' + esc(kidsName()) + '聽' : '大人念給孩子聽'}</div>
-      ${opt.first && i === 0 ? '<p class="hint center" style="margin:0">第一步：先一起聽故事</p>' : ''}
+      <div class="pro-box">
       <p class="story-text hand">${esc(text)}</p>
       ${pages.length > 1 ? `<div class="dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div></div>`, { cls: 'profull' });
@@ -585,57 +591,43 @@ function createCharacters(done) {
   const P0 = C.PROFILE, prev = S.avatar || {};
   const g = Object.assign({ title: '', other: '', gender: '', age: '' }, prev.guide || {});
   const prevKids = kidsOf(prev);
-  const ks = prevKids.length ? prevKids.map(x => Object.assign({ name: '', gender: '', age: 7 }, x)) : [{ name: (S.team && S.team.kid) || '', gender: '', age: 7 }];
+  const ks = prevKids.length ? prevKids.map(x => Object.assign({ name: '', gender: '', age: 5 }, x)) : [{ name: (S.team && S.team.kid) || '', gender: '', age: 5 }];
   let cur = 0;
   if (g.title && !P0.titles.includes(g.title)) { g.other = g.title; g.title = '其他'; }
-  let step = 0;
-  const chips = (list, val, key) => `<div class="opts">${list.map(v => `<button type="button" class="${val === v ? 'on' : ''}" data-${key}="${esc(String(v))}">${esc(String(v))}</button>`).join('')}</div>`;
-  const head = n => `<div class="steps"><i class="on"></i><i class="${n > 0 ? 'on' : ''}"></i><i class="${n > 1 ? 'on' : ''}"></i></div>`;
+  /* v1.2.4 一頁只問一件事，點了就到下一題。qs 是目前要問的題目，q 是第幾題 */
+  let q = 0;
+  const chips = (list, val) => `<div class="opts big">${list.map(v => `<button type="button" class="${String(val) === String(v) ? 'on' : ''}" data-v="${esc(String(v))}">${esc(String(v))}</button>`).join('')}</div>`;
+  const kidLabel = () => ks[cur].name || '小旅人';
+  const qs = () => [
+    { h: '孩子平常叫你什麼？', note: '社工老師看得到', chips: P0.titles, get: () => g.title, set: v => { g.title = v; }, other: true },
+    { h: '你的性別', chips: P0.genders, get: () => g.gender, set: v => { g.gender = v; } },
+    { h: '你的年齡', chips: P0.adultAges, get: () => g.age, set: v => { g.age = v; } },
+    { h: ks.length > 1 ? `第 ${cur + 1} 位小旅人叫什麼？` : '小旅人叫什麼？', input: '例如：小米', max: 8, get: () => ks[cur].name, set: v => { ks[cur].name = v; }, err: '請幫小旅人取個名字。' },
+    { h: `${kidLabel()}的性別`, chips: P0.genders, get: () => ks[cur].gender, set: v => { ks[cur].gender = v; } },
+    { h: `${kidLabel()}幾歲？`, age: true, get: () => ks[cur].age },
+    { h: '還有別的小旅人嗎？', more: true }
+  ];
   const s1 = () => {
-    show(`${head(0)}<div class="role-ribbon guide">大人填</div><h2>嚮導是誰？</h2>
-      <p class="hint" style="margin:2px 0">陪孩子出發的大人就是「嚮導」，遊戲會用這個稱謂叫你。這頁社工老師看得到。</p>
-      <label>孩子平常叫你</label>${chips(P0.titles, g.title, 't')}
-      <div id="ot" ${g.title === '其他' ? '' : 'hidden'}><input id="oti" maxlength="6" placeholder="例如：乾媽、奶奶" value="${esc(g.other)}"></div>
-      <label>性別</label>${chips(P0.genders, g.gender, 'g')}
-      <label>年齡</label>${chips(P0.adultAges, g.age, 'a')}
-      <p class="err" id="er"></p><button class="btn" id="n">下一步：小旅人</button>`);
-    $$('[data-t]').forEach(b => b.onclick = () => { g.title = b.dataset.t; g.other = ($('#oti') || {}).value || g.other; s1(); });
-    $$('[data-g]').forEach(b => b.onclick = () => { g.other = $('#oti').value; g.gender = b.dataset.g; s1(); });
-    $$('[data-a]').forEach(b => b.onclick = () => { g.other = $('#oti').value; g.age = b.dataset.a; s1(); });
-    $('#n').onclick = () => {
-      g.other = $('#oti').value.trim();
-      if (!g.title) return $('#er').textContent = '請選一個稱謂。';
-      if (g.title === '其他' && !g.other) return $('#er').textContent = '請寫下孩子怎麼叫你。';
-      if (!g.gender) return $('#er').textContent = '請選性別，不想說可以選「不想透露」。';
-      if (!g.age) return $('#er').textContent = '請選年齡。';
-      step = 1; s2();
-    };
-  };
-  const s2 = () => {
+    const list = qs(), it = list[q], next = () => { q++; s1(); };
+    const isOther = it.other && g.title === '其他';
+    const body = it.chips ? chips(it.chips, it.get()) + (isOther ? `<input id="oti" maxlength="6" placeholder="例如：乾媽、奶奶" value="${esc(g.other)}" style="margin-top:12px">` : '')
+      : it.input ? `<input id="kn" maxlength="${it.max}" autocomplete="off" placeholder="${it.input}" value="${esc(it.get())}">`
+      : it.age ? `<div class="age-step big"><button type="button" id="am" aria-label="少一歲">－</button><b id="av">${it.get()}</b><span>歲</span><button type="button" id="ap" aria-label="多一歲">＋</button></div>`
+      : `<div class="kid-list">${ks.map((k, i) => `<div><b class="hand">${esc(k.name)}</b><span>${k.age} 歲</span>${ks.length > 1 ? `<button type="button" data-del="${i}" aria-label="拿掉${esc(k.name)}">✕</button>` : ''}</div>`).join('')}</div>${ks.length < 3 ? '<button type="button" class="btn soft" id="add">＋ 再加一位</button>' : ''}`;
+    show(`${q ? '<button class="btn ghost back" id="b">← 上一步</button>' : ''}<div class="q1"><div class="ch-dots">${list.map((_, k) => `<i class="${k < q ? 'd' : k === q ? 'o' : ''}"></i>`).join('')}</div><h2>${esc(it.h)}</h2>${it.note ? `<p class="hint center" style="margin:0">${it.note}</p>` : ''}${body}<p class="err" id="er"></p>${!it.chips || isOther || it.get() ? `<button class="btn" id="n">${it.more ? '沒有了，去打扮' : '下一步'}</button>` : ''}</div>`, { cls: 'bal' });
+    $$('[data-v]').forEach(b => b.onclick = () => { it.set(b.dataset.v); it.other && g.title === '其他' ? s1() : next(); });
     const [lo, hi] = P0.kidAge, k = ks[cur];
-    show(`${head(1)}<div class="role-ribbon both">大人和孩子一起填</div><h2>小旅人是誰？</h2>
-      <p class="hint" style="margin:2px 0">用平常叫的小名就好。兄弟姊妹可以每人一個角色（最多 3 位）。</p>
-      ${ks.length > 1 ? `<div class="seg kid-tabs">${ks.map((x, i) => `<button type="button" data-kt="${i}" class="${i === cur ? 'on' : ''}">${esc(x.name || '第 ' + (i + 1) + ' 位')}</button>`).join('')}</div>` : ''}
-      <label for="kn">${ks.length > 1 ? `第 ${cur + 1} 位小旅人的名字` : '小旅人的名字'}</label><input id="kn" maxlength="8" placeholder="例如：小米" value="${esc(k.name)}">
-      <label>性別</label>${chips(P0.genders, k.gender, 'g')}
-      <label>幾歲</label><div class="age-step"><button type="button" id="am" aria-label="少一歲">－</button><b id="av">${k.age}</b><span>歲</span><button type="button" id="ap" aria-label="多一歲">＋</button></div>
-      <div class="row" style="margin-top:10px">${ks.length < 3 ? '<button type="button" class="btn soft" id="add">＋ 再加一位</button>' : ''}${ks.length > 1 ? '<button type="button" class="btn soft" id="del">拿掉這位</button>' : ''}</div>
-      <p class="err" id="er"></p><div class="row" style="margin-top:8px"><button class="btn soft" id="b" style="flex:0 0 30%">上一步</button><button class="btn" id="n">下一步：打扮</button></div>`);
-    const keep = () => { k.name = $('#kn').value.trim(); };
-    $$('[data-g]').forEach(b => b.onclick = () => { keep(); k.gender = b.dataset.g; s2(); });
-    $$('[data-kt]').forEach(b => b.onclick = () => { keep(); cur = +b.dataset.kt; s2(); });
-    $('#am').onclick = () => { k.age = Math.max(lo, k.age - 1); $('#av').textContent = k.age; };
-    $('#ap').onclick = () => { k.age = Math.min(hi, k.age + 1); $('#av').textContent = k.age; };
-    const add = $('#add'); if (add) add.onclick = () => { keep(); ks.push({ name: '', gender: '', age: k.age }); cur = ks.length - 1; s2(); };
-    const del = $('#del'); if (del) del.onclick = () => { ks.splice(cur, 1); cur = Math.max(0, cur - 1); s2(); };
-    $('#b').onclick = () => { keep(); s1(); };
-    $('#n').onclick = () => {
-      keep();
+    if (it.age) { $('#am').onclick = () => { k.age = Math.max(lo, k.age - 1); $('#av').textContent = k.age; }; $('#ap').onclick = () => { k.age = Math.min(hi, k.age + 1); $('#av').textContent = k.age; }; }
+    const bk = $('#b'); if (bk) bk.onclick = () => { if (q === 3 && cur) { if (!ks[cur].name) ks.splice(cur, 1); cur = ks.length - 1; q = 6; } else q--; s1(); };
+    const add = $('#add'); if (add) add.onclick = () => { ks.push({ name: '', gender: '', age: 5 }); cur = ks.length - 1; q = 3; s1(); };
+    $$('[data-del]').forEach(b => b.onclick = () => { ks.splice(+b.dataset.del, 1); cur = Math.min(cur, ks.length - 1); s1(); });
+    const n = $('#n'); if (n) n.onclick = () => {
+      if (isOther) { g.other = $('#oti').value.trim(); if (!g.other) return $('#er').textContent = '請寫下孩子怎麼叫你。'; }
+      if (it.input) { const v = $('#kn').value.trim(); if (!v) return $('#er').textContent = it.err; it.set(v); }
+      if (!it.more) return next();
+      /* 中途按上一步離開、還沒填完的小旅人，先回去補 */
       const bad = ks.findIndex(x => !x.name || !x.gender);
-      if (bad >= 0) {
-        if (bad !== cur) { cur = bad; s2(); }
-        return $('#er').textContent = !ks[bad].name ? '請幫小旅人取個名字。' : '請選性別，不想說可以選「不想透露」。';
-      }
+      if (bad >= 0) { cur = bad; q = ks[bad].name ? 4 : 3; return s1(); }
       s3();
     };
   };
@@ -651,7 +643,7 @@ function createCharacters(done) {
       S.avatar = av;
       if (S.team) S.team.kid = joinNames(av.kids.map(x => x.name));
       save(); done();
-    }, s2);
+    }, s1);
   };
   s1();
 }
@@ -663,8 +655,8 @@ function travelerCard(next) {
       ${KIDS().map(k => `<div class="id-row"><div class="id-pic">${A.person(k, 'kid')}</div><div><b class="hand">${esc(k.name)}</b><small>小旅人・${esc(String(k.age))} 歲</small></div></div>`).join('')}
       <div class="id-row"><div class="id-pic">${A.person(a.guide, 'guide')}</div><div><b class="hand">${esc(a.guide.title)}</b><small>嚮導・${esc(a.guide.age)}</small></div></div>
       <div class="id-foot">${esc((S.team && S.team.name) || '')}　出發日 ${new Date().toLocaleDateString('zh-TW')}</div></div>
-    <p class="hint">這些資料會存在你們的護照裡，讓故事叫對你們的名字。社工老師看得到稱謂、性別和年齡，用來了解參加的家庭，看不到孩子說的話和錄音。之後在「家」可以換裝。</p>
-    <button class="btn">收好旅人證，出發</button></div>`);
+    ${iBtn('社工老師看得到稱謂、性別和年齡，用來了解參加的家庭，看不到孩子說的話和錄音。|之後在「家」可以換裝。')}
+    <button class="btn">出發</button></div>`);
   o.querySelector('.btn').onclick = () => { o.remove(); next(); };
 }
 
@@ -694,12 +686,11 @@ function avatarEditor(first, given, onDone, onBack) {
       outfit: () => `<div class="opts">${C.AVATAR.outfit.map(c => `<button class="sw ${a.outfit === c ? 'on' : ''}" data-k="outfit" data-v="${c}" style="background:${c}" aria-label="衣服顏色"></button>`).join('')}</div>`
     };
     show(`${first ? (given ? '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>' : '') : back('house')}<h2>${first ? '打扮我們的角色' : '換裝'}</h2>
-    ${given ? '<p class="hint">已依剛剛填的資料先配好一套，想怎麼改都可以，外型不必跟性別一樣。</p>' : ''}
     <div class="preview${kl.length > 1 ? ' many' : ''}">${kl.map(k => A.person(k, 'kid')).join('')}${A.person(av.guide, 'guide')}</div>
     <div class="seg">${kl.map((k, i) => `<button data-w="k${i}" class="${who === 'k' + i ? 'on' : ''}">${esc(k.name || '小旅人')}</button>`).join('')}<button data-w="guide" class="${who === 'guide' ? 'on' : ''}">${esc((av.guide && av.guide.title) || '嚮導')}</button></div>
     <div class="av-cats">${CATS.map(([k, t]) => `<button data-cat="${k}" class="${cat === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="av-opts">${OPT[cat]()}</div>
-    <div style="margin-top:12px" class="stack"><button class="btn" id="ok">${given ? '完成，發旅人證' : '完成'}</button>${onBack ? '<button class="btn ghost" id="bk">上一步</button>' : ''}</div>`);
+    <div style="margin-top:12px" class="stack"><button class="btn" id="ok">${given ? '完成' : '完成'}</button>${onBack ? '<button class="btn ghost" id="bk">上一步</button>' : ''}</div>`);
     const bk = $('#bk'); if (bk) bk.onclick = onBack;
     $$('[data-w]').forEach(b => b.onclick = () => { who = b.dataset.w; draw(); });
     $$('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; draw(); });
@@ -732,11 +723,25 @@ function tutorial() {
 
 /* 嚮導的紀錄：每個任務各有一題跟任務有關的提示（note: { by, q, ph }）。
    by:'kid' = 請孩子說、嚮導照著記；by:'guide' = 嚮導寫下自己的觀察。沒有設定時用通用題。 */
+/* v1.2.4 筆記頁先放第一個問題，其他的收進「？」 */
+function noteQ(q) {
+  const t = String(q || '').replace(/^請小旅人說一說：/, ''), i = t.indexOf('？');
+  return i < 0 ? { short: t, rest: '' } : { short: t.slice(0, i + 1), rest: t.slice(i + 1).trim() };
+}
+/* 給嚮導的話（可以問的問題、小提醒）平常收起來，點「聊一聊」或「？」才打開；用 | 分段，第一段是問題時字比較大 */
+const iBtn = t => `<button type="button" class="chat-i" data-chat="${esc(t)}" aria-label="說明">？</button>`;
+const chatBtn = (q, tip) => q || tip ? `<button type="button" class="chat-b" data-q="${esc(q || '')}" data-chat="${esc(tip || '')}"><span>💬</span><small>聊一聊</small></button>` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-chat]'); if (!b) return;
+  e.preventDefault();
+  const o = overlay(`<div class="stack chat-pop">${b.dataset.q ? `<p class="hint">可以這樣問</p><p class="hand chat-q">「${esc(b.dataset.q)}」</p>` : ''}${b.dataset.chat.split('|').filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('')}<button class="btn" id="ok">知道了</button></div>`);
+  o.querySelector('#ok').onclick = () => o.remove();
+});
 function noteBox(n, id = 'nt') {
   n = n || { by: 'kid', q: '請小旅人說一說：今天他發現了什麼？把他說的話記下來。', ph: '例如：我發現慢慢來也可以做得很好' };
   const kid = n.by !== 'guide';
-  const hint = `至少 ${NOTE_MIN} 個字才能送出，孩子不想說也可以照實寫。<b class="ncount" data-for="${id}">0 / ${NOTE_MIN}</b><br>社工老師也會看到這段筆記。`;
-  return `<div class="note-paper"><b>${kid ? '✏️ 記下小旅人說的話' : '👀 嚮導的觀察筆記'}</b><p class="note-q">${esc(n.q)}</p><textarea id="${id}" maxlength="100" placeholder="${esc(n.ph || '')}"></textarea>${voiceBtn(id)}<p class="hint">${hint}</p></div>`;
+  const { short, rest } = noteQ(n.q);
+  return `<div class="note-paper big-mic"><p class="note-q hand">${esc(short)}</p>${voiceBtn(id)}<textarea id="${id}" maxlength="100" placeholder="${esc(n.ph || '')}"></textarea><p class="hint"><b class="ncount" data-for="${id}">0 / ${NOTE_MIN}</b>　至少 ${NOTE_MIN} 個字<button type="button" class="chat-i" data-chat="${esc([kid ? '請小旅人說，嚮導照著記。' : '嚮導寫下自己看到的。', rest, '孩子不想說也可以照實寫。社工老師也會看到這段筆記。'].filter(Boolean).join('|'))}" aria-label="說明">？</button></p></div>`;
 }
 /* ---------- 必須完成（v0.5.0） ----------
    正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲不能跳過（v1.1.1 起只有長按標題進來的示範隊能跳過）。
@@ -750,7 +755,7 @@ const NOTE_MIN = 10;
    不支援的手機：改成錄一段音（最長 60 秒），錄音只存在這支手機，框框裡自動寫一句「已錄音」讓筆記可以送出。 */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-const voiceBtn = id => (SR || canRec()) ? `<button type="button" class="vbtn" data-voice="${id}"><span>🎤</span>${SR ? '用說的（會變成文字）' : '用說的（錄音）'}</button><audio class="vplay" data-for="${id}" controls hidden></audio>` : '';
+const voiceBtn = id => (SR || canRec()) ? `<button type="button" class="vbtn" data-voice="${id}"><span>🎤</span>用說的</button><audio class="vplay" data-for="${id}" controls hidden></audio>` : '';
 const VOICE = { stop: null };
 function voiceStop() { if (VOICE.stop) { const f = VOICE.stop; VOICE.stop = null; try { f(); } catch (e) {} } }
 function voiceSet(t, v) {
@@ -768,7 +773,7 @@ function voiceStart(b) {
     r.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         ended = true; off();
-        if (canRec()) { b.dataset.noSr = 1; b.innerHTML = '<span>🎤</span>用說的（錄音）'; toast('這支手機不能把話變成文字，改成錄音：再按一次 🎤'); }
+        if (canRec()) { b.dataset.noSr = 1; b.innerHTML = '<span>🎤</span>用說的'; toast('這支手機不能把話變成文字，改成錄音：再按一次 🎤'); }
         else toast('沒有拿到麥克風權限，用打的就好');
       } else if (e.error === 'no-speech') toast('沒有聽到聲音，再按一次 🎤 試試看');
     };
@@ -1195,9 +1200,10 @@ function soothePlay(o, k, b, s) {
 
 function installTip() {
   if (window.matchMedia('(display-mode: standalone)').matches) return;
-  const o = overlay(`<div class="stack"><h2>把心之風旅放到手機桌面</h2>
-  <p><b>Android（Chrome）：</b>按右上角「⋮」→「加到主畫面」或「安裝應用程式」。</p>
-  <p><b>iPhone（Safari）：</b>按下方「分享」→「加入主畫面」。</p>
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), and = /Android/.test(navigator.userAgent);
+  const row = (t, a, b) => `<p class="inst">${t ? `<b>${t}</b>` : ''}<span>${a}</span>→<span>${b}</span></p>`;
+  const o = overlay(`<div class="stack center"><h2>放到手機桌面</h2>
+  ${ios ? '' : row(and ? '' : 'Android', '右上角 ⋮', '加到主畫面')}${and ? '' : row(ios ? '' : 'iPhone', '下方 分享', '加入主畫面')}
   ${window._bip ? '<button class="btn" id="ins">一鍵安裝</button>' : ''}<button class="btn soft" id="ok">知道了</button></div>`);
   const i = o.querySelector('#ins'); if (i) i.onclick = async () => { window._bip.prompt(); o.remove(); };
   o.querySelector('#ok').onclick = () => o.remove();
@@ -1342,9 +1348,9 @@ function zonePage(zone) {
   setBg(zone);
   const z = Z(zone), spots = zoneSpots(zone), cr = C.CREATURES[z.creature], lead = spots.find(x => x.lead) || spots[0], ch = CH(lead);
   const did = x => P().stamps.some(s => s.id === x.id), n = Math.min(3, spotsDone(zone)), who = esc(metNamed(z.creature) ? cr.nick : cr.name);
-  const goal = n >= 3 ? `${who}已經是好朋友了` : n ? `再去 ${3 - n} 個地點，${who}就會變成好朋友` : zone === ZONE_ORDER[ZONE_ORDER.length - 1] ? '先選 1 個地點出發' : '先選 1 個地點出發，完成就開放下一個領地';
+  const goal = n >= 3 ? `${who}是好朋友了！` : n ? `再去 ${3 - n} 個就變好朋友` : '選一個地點出發';
   show(`${back()}<div class="taskcard has-beast" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(zone)}${esc(z.name)}＝${esc(z.town || '')}</span>
-    <div class="big hand">${esc(ch ? ch.title : z.name)}</div><div style="font-size:17px">${esc(ch ? ch.sub : z.sel)}</div><img class="tc-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}"></div>
+    <div class="big hand">${esc(ch ? ch.title : z.name)}</div><img class="tc-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}"></div>
   <div class="z-goal"><span class="z-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">${i < n ? '✓' : ''}</i>`).join('')}</span><b>${goal}</b></div>
   <div class="rows">${spots.map(x => `<button class="loc" data-l="${x.id}"><span class="dot" style="background:${did(x) ? 'var(--ok)' : z.color}">${did(x) ? '✓' : zIcon(zone)}${!did(x) && locDoing(x.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}</span><span><b>${esc(x.name)}${!did(x) && locDoing(x.id) ? ' <span class="doing-tag">進行中</span>' : ''}</b><small>${quickTag(x)}</small></span></button>`).join('')}</div>`, { nav: 'go', cls: 'bal zonep' });
   $('[data-go]').onclick = () => go('home');
@@ -1368,15 +1374,15 @@ function locPage(id) {
   show(`${back()}<div class="taskcard loc-head" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}</span><div class="big hand">${esc(l.name)}</div>${quickTag(l)}${l.safe ? `<p class="lh-safe">⚠️ ${esc(l.safe)}</p>` : ''}
     <div class="lh-btns"><a class="navi" href="${nav}" target="_blank" rel="noopener">🧭 導航</a><button type="button" class="navi soft" id="fac">ℹ️ 地點資訊</button></div></div>
   ${sceneHTML(beastImg(z.creature), z.creature)}
-  ${!unlocked ? `<div class="card loc-main"><h3>到了嗎？</h3>${codeOnly ? '' : `<button class="btn" id="gps">📍 我們到了！</button><p class="hint" id="gpsm">在據點附近按一下，就能開始任務。</p>`}
-    <details class="tip" id="cd" ${codeOnly || lockLeft ? 'open' : ''}><summary>🔑 ${codeOnly ? '輸入現場密語' : '定位不行？改用密語'}</summary><p class="hint" style="margin:0 0 4px">社工給的密語，或密語卡上的 6 位數（每組用一次）${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
+  ${!unlocked ? `<div class="card loc-main">${codeOnly ? '' : `<button class="btn" id="gps">📍 我們到了！</button><p class="hint" id="gpsm"></p>`}
+    <details class="tip" id="cd" ${codeOnly || lockLeft ? 'open' : ''}><summary>🔑 ${codeOnly ? '輸入現場密語' : '改用密語'}</summary><p class="hint" style="margin:0 0 4px">社工老師給的密語${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
     <input id="code" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="現場密語" ${lockLeft ? 'disabled' : ''}><p class="err" id="er" style="margin:4px 0">${lockLeft ? `錯太多次了，請 ${Math.ceil(lockLeft / 60000)} 分鐘後再試。` : ''}</p>
     <button class="btn soft" id="ul" ${lockLeft ? 'disabled' : ''}>解鎖</button></details></div>`
-  : CH(l) ? `<div class="card loc-main"><small class="lm-ch">${esc(CH(l).title)}</small><h3>${esc(CH(l).sub)}</h3><p class="hint">大約 ${CH(l).minutes} 分鐘${stamped ? '・已完成' : resume ? '・上次玩到一半' : ''}</p><button class="btn" id="ch">${stamped ? '再玩一次' : resume ? '繼續這一章' : '開始這一章'}</button></div>`
+  : CH(l) ? `<div class="card loc-main"><h3>${esc(CH(l).sub)}</h3><p class="hint">⏱ ${CH(l).minutes} 分鐘${stamped ? '・已完成' : resume ? '・上次玩到一半' : ''}</p><button class="btn" id="ch">${stamped ? '再玩一次' : resume ? '繼續這一章' : '開始這一章'}</button></div>`
   : `<h3 style="margin-top:18px">三個任務</h3>${l.tasks.map((t, i) => `<button class="loc" data-t="${i}"><span class="dot" style="background:${tasks[i] ? 'var(--ok)' : z.color}">${tasks[i] ? '✓' : i + 1}</span><span><b>${esc(t.title)}</b><small>${tasks[i] ? '完成了・' + esc(MOOD(tasks[i].mood)?.name || '') : '還沒做'}</small></span></button>`).join('')}
     ${stamped ? `<div class="card center" style="margin-top:10px">${stampHTML({ type: 'site', zone: l.zone, name: l.name }, '')}<p>這裡的章已經蓋好了！</p></div>`
     : `<button class="btn" id="bs" ${doneAll ? '' : 'disabled'}>${doneAll ? C.CREATURES[z.creature]?.name + '出現了！去安撫牠' : '完成三個任務，心風獸就會出現'}</button>`}`}
-  ${others ? `<button type="button" class="more-spots" id="ot">看${esc(z.name)}的其他地點<span>完成 ${Math.min(3, spotsDone(l.zone))} / 3 ›</span></button>` : ''}`, { nav: 'go', cls: 'bal' });
+  ${others ? `<button type="button" class="more-spots" id="ot">其他地點<span>${Math.min(3, spotsDone(l.zone))} / 3 ›</span></button>` : ''}`, { nav: 'go', cls: 'bal' });
   $('[data-go]').onclick = () => go('go');
   const ot = $('#ot'); if (ot) ot.onclick = () => zonePage(l.zone);
   $('#fac').onclick = () => facSheet(l, unlocked || stamped);
@@ -1552,20 +1558,17 @@ const bladeSnap = zone => ({ on: bladeOn(zone), friend: !!((P().friends || {})[z
 function featherLine(zone, g) {
   const z = Z(zone), cr = C.CREATURES[z.creature], nm2 = esc(cr ? cr.name : '心風獸');
   const left = 3 - g.after;
-  if (g.friend) return `${nm2}的葉片 3 格全亮了！牠完全平靜下來，變成你們的好朋友。`;
-  if (g.fresh && g.fresh.j === 0) return `${nm2}的葉片轉起來了！${esc(z.name)}還有 ${left} 個據點等你們。`;
-  if (g.fresh) return `${nm2}的葉片亮了第 ${g.after} 格，轉得更快了！${left ? `再 ${left} 個據點，${nm2}就會完全平靜下來。` : ''}`;
+  if (g.friend) return `${nm2}的葉片全亮了！`;
+  if (g.fresh) return left ? `葉片亮了！再 ${left} 個據點` : '葉片亮了！';
   return '';
 }
 function bladeReward(zone, accI, cb) {
   const z = Z(zone), cr = C.CREATURES[z.creature], it = C.AVATAR.accItems[accI];
-  const part = (C.AVATAR.accSlots.find(x => x[0] === it.slot) || [])[1];
   /* 只換這個部位，其他部位的配飾照戴 */
   const worn = k => Object.assign({}, k, { acc: undefined, wear: Object.assign({}, A.wearOf(k), { [it.slot]: accI }) });
-  const o = overlay(`<div class="center stack"><h2>${esc(cr ? cr.name : '心風獸')}送你們一份禮物</h2><img class="gift-icon" src="assets/acc/${accI}.webp" alt="${esc(it.name)}">
-    <p>謝謝你們陪我！${KIDS().length > 1 ? `每一位小旅人都有一個<b>${esc(it.name)}</b>，${esc(kidsName())}一人一個。` : `這個<b>${esc(it.name)}</b>送給${esc(kidsName())}。`}<br><span class="hint">${accI === "cloudcape" ? "披在肩上" : "戴在" + esc(part)}，原本的配飾不用拿下來。</span></p>
+  const o = overlay(`<div class="center stack"><img class="gift-icon" src="assets/acc/${accI}.webp" alt=""><h2>${esc(cr ? cr.name : '心風獸')}送你們${esc(it.name)}！</h2>
     <div class="reward-person">${KIDS().map(k => A.person(worn(k), 'kid')).join('')}</div>
-    <button class="btn" id="wear">${KIDS().length > 1 ? '大家一起戴上' : '讓' + esc(kidsName()) + '戴上'}</button><button class="btn soft" id="no">先收進衣櫃</button></div>`);
+    <button class="btn" id="wear">${KIDS().length > 1 ? '大家一起戴上' : '戴上'}</button><button class="btn soft" id="no">先收起來</button></div>`);
   spinMill(o); celebrate(o.querySelector('.card'));
   o.querySelector('#wear').onclick = () => { KIDS().forEach(k => { k.wear = worn(k).wear; k.acc = undefined; }); save(); o.remove(); cb(); };
   o.querySelector('#no').onclick = () => { o.remove(); cb(); };
@@ -1573,30 +1576,16 @@ function bladeReward(zone, accI, cb) {
 /* 圖鑑卡：3 格全亮後解鎖。內容取自心風獸設定和牠那一章學的事 */
 function dexCard(zone) {
   const z = Z(zone), cr = C.CREATURES[z.creature]; if (!cr) return '';
-  const lead = C.LOCATIONS.find(l => l.zone === zone && l.lead), ch = lead && STORY.CHAPTERS[lead.id];
   const at = ((P().friends || {})[zone]) || Date.now();
-  return `<div class="dex" style="--c:${z.color}"><div class="dex-top"><span>${zIcon(zone)} 心風獸圖鑑・${esc(z.name)}</span><small>${new Date(at).toLocaleDateString('zh-TW')} 成為好朋友</small></div>
+  return `<div class="dex" style="--c:${z.color}"><div class="dex-top"><span>${zIcon(zone)} ${esc(z.name)}</span><small>${new Date(at).toLocaleDateString('zh-TW')} 成為好朋友</small></div>
     <img src="${cr.calm}" alt="${esc(cr.name)}"><h3>${esc((cr.species || '') + (cr.nick || cr.name))}</h3>
-    <dl><dt>住在</dt><dd>${esc(z.name)}（${esc(z.town || '')}）</dd><dt>以前的心情</dt><dd>${esc(cr.feel || '')}</dd><dt>我們一起練習</dt><dd>${esc(ch ? ch.skill : z.sel)}</dd><dt>牠的口頭禪</dt><dd>${esc(cr.catch || '')}</dd></dl>
     <p class="dex-say">「${esc((cr.stg && cr.stg.friend) || cr.calmed)}」</p></div>`;
-}
-function dexLocked(zone) {
-  const z = Z(zone), cr = C.CREATURES[z.creature]; if (!cr) return '';
-  const row = (ok, t) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</li>`;
-  const did = id => P().stamps.some(s => s.id === id);
-  return `<div class="dex locked" style="--c:${z.color}"><div class="dex-top"><span>${zIcon(zone)} 心風獸圖鑑・${esc(z.name)}</span></div>
-    <img src="${cr.idle}" alt="" class="sil"><p><b>${esc(z.name)}任選 3 個據點完成，${esc(cr.name)}就會變成好朋友，解鎖圖鑑卡</b></p>
-    <ul class="dex-need">${zoneSpots(zone).map(l => row(did(l.id), l.name)).join('')}</ul>
-</div>`;
 }
 function friendReward(zone, cb) {
   const z = Z(zone), cr = C.CREATURES[z.creature];
   P().friends = P().friends || {}; if (!P().friends[zone]) { P().friends[zone] = Date.now(); save(false); }
   SND.sfx('chime');
-  const o = overlay(`<div class="center stack"><h2>${esc(cr.name)}變成你們的好朋友了！</h2>
-    <p>${esc(z.name)}的 3 個據點，你們都陪牠走過了。${esc(cr.name)}要搬到風之家跟你們一起住，還把自己的圖鑑卡送給你們。</p>
-    ${dexCard(zone)}<p class="hint">圖鑑卡收在護照「${esc(z.name)}」那一頁。</p>
-    <button class="btn" id="ok">收進護照</button></div>`);
+  const o = overlay(`<div class="center stack"><img src="${cr.calm}" alt="" class="big-pic"><h2>${esc(cr.name)}變成你們的好朋友了！</h2><button class="btn" id="ok">太好了</button></div>`);
   celebrate(o.querySelector('.card'));
   o.querySelector('#ok').onclick = () => { o.remove(); cb(); };
 }
@@ -1616,14 +1605,14 @@ function useLamp() { const E = lamp(); if (E.n >= C.LANTERN.max) E.t = Date.now(
 const lampMax = () => C.LANTERN.max;
 const lampLeft = () => lamp().n;
 const nextRefillMin = () => { const E = lamp(); return E.n >= C.LANTERN.max ? 0 : Math.max(1, Math.ceil((E.t + REFILL - Date.now()) / 60e3)); };
-const lampHTML = () => `<div class="lamp energy"><span class="en-face">${S.avatar ? A.person(S.avatar.kid, 'kid') : ''}</span><b>${esc(kidsName())}的元氣</b><span class="flames">${[...Array(lampMax())].map((_, k) => `<i class="${k < lampLeft() ? 'on' : ''}"></i>`).join('')}</span>
-  <small>${lampLeft() ? `還能做 ${lampLeft()} 封委託（一封用 1 格元氣）` : '元氣用完了'}${nextRefillMin() ? `・再 ${nextRefillMin()} 分鐘補 1 格` : ''}</small></div>`;
+const lampHTML = () => `<div class="lamp energy"><span class="en-face">${S.avatar ? A.person(S.avatar.kid, 'kid') : ''}</span><b>元氣</b><span class="flames">${[...Array(lampMax())].map((_, k) => `<i class="${k < lampLeft() ? 'on' : ''}"></i>`).join('')}</span>
+  ${lampLeft() || !nextRefillMin() ? '' : `<small>再 ${nextRefillMin()} 分鐘補 1 格</small>`}</div>`;
 
 /* ---------- 功能一步一步開放 ---------- */
 const FEATURES = [
-  { id: 'pass', when: () => P().stamps.some(s => s.type === 'site'), icon: '📖', title: '護照開放了！', text: '第一個區域大印章已經蓋在護照裡。之後每完成一封委託，也會蓋上一個小小的委託章。', btn: '去看護照', to: () => go('pass') },
-  { id: 'walk', when: () => P().stamps.some(s => s.type === 'site'), icon: '✉️', title: '風信箱開放了！', text: '心風獸開始寄信給你們了！不用到據點，隨時可以用手機幫牠們一點小忙。每封委託用掉 1 格元氣，完成會學到一張技能卡，收在「背包」裡。', btn: '打開風信箱', to: () => walk() },
-  { id: 'village', when: () => (P().errands || []).length > 0, icon: '🏘️', title: '風車村開放了！', text: '其他旅隊也在幫心風獸。在風車村可以看到大家一起讓風車轉了多少，還能互相送貼紙加油。', btn: '去風車村看看', to: () => go('village') }
+  { id: 'pass', when: () => P().stamps.some(s => s.type === 'site'), icon: '📖', title: '護照開放了！', btn: '去看護照', to: () => go('pass') },
+  { id: 'walk', when: () => P().stamps.some(s => s.type === 'site'), icon: '✉️', title: '風信箱開放了！', btn: '打開風信箱', to: () => walk() },
+  { id: 'village', when: () => (P().errands || []).length > 0, icon: '🏘️', title: '風車村開放了！', btn: '去風車村看看', to: () => go('village') }
 ];
 const feat = id => { const f = FEATURES.find(x => x.id === id); return !f || f.when(); };
 function announce() {
@@ -1631,7 +1620,7 @@ function announce() {
   const f = FEATURES.find(x => x.when() && !seen.includes(x.id));
   if (!f) return false;
   seen.push(f.id); save(false);
-  const o = overlay(`<div class="center stack"><div class="unlock-ic">${f.icon}</div><span class="badge" style="align-self:center">新功能</span><h2>${esc(f.title)}</h2><p>${esc(f.text)}</p><button class="btn" id="g">${esc(f.btn)}</button><button class="btn soft" id="l">等一下再看</button></div>`);
+  const o = overlay(`<div class="center stack"><div class="unlock-ic">${f.icon}</div><h2>${esc(f.title)}</h2><button class="btn" id="g">${esc(f.btn)}</button><button class="btn soft" id="l">等一下再看</button></div>`);
   o.querySelector('#g').onclick = () => { o.remove(); f.to(); };
   o.querySelector('#l').onclick = () => { o.remove(); announce(); };
   return true;
@@ -1663,22 +1652,21 @@ function skillCardHTML(id, info = {}) {
   const k = C.SKILLS[id], h = skills()[id] || { lv: 1, uses: 0 }, z = Z(k.zone), lv2 = h.lv >= 2;
   const head = info.fresh ? '學到新技能！' : info.up ? '技能升級：加強版！' : '';
   return `${head ? `<h2 class="center" style="margin:0">${head}</h2>` : ''}<div class="skill-card${lv2 ? ' lv2' : ''}" style="--c:${z.color}">
-    <div class="sk-head"><span>${zIcon(k.zone)}技能卡</span>${lv2 ? '<b class="sk-plus">加強版</b>' : ''}</div><b class="hand sk-name">${esc(k.name)}</b>
-    <p><small>什麼時候用</small>${esc(k.when)}</p><p><small>怎麼做</small>${esc(k.how)}</p>
-    ${lv2 ? `<p class="sk-up"><small>加強版</small>${esc(k.plus)}</p>` : ''}</div>`;
+    <div class="sk-ic">${SK_IC[id] || '🃏'}</div><b class="hand sk-name">${esc(k.name)}</b>${lv2 ? ' <b class="sk-plus">加強版</b>' : ''}
+    <p>${esc(k.how)}</p>${iBtn([`${k.when}可以用。`, lv2 ? `加強版：${k.plus}` : `生活中用過就按「我們用了」，用 ${C.SKILL_UP} 次會升級成加強版。`].join('|'))}</div>`;
 }
 /* 背包：技能卡。一屏原則，一次放 2 張，用上一頁／下一頁翻 */
 function backpack() {
   const sk = skills(), ids = Object.keys(C.SKILLS), have = ids.filter(id => sk[id]);
-  const pg = paged('bag', have, 5);
+  const pg = paged('bag', have, 6);
   show(`<div class="top"><h1>背包</h1><span class="badge">技能卡 ${have.length} / ${ids.length}</span></div>
-    ${have.length ? `<p class="hint" style="margin:4px 0 8px">點一張技能卡，看看怎麼做。</p><div class="rows">` + pg.items.map(id => { const k = C.SKILLS[id], z = Z(k.zone);
-      return `<button class="loc sk-row" data-sk="${id}"><span class="dot" style="background:${z.color}">${zIcon(k.zone)}</span><span><b>${esc(k.name)}${sk[id].lv >= 2 ? ' <span class="sk-plus">加強版</span>' : ''}</b><small>${esc(k.when)}</small></span><span class="go">›</span></button>`; }).join('') + '</div>' + (pg.items.length < 4 ? famScene() : '') + pg.bar
-      : '<div class="card center"><div style="font-size:40px">🎒</div><b>背包還是空的</b><p class="hint">打開風信箱做一封委託，就能學到第一張技能卡。</p></div>' + famScene()}`, { nav: 'bag', cls: 'bal' });
+    ${have.length ? `<div class="sk-grid">` + pg.items.map(id => { const k = C.SKILLS[id], z = Z(k.zone);
+      return `<button data-sk="${id}" style="--c:${z.color}"><span>${SK_IC[id] || '🃏'}</span><b class="hand">${esc(k.name)}</b>${sk[id].lv >= 2 ? '<i class="sk-plus">加強版</i>' : ''}</button>`; }).join('') + '</div>' + (pg.items.length < 5 ? famScene() : '') + pg.bar
+      : '<div class="card center"><div style="font-size:40px">🎒</div><b>背包還是空的</b></div>' + famScene()}`, { nav: 'bag', cls: 'bal' });
   bindPager(backpack);
   $$('[data-sk]').forEach(b => b.onclick = () => {
     const id = b.dataset.sk, h = sk[id];
-    const o = overlay(`${skillCardHTML(id)}<button class="btn" id="us">🙌 我們用了${h.lv < 2 ? `（${Math.min(h.uses || 0, C.SKILL_UP)} / ${C.SKILL_UP}）` : ''}</button><p class="hint center" style="margin:8px 0 0">${h.lv < 2 ? `生活中用過就按一下，用 ${C.SKILL_UP} 次會升級。` : `已經用了 ${h.uses || 0} 次。`}到據點也能出這張卡幫心風獸。</p><button class="btn ghost" id="kx">關閉</button>`);
+    const o = overlay(`${skillCardHTML(id)}<button class="btn" id="us">🙌 我們用了${h.lv < 2 ? `（${Math.min(h.uses || 0, C.SKILL_UP)} / ${C.SKILL_UP}）` : ''}</button><button class="btn ghost" id="kx">關閉</button>`);
     o.querySelector('#kx').onclick = () => o.remove();
     o.querySelector('#us').onclick = () => { o.remove(); used(id); };
     fitSoon();
@@ -1748,42 +1736,37 @@ function walk() {
   const M = mailbox(), flew = M.flew; M.flew = 0; save(false);
   const letters = M.letters.map(l => ({ e: STORY.ERRANDS.find(x => x.id === l.id), at: l.at })).filter(x => x.e);
   const run = P().erun;
-  const letter = (e, big) => {
+  const letter = e => {
     const z = Z(e.zone), cr = C.CREATURES[e.creature], did = done.some(d => d.id === e.id);
     const at = (letters.find(x => x.e.id === e.id) || {}).at;
-    return `<button class="letter ${big ? 'big' : ''}" data-e="${e.id}" style="--c:${z.color}">
-      <img src="${siteDone(e.zone) ? (cr.mid || cr.idle) : cr.idle}" alt=""><span class="lt"><small>${esc(z.name)}・${esc(cr.name)}的委託${did ? '・做過了' : ''}</small><b>${esc(e.title)}</b><small>⏱ 約 ${e.minutes} 分鐘${at ? `<span class="fly">　🍃 再 ${hm(minsLeft(at + MAIL_LIFE))}飛走</span>` : ''}</small></span></button>`;
+    return `<button class="mail1" data-e="${e.id}" style="--c:${z.color}"><img src="${siteDone(e.zone) ? (cr.mid || cr.idle) : cr.idle}" alt=""><b class="hand">${esc(e.title)}</b><small>⏱ ${e.minutes} 分鐘${did ? '　✓ 做過了' : ''}${at ? `　🍃 ${hm(minsLeft(at + MAIL_LIFE))}後飛走` : ''}</small></button>`;
   };
+  /* v1.2.4 一次只看一封信，左右翻 */
+  const pg = paged('mail', letters, 1);
   show(`<div class="top"><h1>風信箱</h1></div>
-    <p class="hint">選一封信，在家或路上就能幫心風獸一點小忙。</p>
     ${lampHTML()}
-    ${run ? `<button class="btn soft" id="rs">繼續上次沒做完的「${esc((STORY.ERRANDS.find(e => e.id === run.loc) || {}).title || '')}」（不用再花元氣）</button>` : ''}
-    ${flew ? `<div class="card flew">🍃 有 ${flew} 封信隨風飛走了，沒關係，下一封快來囉！</div>` : ''}
-    ${letters.length ? `<h3>信箱裡的信（${letters.length} / ${MAIL_MAX}）</h3>${letters.map((x, i) => letter(x.e, i === 0)).join('')}` : '<div class="card center empty-mail"><div style="font-size:42px">📭</div><b>信箱現在空空的</b></div>'}
-    ${letters.length < MAIL_MAX ? `<p class="hint center">✉️ 下一封信大約 ${hm(minsLeft(M.nextAt))}後送到</p>` : '<p class="hint center">信箱滿了（最多 3 封），先拆一封吧！</p>'}
-    ${C.ZONES.map(z => C.CREATURES[z.creature]).filter(c => c && !metBeast(Object.keys(C.CREATURES).find(k => C.CREATURES[k] === c))).map(c => `<div class="letter locked-letter"><img src="${c.idle}" alt=""><span class="lt"><b>還沒認識的心風獸</b><small>${c.by ? '完成' + esc(C.CREATURES[c.by].nick || '') + '的據點，就會收到牠的信' : ''}</small></span></div>`).slice(0, 1).join('')}
-    ${famScene()}`, { nav: 'mail', cls: 'bal' });
+    ${run ? '<button class="btn soft" id="rs">▶ 繼續上次的委託</button>' : ''}
+    ${letters.length ? pg.items.map(x => letter(x.e)).join('') + pg.bar : `<div class="card center empty-mail"><div style="font-size:64px">📭</div><b>還沒有新的信</b><p class="hint">✉️ ${hm(minsLeft(M.nextAt))}後送到</p></div>${famScene()}`}`, { nav: 'mail', cls: 'bal mailp' });
+  if (flew) toast(`🍃 有 ${flew} 封信飛走了，下一封快來囉！`);
+  bindPager(walk);
   $$('[data-e]').forEach(b => b.onclick = () => errandIntro(STORY.ERRANDS.find(e => e.id === b.dataset.e)));
   const rs = $('#rs'); if (rs) rs.onclick = () => { const e = STORY.ERRANDS.find(x => x.id === run.loc); if (e) runErrand(e, run); };
   announce();
 }
 function lampOut() {
   const o = overlay(`<div class="center stack"><div class="unlock-ic">😴</div><h2>元氣用完囉</h2>
-    <p>今天已經幫心風獸很多忙了！元氣會自己慢慢補回來，<b>再 ${nextRefillMin()} 分鐘</b>就有 1 格。</p>
-    <p class="hint">先放下手機，去喝口水、抱一抱，等一下再來。</p>
-    <button class="btn" id="c">好，等一下再來</button></div>`);
+    <p>再 <b>${nextRefillMin()} 分鐘</b>就有 1 格</p>
+    <button class="btn" id="c">好</button></div>`);
   o.querySelector('#c').onclick = () => { o.remove(); home(); };
 }
 function errandIntro(e) {
   setBg('meadow');
   const z = Z(e.zone), cr = C.CREATURES[e.creature];
   show(nm(`${back()}<div class="envelope" style="--c:${z.color}"><div class="seal">${zIcon(e.zone)}</div>
-    <small>${esc(z.name)}・${esc(z.sel)}</small><div class="big hand">${esc(e.title)}</div><div>寄件者：${esc(cr.name)}</div></div>
+    <div class="big hand">${esc(e.title)}</div></div>
     ${beastTalk(siteDone(e.zone) ? (cr.mid || cr.idle) : cr.idle, cr.name, '', 'env-beast')}
-    <div class="card"><div class="role-ribbon guide mini">給嚮導</div>
-      <p>⏱ 大約 <b>${e.minutes} 分鐘</b></p><p>📍 ${esc(e.where)}</p>
-      <details class="tip"><summary>💡 這封信在練習什麼</summary><p>🔗 ${esc(e.link)}</p><p>看色帶就知道輪到誰，照著念就好。</p>${friendDone(e.zone) ? `<p>${esc(friendAgainLine(e.creature))}，${esc(cr.name)}是你們的好朋友，一起幫幫牠。</p>` : ''}<p>${errandState().some(d => d.id === e.id) ? '這封做過了，再做一次技能卡會升級成加強版。' : '第一次做這封，會學到一張新的技能卡。'}</p></details></div>
-    <div class="stack" style="margin-top:10px"><button class="btn" id="go">用 1 格元氣，拆開信</button></div>`), { nav: 'mail', cls: 'bal envp' });
+    <div class="card facts"><p>⏱ <b>${e.minutes} 分鐘</b></p><p>📍 ${esc(e.where)}</p></div>
+    <div class="b-row">${chatBtn('', [`這封信在練習：${e.link}`, friendDone(e.zone) ? `${friendAgainLine(e.creature)}，${cr.name}是你們的好朋友，一起幫幫牠。` : '', errandState().some(d => d.id === e.id) ? '這封做過了，再做一次技能卡會升級成加強版。' : '第一次做這封，會學到一張新的技能卡。', '拆開信會用掉 1 格元氣。'].filter(Boolean).join('|'))}<button class="btn" id="go">拆開信</button></div>`), { nav: 'mail', cls: 'bal envp' });
   $('[data-go]').onclick = () => walk();
   $('#go').onclick = () => { if (!lampLeft()) return lampOut(); useLamp(); takeLetter(e.id); runErrand(e, null); };
 }
@@ -1798,14 +1781,13 @@ function runErrand(e, resume) {
     addMemory({ id: 'E-' + Date.now(), zone: e.zone, title: '委託：' + e.title, mood: d.mood, photo, community: true, words: Object.keys(d).filter(k => k.startsWith('words_')).map(k => d[k]).filter(Boolean), creature: cr.name });
     save();
     API.call('checkin', { kind: 'foot', place: '委託：' + e.title, zone: e.zone, mood: d.mood || 'calm', text: '' }).catch(() => {});
-    const times = errandState().filter(x => x.id === e.id).length;
-    const fr = friendDone(e.zone);
-    const change = `${sk ? skillCardHTML(sk.id, sk) : ''}<p class="hint">${fr ? `${esc(cr.name)}又平靜下來了。` : `${esc(cr.name)}還在等你們去${esc(Z(e.zone).name)}的據點，3 個據點都完成就會變成好朋友。`}收進故事書「我們幫過的忙」・這封幫了 ${times} 次</p>`;
-    show(`<div class="center stack" style="padding-top:12px"><div class="reply big"><img src="${fr ? cr.calm : (cr.mid || cr.calm)}" alt=""><div class="bubble">${esc(e.thanks)}</div></div>
-      ${change}
-      <div class="foot-got">${stampHTML(P().stamps[P().stamps.length - 1])}<span>護照蓋上了「${esc(e.title)}」委託章</span></div>
+    const fr = friendDone(e.zone), k = sk && C.SKILLS[sk.id];
+    /* v1.2.4 只留道謝、學到的卡和委託章；怎麼用這張卡在背包裡看 */
+    show(`<div class="center stack" style="padding-top:12px"><div class="line hand speak" data-who="${e.creature}" data-auto>${esc(e.thanks)}</div>
+      <div class="beast calm"><img src="${fr ? cr.calm : (cr.mid || cr.calm)}" alt=""></div>
+      <div class="got-row">${k ? `<div class="skill-got" style="--c:${Z(k.zone).color}"><small>${sk.fresh ? '新技能卡' : sk.up ? '升級了！' : '技能卡'}</small><span>${SK_IC[sk.id] || '🃏'}</span><b class="hand">${esc(k.name)}</b></div>` : ''}<div class="foot-got">${stampHTML(P().stamps[P().stamps.length - 1])}</div></div>
       <button class="btn" id="n">太好了</button></div>`, { cls: 'bal endp' });
-    if (sk) setTimeout(() => celebrate($('.skill-card')), 300);
+    if (sk) setTimeout(() => celebrate($('.skill-got')), 300);
     $('#n').onclick = () => {
       const after = () => {
         const o = overlay(`<div class="center stack"><h2>委託完成！</h2>${lampHTML()}<button class="btn" id="a">回風信箱</button><button class="btn soft" id="b">回主畫面</button></div>`);
@@ -1824,37 +1806,36 @@ function passport() {
   let body = '';
   if (passTab === 'book') {
     const row = (id, img, title, sub, open) => open
-      ? `<button class="loc story-row" data-story="${id}"><img src="${img}" alt=""><span><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="go">▶</span></button>`
-      : `<div class="loc story-row locked-letter"><img src="${img}" alt=""><span><b>${esc(title)}</b><small>${esc(sub)}</small></span></div>`;
-    const rows = [row('prologue', C.CREATURES.dragon.idle, '序章：大風車停下來了', '風車村和五隻心風獸的故事', true),
+      ? `<button class="loc story-row" data-story="${id}"><img src="${img}" alt=""><span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="go">▶</span></button>`
+      : `<div class="loc story-row locked-letter"><img src="${img}" alt=""><span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
+    const rows = [row('prologue', C.CREATURES.dragon.idle, '大風車停下來了', '', true),
       ...BOOK_ORDER.map(k => { const c = C.CREATURES[k]; if (!c) return ''; const met = metBeast(k) || ((P().met || {})[k]); const calm = siteDone(c.zone);
-      return row(k, beastImg(k), met ? `${c.name}的故事` : '還沒認識的心風獸', met ? (friendDone(c.zone) ? `變成好朋友，搬到風之家住了` : calm ? `稍微冷靜了，還差 ${3 - spotsDone(c.zone)} 個據點` : `認識了${c.nick || c.name}，牠還在等你們`) : '認識牠以後，故事就會出現在這裡', met); }).filter(Boolean),
-      ...helped().map(h => row('E:' + h.e.id, beastImg(h.e.creature), '✉️ ' + h.e.title, `幫過的忙・${C.CREATURES[h.e.creature].name}的委託${h.n > 1 ? `・${h.n} 次` : ''}`, true))];
+      return row(k, beastImg(k), met ? `${c.name}的故事` : '？？？', '', met); }).filter(Boolean),
+      ...helped().map(h => row('E:' + h.e.id, beastImg(h.e.creature), '✉️ ' + h.e.title, h.n > 1 ? `${h.n} 次` : '', true))];
     const pg = paged('book', rows, 3);
-    body = `<div class="page" style="--zc:#5B7FA6"><h2>故事書</h2><p class="hint">走過的故事和幫過的忙都收在這裡，每一頁都可以按 🔈 聽。</p>
+    body = `<div class="page" style="--zc:#5B7FA6"><h2>故事書</h2>
     <div class="stack">${pg.items.join('')}</div>${pg.bar}</div>`;
   } else if (passTab === 'foot') {
     const fs = P().stamps.filter(s => s.type === 'foot');
-    body = `<div class="page" style="--zc:#7A5C44"><div class="head"><div class="ic">${A.nav.go}</div><div><h2>委託章</h2><small>附近走走每完成一封委託，蓋 1 個</small></div></div>
-    <div class="stamps">${fs.map(s => stampHTML(s)).join('')}${[...Array(Math.max(3, 6 - fs.length))].map(() => '<div class="stamp empty"><span>足跡</span></div>').join('')}</div>
-    <p class="hint" style="margin-top:12px">已完成 ${(P().errands || []).length} 封心風獸的委託。</p></div>`;
+    body = `<div class="page" style="--zc:#7A5C44"><div class="head"><div class="ic">${A.nav.go}</div><div><h2>委託章　${(P().errands || []).length} 個</h2></div></div>
+    <div class="stamps">${fs.map(s => stampHTML(s)).join('')}${[...Array(Math.max(3, 6 - fs.length))].map(() => '<div class="stamp empty"><span>足跡</span></div>').join('')}</div></div>`;
   } else if (passTab === 'album') {
     const act = C.LOCATIONS.filter(l => l.active);
     const pg = paged('album', act, 6);
-    body = `<div class="page" style="--zc:#4E3420"><h2>卡冊</h2><p class="hint">每個據點一格，蓋了章就會出現回憶卡。</p>
+    body = `<div class="page" style="--zc:#4E3420"><h2>卡冊</h2>
     <div class="album">${pg.items.map(l => { const m = P().cards.find(c => c.id === l.id); const z = Z(l.zone); return m ? `<div class="mcard" style="--c:${z.color}" data-c="${l.id}">${m.photo ? `<img src="${m.photo}" alt="">` : `<div style="color:${z.color};width:60%">${zIcon(l.zone)}</div>`}${esc(l.name)}</div>` : `<div class="mcard lock"><span class="q">?</span>${esc(z.name)}</div>`; }).join('')}</div>${pg.bar}</div>`;
   } else {
     const z = Z(passTab), locs = C.LOCATIONS.filter(l => l.zone === passTab);
     const have = P().stamps.filter(s => s.zone === passTab && s.type === 'site').length;
-    body = `<div class="page" style="--zc:${z.color}"><div class="head"><div class="ic">${zIcon(passTab)}</div><div><h2>${esc(z.name)}</h2><small>${esc(z.sel)}・心風獸：${esc((C.CREATURES[z.creature] || {}).name || '準備中')}</small></div></div>
+    body = `<div class="page" style="--zc:${z.color}"><div class="head"><div class="ic">${zIcon(passTab)}</div><div><h2>${esc(z.name)}　${Math.min(have, 3)} / 3</h2></div></div>
     <div class="stamps">${locs.map(l => P().stamps.some(s => s.id === l.id) ? stampHTML({ type: 'site', id: l.id, zone: l.zone, name: l.name }) : `<div class="stamp empty" style="--c:${z.color}">${zIcon(l.zone)}<span>${esc(l.name)}</span></div>`).join('')}</div>
-    <p class="hint" style="margin-top:8px">集到 ${Math.min(have, 3)} / 3 個據點章。${have >= 3 ? '已經是好朋友了！' : `再 ${3 - have} 個，${esc((C.CREATURES[z.creature] || {}).name || '心風獸')}就會變成好朋友。`}</p>
-    ${friendDone(passTab) ? dexCard(passTab) : metBeast(z.creature) || siteDone(passTab) ? dexLocked(passTab) : ''}</div>`;
+    ${friendDone(passTab) ? '<button class="btn soft" id="dx">看圖鑑卡</button>' : ''}</div>`;
   }
   show(`<div class="top"><h1>護照</h1><span class="badge">${stampCount()} 個章</span></div>
   <div class="ztabs" style="margin-top:12px">${tabs.map(t => `<button data-p="${t.id}" class="${passTab === t.id ? 'on' : ''}" style="background:${t.color}">${esc(t.name)}</button>`).join('')}</div>${body}`, { nav: 'pass', cls: 'bal passp' });
   $$('[data-p]').forEach(b => b.onclick = () => { passTab = b.dataset.p; passport(); });
   bindPager(passport);
+  const dx = $('#dx'); if (dx) dx.onclick = () => { const o = overlay(`${dexCard(passTab)}<button class="btn soft" id="ok" style="margin-top:12px">關閉</button>`); o.querySelector('#ok').onclick = () => o.remove(); };
   $$('[data-story]').forEach(b => b.onclick = () => readStory(b.dataset.story));
   $$('[data-c]').forEach(b => b.onclick = () => memoryView(P().cards.find(c => c.id === b.dataset.c)));
 }
@@ -1904,13 +1885,13 @@ function readStory(id) {
 function memoryView(m, after) {
   if (!m) return after && after();
   const z = Z(m.zone), md = MOOD(m.mood);
-  const o = overlay(`<div class="stack"><div class="mcard" style="--c:${z.color};aspect-ratio:auto;cursor:default">${m.photo ? `<img src="${m.photo}" alt="">` : `<div style="color:${z.color};width:40%">${zIcon(m.zone)}</div>`}</div>
+  const o = overlay(`<div class="stack memv"><div class="mcard" style="--c:${z.color};aspect-ratio:auto;cursor:default">${m.photo ? `<img src="${m.photo}" alt="">` : `<div style="color:${z.color};width:40%">${zIcon(m.zone)}</div>`}</div>
   <h2>${esc(m.title)}</h2><p class="hint">${new Date(m.at).toLocaleDateString('zh-TW')}${m.creature ? '・安撫了' + esc(m.creature) : ''}</p>
   ${md ? `<div class="row" style="justify-content:flex-start"><span style="flex:0 0 48px">${A.mood(md.id, md.color)}</span><span>心情：${md.name}</span></div>` : ''}
   ${m.text ? `<p class="hand" style="font-size:20px">「${esc(m.text)}」</p>` : ''}
   ${(m.words || []).map(w => `<p class="hint" style="margin-bottom:0">嚮導想對你說：</p><p class="hand" style="font-size:20px;margin-top:2px">「${esc(w)}」</p>`).join('')}
   ${m.photo0 ? `<p class="hint">剛到的時候 → 現在</p><div class="row"><img src="${m.photo0}" alt="剛到" style="border-radius:12px;width:100%">${m.photo ? `<img src="${m.photo}" alt="現在" style="border-radius:12px;width:100%">` : `<div class="center">${MOOD(m.mood1) ? A.mood(m.mood1, MOOD(m.mood1).color) : ''}<small>現在（沒拍照）</small></div>`}</div>` : ''}
-  ${(m.audio || []).length ? `<p class="hint">我們的錄音（${API.mode === 'remote' ? '有備份在雲端，只有你們登入後聽得到，社工看不到也聽不到' : '試玩模式只存在這支手機'}）</p><div id="aud"></div>` : ''}
+  ${(m.audio || []).length ? `<p class="hint">🎤 我們的錄音${iBtn(API.mode === 'remote' ? '有備份在雲端，只有你們登入後聽得到，社工看不到也聽不到。' : '試玩模式只存在這支手機。')}</p><div id="aud"></div>` : ''}
   <button class="btn soft" id="cl">${after ? '回到風之家' : '關閉'}</button></div>`);
   o.querySelector('#cl').onclick = () => { o.remove(); after && after(); };
   if ((m.audio || []).length) m.audio.forEach(async k => { let b = await media.get(k);
@@ -1921,15 +1902,15 @@ function memoryView(m, after) {
 function houseMenu() {
   const zonesHit = new Set(P().stamps.map(s => s.zone));
   const title = zonesHit.size >= 5 ? '五境旅人' : P().stamps.length >= 3 ? '小小探險家' : '新手旅人';
-  const o = overlay(`<div class="stack house-menu"><div><b>${esc(S.team.name)}</b>　<span class="badge">${esc(title)}</span><div class="hint">小旅人：${esc(kidsName())}・進入遊戲用旅隊名稱＋4 位數密碼</div></div>
+  const o = overlay(`<div class="stack house-menu"><div><b>${esc(S.team.name)}</b>　<span class="badge">${esc(title)}</span></div>
     <div class="row"><button class="btn soft" id="av">換裝</button><button class="btn soft" id="it">放到桌面</button></div>
     <div class="vol-box"><b>🔊 聲音大小</b>${[['m', '🎵 音樂'], ['s', '🔔 音效'], ['v', '🗣️ 語音']].map(([k, t]) => `<label class="vol-row"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(SND.vol[k] * 100)}"><output>${Math.round(SND.vol[k] * 100)}</output></label>`).join('')}<button class="btn ghost" id="vt" style="min-height:34px">試聽</button></div>
-    <div class="row"><button class="btn soft" id="cc">清除暫存</button><button class="btn soft" id="lo">登出</button></div>
+    <button class="btn soft" id="lo">登出</button>
+    <details class="tip"><summary>其他</summary><div class="stack"><button class="btn soft" id="cc">清除暫存</button>
     ${API.mode === 'local' ? '<button class="btn soft" id="rs">試玩用：清空進度重新玩</button>' : ''}
     ${API.mode === 'local' || isPlay() || ls.get('strictSim', false) ? `<button class="btn soft" id="sim">${ls.get('strictSim', false) ? '✓ 模擬正式家庭中（不能跳過）・按這裡關掉' : '試玩用：模擬正式家庭（不能跳過）'}</button>` : ''}
-    <button class="btn ghost" id="stf" style="min-height:36px">🔒 社工登入</button>
-    <button class="btn" id="cl">關閉</button>
-    <p class="hint center" style="margin:0">回憶卡收在「護照・卡冊」　心之風旅 v${esc(CONFIG.VERSION)}</p></div>`);
+    <button class="btn ghost" id="stf" style="min-height:36px">🔒 社工登入</button><p class="hint center" style="margin:0">v${esc(CONFIG.VERSION)}</p></div></details>
+    <button class="btn" id="cl">關閉</button></div>`);
   const q = k => o.querySelector(k), close = () => o.remove();
   q('#cl').onclick = close;
   q('#stf').onclick = () => { close(); openStaff(); };
@@ -1945,6 +1926,7 @@ function houseMenu() {
 }
 
 /* ---------- 風車村 ---------- */
+const STK_IC = { cheer: '👏', wow: '🤩', been: '🙋' };
 async function village(cached) {
   let f = cached === true && village.f;
   if (!f) { show(`<div class="top"><h1>風車村</h1></div><p class="hint">載入中…</p>`, { nav: 'village' });
@@ -1952,12 +1934,11 @@ async function village(cached) {
   const mine = ls.get('mystickers', {});
   const g = C.VILLAGE_GOAL, pct = Math.min(100, Math.round(f.village / g.target * 100));
   show(`<div class="top"><h1>風車村</h1></div>
-  <div class="card goal"><div class="row" style="justify-content:space-between"><h3 style="flex:none">全村足跡</h3><b style="flex:none">${f.village} / ${g.target} 個章</b></div><p class="hint" style="margin:2px 0 6px">${esc(g.reward)}${f.villageDemo ? '（試玩含示範數字）' : ''}</p><div class="bar"><i style="width:${pct}%"></i></div></div>
-  <div class="row sec-head"><h3>大家的動態</h3>${paged('feed', f.posts, 2).bar.replace('class="pager"', 'class="pager mini"')}</div>
+  <div class="card goal v-goal"><b>${f.village} / ${g.target} 個章</b><div class="bar"><i style="width:${pct}%"></i></div>${iBtn(`全村一起集章：${g.reward}${f.villageDemo ? '（試玩含示範數字）' : ''}|只能送貼紙、不開放留言；照片社工看過才貼出。`)}</div>
+  ${paged('feed', f.posts, 2).bar.replace('class="pager"', 'class="pager mini"')}
   ${paged('feed', f.posts, 2).items.map(p => { const md = MOOD(p.mood); return `<div class="card post"><div class="who">${md ? A.mood(md.id, md.color) : A.nav.vill}<div><b>${esc(p.team)}</b>${p.demo ? ' <span class="hint">（示範）</span>' : ''}<div class="when">${esc(p.place || '')}・${when(p.at)}</div></div></div>
     ${p.text ? `<p>${esc(p.text)}</p>` : ''}${p.reply ? `<p class="hint">社工回覆：${esc(p.reply)}</p>` : ''}
-    <div class="stk">${C.STICKERS.map(s => `<button data-p="${esc(p.id)}" data-s="${s.id}" class="${mine[p.id + ':' + s.id] ? 'on' : ''}">${esc(s.name)} ${(p.stickers || {})[s.id] || 0}</button>`).join('')}</div></div>`; }).join('') || '<p class="hint">還沒有動態。</p>'}
-  <p class="hint center" style="margin-top:6px">只能送貼紙、不開放留言；照片社工看過才貼出。</p>
+    <div class="stk">${C.STICKERS.map(s => `<button data-p="${esc(p.id)}" data-s="${s.id}" class="${mine[p.id + ':' + s.id] ? 'on' : ''}" aria-label="${esc(s.name)}">${STK_IC[s.id] || esc(s.name)} ${(p.stickers || {})[s.id] || 0}</button>`).join('')}</div></div>`; }).join('') || '<p class="hint">還沒有動態。</p>'}
   ${famScene()}`, { nav: 'village', cls: 'bal' });
   bindPager(() => village(true));
   $$('[data-p]').forEach(b => b.onclick = async () => { if (b.classList.contains('on')) return; b.classList.add('on'); b.textContent = b.textContent.replace(/\d+$/, n => +n + 1); mine[b.dataset.p + ':' + b.dataset.s] = 1; ls.set('mystickers', mine); API.call('sticker', { postId: b.dataset.p, sticker: b.dataset.s }).catch(() => {}); });
@@ -1979,9 +1960,9 @@ function blowMill(done) {
     ${wispSay('嗨！我是<b>小風</b>，住在這座大風車裡。<br>風車停好久好久了……誰能幫我<b>吹一口氣</b>？', 'wb')}
     <div class="blow-mill" id="bm">${A.windmill(greyBlades())}</div>
     <div class="meter" aria-hidden="true"><i id="mt"></i></div>
-    <p class="hint center" id="bh">大人小孩都可以吹，對著手機下面輕輕吹。</p>
+    <p class="hint center" id="bh">對著手機下面輕輕吹</p>
     <div class="stack" id="bb"><button class="btn" id="mic">好，我們來吹！</button>
-    <button class="btn ghost" id="fg">不方便吹氣？用手指在風車上轉圈</button></div></div>`);
+    <button class="btn ghost" id="fg">用手指轉</button></div></div>`);
   const rot = $('#bm .wm-rot'); rot.style.animation = 'none';
   let ang = 0, vel = 0, power = 0, stop = null, over = false, raf = 0;
   const push = amt => { if (over) return; vel = Math.min(vel + amt * 0.5, 22); power += amt; };
@@ -2004,7 +1985,7 @@ function blowMill(done) {
   const fingerMode = pre => {
     if (stop) { stop(); stop = null; }
     $('#bb').innerHTML = '';
-    $('#bh').textContent = (pre || '') + '用手指在風車上轉圈圈，幫它轉起來！';
+    $('#bh').textContent = (pre || '') + '用手指在風車上轉圈圈';
     const bm = $('#bm'); let last = null; bm.classList.add('finger');
     const angOf = e => { const r = bm.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height * 0.36), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
     bm.onpointerdown = e => { last = angOf(e); try { bm.setPointerCapture(e.pointerId); } catch (_) {} };
@@ -2024,7 +2005,7 @@ function blowMill(done) {
         const rms = Math.sqrt(s / buf.length); if (rms > 14) push(rms / 9);
       }, 60);
       stop = () => { clearInterval(iv); st.getTracks().forEach(t => t.stop()); ac.close && ac.close(); };
-      $('#bb').innerHTML = '<button class="btn ghost" id="fg2">吹不動？改用手指轉</button>';
+      $('#bb').innerHTML = '<button class="btn ghost" id="fg2">改用手指轉</button>';
       $('#fg2').onclick = () => fingerMode('');
       $('#bh').textContent = '吹吹看！吹越久，風車轉越快。';
     } catch (e) { fingerMode('麥克風打不開也沒關係，'); }
@@ -2039,8 +2020,7 @@ function sparkEvent(done) {
   navigator.vibrate && navigator.vibrate([120, 60, 120]);
   const cr = C.CREATURES.dragon, NEED = 10;
   show(`<div class="intro stack">
-    <div class="role-ribbon both">${esc(guideName())}和${esc(kidName())}一起</div>
-    ${wispSay('糟了！天上掉下好多<b>火星</b>！<br>好像有誰在生氣……火星會燒到風車，快幫我點掉它們！', 'wb')}
+    ${wispSay('糟了！天上掉下好多<b>火星</b>！<br>好像有誰在生氣……火星會燒到風車，快幫我點掉它們！', 'wb').replace('class="wisp"', 'class="wisp pg-off"')}
     <div class="spark-field" id="sf"><div class="sf-mill">${A.windmill(greyBlades())}</div>
       <div class="sf-hide"><img class="sf-tail" src="${DRAGON_FACE[0]}" alt=""><img class="sf-rock" src="assets/fx/rock.webp" alt=""></div></div>
     <p class="center hand" style="font-size:26px;margin:0"><span id="cnt">0</span> / ${NEED}</p></div>`);
@@ -2075,9 +2055,12 @@ function sparkEvent(done) {
       meetBeast('dragon'); beastNames();
       const o = overlay(`<div class="center stack"><img src="${cr.idle}" alt="${esc(cr.name)}" style="width:150px;margin:0 auto" class="shake">
         <div class="bubble" data-who="dragon" data-auto>${esc(cr.first)}</div>
-        ${wispSay('別怕，牠不是壞龍。牠只是很生氣，氣到停不下來。<br>火星還會一直冒，要讓小焰<b>慢下來</b>才行。我教你們一招！')}
-        <button class="btn" id="ok">好，教我們！</button></div>`);
-      o.querySelector('#ok').onclick = () => { o.remove(); done(); };
+        <button class="btn" id="ok">下一步</button></div>`);
+      o.querySelector('#ok').onclick = () => {
+        o.remove();
+        const o2 = overlay(`<div class="center stack">${wispSay('別怕，牠不是壞龍。牠只是很生氣，氣到停不下來。<br>火星還會一直冒，要讓小焰<b>慢下來</b>才行。我教你們一招！')}<button class="btn" id="ok">好，教我們！</button></div>`);
+        o2.querySelector('#ok').onclick = () => { o2.remove(); done(); };
+      };
     }, 900);
   };
 }
@@ -2087,7 +2070,6 @@ function balloonBreath(done) {
   SND.bgm('calm');
   const cr = C.CREATURES.dragon, ROUNDS = 3, IN = 3000, OUT = 4000;
   show(`<div class="intro stack">
-    <div class="role-ribbon both">${esc(guideName())}和${esc(kidName())}一起做</div>
     ${wispSay('這招叫<b>氣球呼吸</b>。<br>用鼻子吸氣，把肚子裡的氣球吹大；再用嘴巴慢慢吐氣，讓氣球消下去。我們做 3 次，小焰也會跟著做喔。', 'wb')}
     <div class="breath-face"><img src="${DRAGON_FACE[0]}" alt="${esc(cr.name)}" id="dg"><img src="${DRAGON_FACE[1]}" alt="" id="dg2" aria-hidden="true"></div>
     <div class="breath-stage"><div class="balloon" id="bl"><span id="bt">準備</span></div></div>
@@ -2128,10 +2110,8 @@ function moveCard(id, next) {
   const m = MOVES[id], p = P(); p.moves = p.moves || [];
   const fresh = !p.moves.includes(id); if (fresh) p.moves.push(id);
   skills(); save();
-  const o = overlay(`<div class="center stack"><h2>${fresh ? '拿到第一張情緒招式卡！' : '情緒招式卡'}</h2>
-    <div class="move-card"><div class="mc-head">情緒招式</div><b class="hand">${esc(m.name)}</b>
-      <p><small>什麼時候用</small>${esc(m.when)}</p><p><small>怎麼做</small>${esc(m.how)}</p></div>
-    <p class="hint">招式卡收在「背包」裡。在家裡、學校，生氣或緊張的時候，隨時都可以拿出來用；用過了就在背包按「我們用了」，用 ${C.SKILL_UP} 次會升級成加強版。</p>
+  const o = overlay(`<div class="center stack"><h2>拿到第一張卡！</h2>
+    <div class="move-card"><div class="sk-ic">${SK_IC[id] || '🃏'}</div><b class="hand">${esc(m.name)}</b><p>${esc(m.how)}</p></div>
     <button class="btn" id="ok">收進背包</button></div>`);
   celebrate(o.querySelector('.card')); setTimeout(() => sparks(o.querySelector('.move-card')), 500);
   o.querySelector('#ok').onclick = () => { o.remove(); next(); };
@@ -2142,20 +2122,21 @@ function introCliff(done) {
   SND.bgm('story');
   const cr = C.CREATURES.dragon, l = LOC('L04'), z = Z('fire');
   show(`<div class="intro stack">
-    <div class="role-ribbon guide">${esc(guideName())}念給${esc(kidName())}聽</div>
     <div class="beast"><img src="${DRAGON_FACE[2]}" alt="${esc(cr.name)}" style="width:200px"></div>
     <div class="bubble" data-who="dragon" data-auto>呼……好一點了。謝謝你們陪我呼吸。<br>可是……我心裡還是好生氣，氣到說不出為什麼。<br>我住在<b>${esc(z.name)}</b>，你們……會來找我嗎？</div>
+    <button class="btn" id="ok1">下一步</button></div>`);
+  $('#ok1').onclick = () => {
+  show(`<div class="intro stack"><div class="beast"><img src="${DRAGON_FACE[2]}" alt="${esc(cr.name)}" style="width:200px"></div>
     ${wispSay(`小焰願意說話了！<br>牠的家在${esc(z.name)}，就是<b>${esc(z.town)}</b>。台泥公園、鐵道親子公園、河濱公園、圖書館，選一個去找牠吧！`)}
     <button class="btn" id="ok">好！我們會去找你</button></div>`);
   $('#ok').onclick = () => {
     const p = P(); p.met = Object.assign(p.met || {}, { dragon: Date.now() }); p.introDone = true; save();
     const o = overlay(`<div class="center stack"><h2>序章完成！</h2><div class="mill">${A.windmill(greyBlades())}</div>
-      <p>大風車還停著，五片葉片等著心風獸回來吹風。</p>
       <p><b>下一站：${esc(z.name)}（${esc(z.town)}）</b></p>
-      <p class="hint">到了現場，會有社工老師給你們一組「通關密語」。</p>
-      <button class="btn" id="ok2">回到旅隊的家</button></div>`);
+      <button class="btn" id="ok2">出發</button></div>`);
     celebrate(o.querySelector('.card'));
     o.querySelector('#ok2').onclick = () => { o.remove(); done(); };
+  };
   };
 }
 
@@ -2182,8 +2163,8 @@ function miniGame(key, done, hard) {
     sparks(o.querySelector('.card'), 20);
     o.querySelector('#ok').onclick = () => { o.remove(); done(); };
   };
-  const shell = inner => show(nm(`${key === "vine" ? "<div class=\"role-ribbon both\">嚮導和小旅人一起玩</div>" : "<div class=\"role-ribbon kid\">嚮導念，小旅人來按</div>"}
-    <div class="game"><h2 class="center" style="margin:6px 0">🎮 ${esc(g.title)}${hard ? ' <span class="hard-tag">🔥 加分挑戰</span>' : ''}</h2><p class="game-say speak" data-who="${key}" data-auto>${esc(hard && g.hard ? g.hard : g.say)}</p>${inner}
+  const shell = inner => show(nm(`
+    <div class="game">${hard ? '<p class="center" style="margin:0 0 6px"><span class="hard-tag">🔥 加分挑戰</span></p>' : ''}<p class="game-say line hand speak pg-off" data-who="${key}" data-auto>${esc(hard && g.hard ? g.hard : g.say)}</p>${inner}
     ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`), { cls: 'fullbg' });
   /* v1.1.1 只有長按標題 3 秒進來的示範／測試隊看得到「跳過小遊戲」，其他人都拿掉；卡關就按「✕ 先離開」（使用者指定） */
   const bindSkip = () => { const b = $('#gsk'); if (!b) return; b.onclick = () => { over = true; done(); }; };
@@ -2332,18 +2313,17 @@ const media = (() => {
 /* 3–6 歲還不識字（v0.8.3）：交給小旅人的步驟，題目自動念出來，選項配圖示 */
 const KS = st => st.role === 'kid' ? ' class="speak" data-who="narr" data-auto' : '';
 const OPT_IC = { 難過: '😢', 害怕: '😨', 生氣: '😠', 開心: '😄', 沒關係: '👌', 不知道: '🤔', 都還好: '🙂', 其他: '💭', 選錯: '↩️', 別人不喜歡: '💔', 想太久: '⏳', 都不擔心: '😎', 心怦怦跳: '💓', 肚子怪怪的: '🌀', 手腳冰冰的: '🧊', 想躲起來: '🙈', 大聲說話: '📢', 不理對方: '🙅', 哭出來: '😭', 跑去找大人: '🏃', 腳想跑: '🦶', 手想動: '✋', 嘴巴想唸: '👄', 肚子熱熱的: '🔥', 眼睛: '👀', 眉毛: '🤨', 嘴巴: '👄', 身體動作: '🤸', 鳥叫: '🐦', 風聲: '🌬️', 車子聲: '🚗', 人說話: '🗣️', 鬆鬆的: '🎈', 還是緊緊的: '🪢', 暖暖的: '☀️', 有一點可惜: '🥲', 直直走: '⬆️', 左邊: '⬅️', 右邊: '➡️', 盪鞦韆: '🛝', 吃點心: '🍪', 下次再做: '📅', 想到別的辦法: '💡', '謝謝你！': '🙏', '早安！': '🌅', '你好！': '👋', 揮揮手: '👋', 撿三片垃圾: '🗑️', 幫植物澆水: '🪴', 一起疊一座石頭塔: '🪨', 一起提東西回家: '🛍️' };
+const SK_IC = { balloon: '🎈', wait: '🔢', snail: '🐌', detect: '🔍', invite: '🤝', sounds: '👂', weather: '🌦️', greet: '👋', team: '🧩', reason: '🤔', letgo: '⚖️' };
 const optIc = t => /^\p{Extended_Pictographic}/u.test(t) ? '' : (OPT_IC[t] ? `<span class="c-ic">${OPT_IC[t]}</span>` : '');
 const ROLE = { guide: ['guide', '嚮導念給小旅人聽'], kid: ['kid', '嚮導念，小旅人來按'], both: ['both', '嚮導和小旅人一起做'] };
 
 function chapterIntro(l) {
   const ch = CH(l), cr = C.CREATURES[ch.creature], z = Z(l.zone);
   setBg(l.zone);
-  show(nm(`${back()}<div class="taskcard loc-head" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}・${esc(z.sel)}</span><div class="big hand">${esc(ch.title)}</div><div style="font-size:20px">${esc(ch.sub)}</div></div>
+  show(nm(`${back()}<div class="taskcard loc-head" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}</span><div class="big hand">${esc(ch.title)}</div></div>
   ${sceneHTML(beastImg(ch.creature), ch.creature)}
-  <div class="card intro-facts"><p>⏱ 大約 <b>${ch.minutes} 分鐘</b></p><p>🎒 要帶：${esc(ch.need)}</p>${l.lead && l.stage === 1 && !siteDone(l.zone) ? '<p class="sw-note">🧑‍🏫 第一章建議在<b>第一次月課</b>，跟社工老師和其他旅隊一起去。之後的章節，由你們自己找時間去。</p>' : ''}
-    <details class="tip"><summary>💡 給嚮導的說明</summary><p>${esc(ch.guideIntro)}</p><p>🌱 練習：${esc(ch.skill)}</p><p>⭐ 找到${esc(cr.name)}→挑戰→一起安撫，就能蓋章。</p>${KIDS().length > 1 ? `<p>👫 ${esc(kidsName())}會自動輪流拿手機。</p>` : ''}
-      <div class="role-legend" style="margin:8px 0"><span class="r guide">嚮導念</span><span class="r kid">嚮導念、小旅人按</span><span class="r both">一起做</span></div></details></div>
-  <div class="stack" style="margin-top:10px"><button class="btn" id="go">${P().run && P().run.loc === l.id ? '繼續上次的進度' : '開始這一章'}</button>${P().run && P().run.loc === l.id ? '<button class="btn soft" id="re">從頭開始</button>' : ''}</div>`), { nav: 'go', cls: 'bal' });
+  <div class="card facts"><p>⏱ <b>${ch.minutes} 分鐘</b></p><p>🎒 ${esc(ch.need)}</p></div>
+  <div class="stack"><div class="b-row">${chatBtn('', [ch.guideIntro, `練習：${ch.skill}`, l.lead && l.stage === 1 && !siteDone(l.zone) ? '第一章建議在第一次月課，跟社工老師和其他旅隊一起去。之後的章節，由你們自己找時間去。' : '', KIDS().length > 1 ? `${kidsName()}會自動輪流拿手機。` : ''].filter(Boolean).join('|'))}<button class="btn" id="go">${P().run && P().run.loc === l.id ? '繼續' : '開始'}</button></div>${P().run && P().run.loc === l.id ? '<button class="btn soft" id="re">從頭開始</button>' : ''}</div>`), { nav: 'go', cls: 'bal' });
   $('[data-go]').onclick = () => go('go');
   $('#go').onclick = () => runChapter(l, P().run && P().run.loc === l.id ? P().run : null);
   const re = $('#re'); if (re) re.onclick = () => runChapter(l, null);
@@ -2402,17 +2382,16 @@ function runChapter(l, resume, opt = {}) {
   const friendAgain = () => `失衡之風又讓${cr.name}有點${feel1}了`;
   const soft = t => fr0 ? oldNames(t).replace(/(還是)?(好|又有點|有點)(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '有點$3') : again ? oldNames(t).replace(/(還是)?好(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '又有點$2') : t;
   const firstStory = flat.findIndex(x => x.type === 'story');
+  R.hold = null; R.handed = null;
   P()[key] = R;
   const persist = () => { P()[key] = R; save(false); };
   const lastRole = () => { for (let k = R.i - 1; k >= 0; k--) if (flat[k].role) return flat[k].role; return 'guide'; };
 
   function frame(st, body) {
-    const ro = ROLE[st.role] || ROLE.guide;
-    const lvl = Math.min(4, R.calm);
-    return nm(`<div class="ch-top"><button class="btn ghost" id="ex" style="min-height:36px;padding:0;width:auto">✕ 先離開</button>
-      <div class="stages">${ch.stages.map((s, si) => `<span class="${si < st.stage ? 'done' : si === st.stage ? 'on' : ''}">${esc(s.name)}</span>`).join('')}</div></div>
-      <div class="role-ribbon ${ro[0]}">${ro[1]}</div>
-      <div class="mini-beast lvl${R.done ? 'calm' : lvl}"><img src="${R.done ? imgEnd : imgStart}" alt=""><small>${R.done ? esc(cr.name) + (endCalm ? '平靜下來了' : '稍微冷靜下來了') : lvl === 0 && fr0 ? esc(friendAgain()) : esc(cr.name) + [again ? `又有點${feel1}了` : '還很' + feel1, '好一點點了', '慢慢放鬆了', '快要冷靜了', '差一點點就冷靜了'][lvl]}</small></div>
+    /* v1.2.4 誰要做、心風獸的心情，都用中間的圖表示（見 placeScene）；進度用小圓點，不寫字 */
+    return nm(`<div class="ch-top"><button class="x-btn" id="ex" aria-label="先離開">✕</button>
+      <div class="ch-dots" aria-label="第 ${R.i + 1} 步，共 ${flat.length} 步">${flat.map((_, k) => `<i class="${k < R.i ? 'd' : k === R.i ? 'o' : ''}"></i>`).join('')}</div></div>
+      <i class="scene-src" hidden data-src="${R.done ? imgEnd : imgStart}" data-key="${ch.creature}" data-role="${st.role || 'guide'}"></i>
       <div class="ch-body">${body}</div>`);
   }
   function next() {
@@ -2425,24 +2404,38 @@ function runChapter(l, resume, opt = {}) {
   function calmToast(cb) {
     const lines = ch.calmLines || ['', `${cr.name}的表情放鬆了一點點。`, `${cr.name}說：「謝謝你們。」`, `${cr.name}靠近你們一步了。`, `${cr.name}聽到了，牠的眼睛變溫柔了。`];
     const msg = lines[Math.min(4, R.calm)];
-    const o = overlay(`<div class="center stack"><div class="mini-beast lvl${Math.min(4, R.calm)}" style="margin:0 auto"><img src="${imgStart}" alt="" style="width:140px"></div><p class="hand" style="font-size:22px">${esc(msg)}</p><button class="btn">繼續</button></div>`);
+    const o = overlay(`<div class="center stack"><div class="mini-beast lvl${Math.min(4, R.calm)}" style="margin:0 auto;justify-content:center"><img src="${imgStart}" alt="" style="width:140px"></div><p class="hand" style="font-size:22px">${esc(msg)}</p><button class="btn">繼續</button></div>`);
     o.querySelector('.btn').onclick = () => { o.remove(); cb(); };
   }
   function step() {
     if (R.i >= flat.length) return finish();
     const st = flat[R.i];
-    if (st.role === 'kid' && lastRole() !== 'kid' && !R.handed) { R.handed = R.i; return handoff('kid', step); }
-    if (st.role === 'guide' && lastRole() === 'kid' && R.handed !== -R.i) { R.handed = -R.i; return handoff('guide', step); }
+    /* v1.2.4 少換手：手機已經在孩子手上就不用再交一次（兩個以上的孩子要輪流，還是會換）；
+       交回給嚮導只留在嚮導要說話、寫筆記的時候 */
+    const writes = st.role === 'guide' && (st.type === 'ask' || st.type === 'record');
+    if (st.role === 'kid' && lastRole() !== 'kid' && !R.handed && (R.hold !== 'kid' || KIDS().length > 1)) { R.handed = R.i; R.hold = 'kid'; return handoff('kid', step); }
+    if (writes && R.hold === 'kid' && !R.handed) { R.handed = -R.i; R.hold = 'guide'; return handoff('guide', step); }
     R.handed = null;
     (STEP[st.type] || STEP.story)(st);
     const ex = $('#ex'); if (ex) ex.onclick = () => { persist(); toast('進度已保存，下次可以繼續'); exitTo(); };
   }
   function handoff(to, cb) {
     const turn = to === 'kid' ? takeTurn() : null;
-    show(nm(`<div class="handoff ${to}"><div class="hand-ic"><img src="assets/fx/hands.webp" alt=""></div>${turn ? `<div class="turn-who">${A.person(turn, 'kid')}<b class="hand">輪到 ${esc(turn.name)} 了！</b></div>` : ''}<h1>${to === 'kid' ? '把手機交給小旅人' : '把手機交回給嚮導'}</h1><p>${to === 'kid' ? (turn ? `這一關嚮導念，小旅人來按。${esc(joinNames(KIDS().filter(k => k !== turn).map(k => k.name)))}先當加油員，幫忙數「一、二、三」，下一關就輪到你！` : '嚮導先念給小旅人聽，再讓小旅人自己按。') : '接下來由嚮導念。'}</p>${turn ? `<p class="wait-tip speak" data-who="narr">💡 有人等不及的時候，嚮導可以說：「我知道你很想玩，等待很難，我們一起數到 10。」</p>` : ''}<button class="btn" id="n">${to === 'kid' ? '我是小旅人，我拿到了！' : '嚮導拿到了'}</button></div>`));
+    const who = turn || KIDS()[0], kid = to === 'kid';
+    show(nm(`<div class="handoff ${to}">${S.avatar ? `<div class="ho-who">${kid ? A.person(who, 'kid') : A.person(S.avatar.guide, 'guide')}</div>` : '<div class="hand-ic"><img src="assets/fx/hands.webp" alt=""></div>'}<h1>輪到${kid ? esc(turn ? turn.name : '小旅人') : '嚮導'}了！</h1>
+      <div class="b-row">${turn ? chatBtn('', `${joinNames(KIDS().filter(k => k !== turn).map(k => k.name))}先當加油員，下一關就輪到你！|有人等不及的時候，可以說：「我知道你很想玩，等待很難，我們一起數到 10。」`) : ''}<button class="btn" id="n">拿到手機了</button></div></div>`));
     $('#n').onclick = cb;
   }
-  const tipHTML = st => (st.tip || st.guideSay) ? `<details class="tip"><summary>💡 嚮導小抄</summary><p>${esc(st.tip)}</p>${st.guideSay ? `<p>可以問孩子：「${esc(st.guideSay)}」</p>` : ''}<p class="hint">遇到困難，可以找社工老師幫忙喔～</p></details>` : '';
+  const tipHTML = (st, more = '') => chatBtn(st.guideSay, [st.tip, more, st.tip || st.guideSay || more ? '遇到困難，可以找社工老師幫忙喔～' : ''].filter(Boolean).join('|'));
+  /* 有錄音的句子一律用 line()，照原文一個字不改；tell() 是沒有錄音的短說明 */
+  const line = (t, auto = true, who = 'narr') => `<div class="line hand speak" data-who="${who}"${auto ? ' data-auto' : ''}>${esc(t)}</div>`;
+  const tell = t => `<div class="line hand">${esc(t)}</div>`;
+  /* v1.2.4 做完任務自動跳出一個問題（只問第一題），可以略過 */
+  const askOne = (st, cb) => {
+    if (!st.guideSay) return cb();
+    const o = overlay(`<div class="center stack chat-pop"><div class="ask-fam">${S.avatar ? A.person(S.avatar.guide, 'guide') + A.person(KIDS()[CUR == null ? 0 : CUR] || KIDS()[0], 'kid') : '💬'}</div><p class="hand chat-q">「${nm(esc(noteQ(st.guideSay).short))}」</p><button class="btn" id="ok">聊完了</button><button class="btn ghost" id="no">先不聊</button></div>`);
+    o.querySelector('#ok').onclick = o.querySelector('#no').onclick = () => { o.remove(); cb(); };
+  };
   const skip = strict() ? '' : '<button class="btn ghost" id="sk">先跳過</button>';
   const bindSkip = () => { const s = $('#sk'); if (s) s.onclick = () => next(true); };
 
@@ -2454,18 +2447,24 @@ function runChapter(l, resume, opt = {}) {
       const fits = id => (C.SKILLS[id].fits || []).includes(cr.mood);
       const pick = id => {
         const k = C.SKILLS[id], ok = fits(id);
-        show(frame(st, `${skillCardHTML(id)}<div class="reply"><img src="${imgStart}" alt=""><div class="bubble" data-who="${ch.creature}" data-auto>${esc(ok ? `就是這招！我現在${feel1 === '生氣' ? '好熱好急' : '好' + feel1}，最需要「${k.name}」。` : `謝謝你們！「${k.name}」也很好，我們一起試試看。`)}</div></div>
-          <p class="center">${nm('嚮導和小旅人')}跟${esc(cr.name)}一起做一次「${esc(k.name)}」，做完再按下面的按鈕。</p>
-          <button class="btn" id="n">一起做好了</button><button class="btn ghost" id="re">換一張卡</button>`));
+        show(frame(st, `<div class="line hand speak" data-who="${ch.creature}" data-auto>${ok ? '就是這招！這就是我現在最需要的。' : '謝謝你們！這招也很好，我們一起試試看。'}</div>
+          <div class="skill-how" style="--c:${Z(k.zone).color}"><b class="hand">${SK_IC[id] || '🃏'} ${esc(k.name)}</b><p>${esc(k.how)}</p></div>
+          <button class="btn" id="n">一起做好了</button><button class="btn ghost" id="re">換一張</button>`));
         $('#n').onclick = () => { R.data.skill = { id, ok }; useSkill(id); if (ok) { R.calm = Math.max(R.calm, Math.min(4, R.calm + 1)); toast(`選對了！${cr.name}冷靜得更快了`); } next(); };
-        $('#re').onclick = list;
+        $('#re').onclick = () => list();
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
+      /* 一次只看 3 張，第一組一定有適合的；按「看別張」換下一組 */
+      const good = ids.filter(fits), rest = ids.filter(id => !fits(id)), order = [];
+      while (good.length || rest.length) { if (good.length) order.push(good.shift()); order.push(...rest.splice(0, 2)); }
+      let from = 0;
       const list = () => {
-        show(frame(st, `<h2>出一張技能卡幫${esc(cr.name)}</h2><p>${esc(cr.name)}現在覺得${esc(feel1)}。從背包選一張最適合牠的技能卡！</p>
-          <div class="skill-pick">${ids.map(id => `<button data-k="${id}" style="--c:${Z(C.SKILLS[id].zone).color}"><b class="hand">${esc(C.SKILLS[id].name)}</b>${sk[id].lv >= 2 ? '<i>加強版</i>' : ''}<small>${esc(C.SKILLS[id].when)}</small></button>`).join('')}</div>
-          <button class="btn ghost" id="sk2">這次不用卡</button>`));
+        const three = order.slice(from, from + 3).sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
+        show(frame(st, `${tell(`哪一張可以幫${cr.name}？`)}
+          <div class="skill3">${three.map(id => `<button data-k="${id}" style="--c:${Z(C.SKILLS[id].zone).color}"><span>${SK_IC[id] || '🃏'}</span><b class="hand">${esc(C.SKILLS[id].name)}</b></button>`).join('')}</div>
+          <div class="g-row">${order.length > 3 ? '<button class="btn ghost" id="more">看別張</button>' : ''}<button class="btn ghost" id="sk2">這次不用</button></div>`));
         $$('[data-k]').forEach(b => b.onclick = () => pick(b.dataset.k));
+        const mo = $('#more'); if (mo) mo.onclick = () => { from = from + 3 >= order.length ? 0 : from + 3; SND.sfx('page'); list(); };
         $('#sk2').onclick = () => { R.data.skill = { none: true }; next(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
@@ -2478,13 +2477,13 @@ function runChapter(l, resume, opt = {}) {
       /* 第一次見面（例如還沒到據點就先收到信）：心風獸在信裡先介紹自己 */
       let say1 = soft(st.say);
       if (R.i === firstStory && opt.introHi && cr.hi) say1 = say1.includes('「') ? say1.replace('「', '「' + cr.hi) : cr.hi + say1;
-      show(frame(st, `${remind}<div class="bubble big">${esc(say1)}</div>${tipHTML(st)}<button class="btn" id="n">${esc(st.btn || '下一步')}</button>`));
+      show(frame(st, `${remind}<div class="line hand speak" data-who="${ch.creature}">${esc(say1)}</div>${tipHTML(st)}<button class="btn" id="n">${esc(st.btn || '下一步')}</button>`));
       $('#n').onclick = () => next();
     },
     faces(st) {
       let k = 0;
       const draw = () => {
-        show(frame(st, `<h2>${esc(st.title)}</h2><div class="bubble big">${esc(k ? st.then : st.say)}</div><div class="face-pair"><span>${A.mood(k ? 'calm' : 'angry', k ? '#86A367' : '#E0833F')}</span></div>${tipHTML(st)}<button class="btn" id="n">${k ? '做好了！' : '做好了，換平靜的臉'}</button>${skip}`));
+        show(frame(st, `${line(k ? st.then : st.say)}<div class="face-pair"><span>${A.mood(k ? 'calm' : 'angry', k ? '#86A367' : '#E0833F')}</span></div>${tipHTML(st)}<button class="btn" id="n">做好了！</button>${skip}`));
         $('#n').onclick = () => { if (!k) { k = 1; draw(); } else next(); };
         bindSkip(); $('#ex').onclick = () => { persist(); exitTo(); };
       };
@@ -2492,33 +2491,31 @@ function runChapter(l, resume, opt = {}) {
     },
     breath(st) {
       let n = 0;
-      show(frame(st, `<p class="center" style="font-size:19px">${esc(st.say)}</p><div class="balloon-wrap"><div class="balloon" id="bl"></div><div class="b-txt hand" id="bt">準備…</div></div><p class="center hint" id="bc">第 0 / ${st.rounds} 次</p><button class="btn" id="n" disabled>完成了</button>${skip}`));
+      show(frame(st, `${tell('跟著氣球一起呼吸')}<div class="balloon-wrap"><div class="balloon" id="bl"></div><div class="b-txt hand" id="bt">準備…</div></div><p class="center hint" id="bc">0 / ${st.rounds}</p><button class="btn" id="n" disabled>完成了</button>${skip}`));
       const bl = $('#bl'), bt = $('#bt'), bc = $('#bc');
       let alive = true;
       const cycle = () => {
         if (!alive || !document.body.contains(bl)) return;
         bt.textContent = '吸氣…'; bl.className = 'balloon in';
         setTimeout(() => { if (!alive) return; bt.textContent = '吐氣…'; bl.className = 'balloon out';
-          setTimeout(() => { n++; if (!document.body.contains(bl)) return; bc.textContent = `第 ${n} / ${st.rounds} 次`; if (n >= st.rounds) { bt.textContent = '好棒！'; $('#n').disabled = false; } else cycle(); }, 5000); }, 4000);
+          setTimeout(() => { n++; if (!document.body.contains(bl)) return; bc.textContent = `${n} / ${st.rounds}`; if (n >= st.rounds) { bt.textContent = '好棒！'; $('#n').disabled = false; } else cycle(); }, 5000); }, 4000);
       };
       setTimeout(cycle, 800);
       $('#n').onclick = () => { alive = false; next(); };
       const sk = $('#sk'); if (sk) sk.onclick = () => { alive = false; next(true); };
     },
     task(st) {
-      show(frame(st, `<div class="taskcard" style="background:${z.color}"><div class="big hand">${esc(st.title)}</div><div class="gd"><b>去做：</b>${esc(st.do)}</div></div>
-        <div class="card say-card"><div class="role-ribbon guide mini">嚮導可以問</div><p class="hand" style="font-size:21px">「${esc(st.guideSay)}」</p></div>${tipHTML(st)}
-        <button class="btn" id="n">${esc(st.btn || '做完了！')}</button>${skip}`));
-      $('#n').onclick = () => next(); bindSkip();
+      show(frame(st, `${line(st.do)}${tipHTML(st)}<button class="btn" id="n">${esc(st.btn || '做完了！')}</button>${skip}`));
+      $('#n').onclick = () => askOne(st, next); bindSkip();
     },
     record(st) {
       /* v1.1.1 嚮導的話（說一句話給孩子、換嚮導播報）：不用按住了。按一下 🎤 說話，說的話變成文字，
          家長可以改，至少 10 個字才能送出（使用者指定）。不能轉文字的手機改成按一下開始、再按一下停的錄音。 */
       if (st.role === 'guide') {
         const id = 'gw';
-        show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p><div class="line-card hand">${esc(st.line)}</div>
-          <div class="note-paper"><b>💬 嚮導想說的話</b><textarea id="${id}" maxlength="100" placeholder="按下面的 🎤 說，或直接打字"></textarea>${voiceBtn(id)}<p class="hint"><span class="ncount" data-for="${id}">0 / ${NOTE_MIN}</span>　說完可以再改字，至少 ${NOTE_MIN} 個字。</p></div>
-          <button class="btn" id="n">說完了，送出</button>${skip}`));
+        show(frame(st, `${st.id === 'guideWords' ? tell(st.line) : line(st.line)}
+          <div class="note-paper big-mic">${voiceBtn(id)}<textarea id="${id}" maxlength="100" placeholder="${st.id === 'guideWords' ? '說一件孩子今天做得很好的事' : '也可以打字'}"></textarea><p class="hint"><b class="ncount" data-for="${id}">0 / ${NOTE_MIN}</b>　至少 ${NOTE_MIN} 個字<button type="button" class="chat-i" data-chat="${esc(st.say)}" aria-label="說明">？</button></p></div>
+          <button class="btn" id="n">送出</button>${skip}`));
         bindSkip();
         $('#n').onclick = () => {
           if (noteShort(id)) return;
@@ -2531,8 +2528,8 @@ function runChapter(l, resume, opt = {}) {
         return;
       }
       const can =!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-      show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p>${st.role === 'kid' ? '<p class="hint">嚮導先念一次，小旅人跟著說，說幾個字都可以。</p>' : ''}<div class="line-card hand${st.role === 'kid' ? ' speak" data-who="narr" data-auto="' : ''}">${esc(st.line)}</div>
-        <div class="rec-wrap"><button class="mic" id="mic" aria-label="按住錄音">🎤</button><div class="hint" id="rs">${can ? '按住說話，放開就停' : '這支手機現在不能錄音，直接對著手機說出來就好'}</div><audio id="pl" controls hidden></audio></div>
+      show(frame(st, `${line(st.line)}
+        <div class="rec-wrap"><button class="mic" id="mic" aria-label="按住錄音">🎤</button><div class="hint" id="rs">${can ? '按住，跟著說' : '直接說出來就好'}</div><audio id="pl" controls hidden></audio></div>
         <button class="btn" id="n" ${can ? 'disabled' : ''}>${can ? '說完了' : '我說完了！'}</button>${skip}`));
       bindSkip();
       $('#n').onclick = () => next();
@@ -2553,7 +2550,7 @@ function runChapter(l, resume, opt = {}) {
             R.data[st.id || ('rec' + R.i)] = ok ? key : null; persist();
             if (API.mode === 'remote') { const fr = new FileReader(); fr.onload = () => API.call('uploadAudio', { key, mime: blob.type, b64: String(fr.result).split(',')[1] }).catch(() => {}); fr.readAsDataURL(blob); }
             const pl = $('#pl'); if (pl) { pl.src = URL.createObjectURL(blob); pl.hidden = false; }
-            if ($('#rs')) $('#rs').textContent = '錄好了！可以聽聽看，或再按住重錄。';
+            if ($('#rs')) $('#rs').textContent = '錄好了！';
             if ($('#n')) $('#n').disabled = false;
           };
           rec.start(); t0 = Date.now(); mic.classList.add('on'); $('#rs').textContent = '錄音中…放開就停';
@@ -2569,19 +2566,18 @@ function runChapter(l, resume, opt = {}) {
     selfie(st) {
       let photo = null, mood = null;
       const draw = () => {
-        show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p>
-          <div class="selfie-box" id="sb">${photo ? `<img src="${photo}" alt="合照">` : `<div class="selfie-empty" style="border-color:${z.color}"><img src="${R.done ? imgEnd : imgStart}" alt=""><span>點下面的按鈕，用前鏡頭自拍</span></div>`}</div>
-          ${photo ? `<p>${esc(st.after)}</p><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}" class="${mood === m.id ? 'on' : ''}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>` : ''}
-          <label class="btn ${photo ? 'soft' : ''}" for="cam">📷 ${photo ? '重拍' : '打開相機自拍'}</label><input id="cam" type="file" accept="image/*" capture="user" hidden>
-          ${photo ? `<button class="btn" id="n" ${mood ? '' : 'disabled'} style="margin-top:12px">貼好了</button>` : ''}${strict() ? (photo ? '' : '<p class="hint center" style="margin:6px 0 0">不想入鏡也沒關係，拍你們的手、腳或影子也可以。</p>') : '<button class="btn ghost" id="sk">這次不拍，只選心情</button>'}`));
-        $('#cam').onchange = e => resizePhoto(e.target.files[0]).then(d => { if (d) { photo = d; draw(); } });
+        show(frame(st, `${tell(photo ? '現在是哪一種心情？' : '一起拍一張合照！')}
+          ${photo ? `<div class="selfie-box" id="sb"><img src="${photo}" alt="合照"></div><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}" class="${mood === m.id ? 'on' : ''}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>` : ''}
+          <label class="btn ${photo ? 'soft' : ''}" for="cam">📷 ${photo ? '重拍' : '拍照'}</label><input id="cam" type="file" accept="image/*" capture="user" hidden>
+          ${photo ? `<button class="btn" id="n" ${mood ? '' : 'disabled'} style="margin-top:12px">貼好了</button>` : ''}${photo ? '' : tipHTML({}, '不想入鏡也沒關係，拍你們的手、腳或影子也可以。')}${strict() ? '' : '<button class="btn ghost" id="sk">這次不拍，只選心情</button>'}`));
+        const cam = $('#cam'); cam.onchange = e => resizePhoto(e.target.files[0]).then(d => { if (d) { photo = d; draw(); } });
         $$('[data-m]').forEach(b => b.onclick = () => { mood = b.dataset.m; draw(); });
         const n = $('#n'); if (n) n.onclick = async () => { R.data[st.id] = { photo: await compose(photo, mood, st.title), mood }; persist(); next(); };
         const sk = $('#sk'); if (sk) sk.onclick = () => moodOnly();
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
       const moodOnly = () => {
-        show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.after)}</p><div class="moods">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>`));
+        show(frame(st, `${tell('現在是哪一種心情？')}<div class="moods">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>`));
         $$('[data-m]').forEach(b => b.onclick = () => { R.data[st.id] = { photo: null, mood: b.dataset.m }; persist(); next(); });
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
@@ -2590,21 +2586,20 @@ function runChapter(l, resume, opt = {}) {
     cohold(st) {
       /* 兄弟姊妹一起：大家都在，所以這一步叫全部的名字 */
       const many = KIDS().length > 1; if (many) CUR = null;
-      const say = many ? st.say.replace('嚮導和小旅人', '嚮導、小旅人').replace('兩邊的光點', '身邊的光點').replace('各按住一邊的光點', '各按住一個光點').replace('各按住一邊', '各按住一個') : st.say;
       /* 心風獸伸出兩隻手，大家的光點放在牠手上，每次位置不同、彼此隔開，比較好按（v0.4.9） */
       /* v0.8：不是按心風獸的手，而是把手放在牠的頭頂摸摸牠（人數幾個就幾個光點） */
-      const say2 = nm(`${cr.name}低下頭來，讓你們摸摸牠的頭！${KIDS().length > 1 ? '每個人' : '嚮導和小旅人'}各用一隻手按住牠頭上的一個光點，輕輕地，一起數到 3。`);
       const ppl = [['嚮導', guideName()], ...(KIDS().length ? KIDS().map(k => [k.name, k.name]) : [['小旅人', kidName()]])];
-      show(frame(st, `<p style="font-size:18px;margin:0 0 4px">${esc(say2)}</p>
+      show(frame(st, `${tell(`一起摸摸${cr.name}的頭`)}
         <div class="cohold head${cr.head ? ' art' : ''}" style="--hc:${z.color}"><img src="${cr.head || imgStart}" alt="" id="ci" class="${cr.head ? '' : 'hd-' + ch.creature}">
           ${headSlots(ppl.length, cr.head ? null : ch.creature).map(([x, y], i) => `<button class="dotp" id="d${i + 1}" style="left:${x}%;top:${y}%" aria-label="${esc(ppl[i][1])}按這裡"><span class="hp">✋</span>${esc(ppl[i][1])}</button>`).join('')}</div>
-        <div class="bar" style="margin-top:10px"><i id="cb" style="width:0%"></i></div><p class="hint center" id="ch">兩個光點都要按住喔</p>
-        <button class="btn ghost" id="solo">只有一個人在？改成按住一個</button>`));
+        <div class="bar" style="margin-top:10px"><i id="cb" style="width:0%"></i></div><p class="hint center" id="ch">按住光點</p>
+        <button class="btn ghost" id="solo">只有一個人在？</button>`));
       const ids = [...$$('.dotp')].map(d => d.id), CN = ['', '一', '兩', '三', '四'];
       const held = new Set(); let t0 = 0, raf = 0, need = ids.length;
       const tick = () => {
+        if (!$('#cb')) return;
         const ok = held.size >= need;
-        if (!ok) { t0 = 0; $('#cb').style.width = '0%'; $('#ch').textContent = need > 1 ? `${CN[need]}個光點都要按住喔，大家一起` : '按住光點'; raf = requestAnimationFrame(tick); return; }
+        if (!ok) { t0 = 0; $('#cb').style.width = '0%'; $('#ch').textContent = need > 1 ? `${CN[need]}個光點一起按住` : '按住光點'; raf = requestAnimationFrame(tick); return; }
         if (!t0) t0 = Date.now();
         const p = Math.min(1, (Date.now() - t0) / 3000); $('#cb').style.width = p * 100 + '%'; $('#ch').textContent = ['一…', '二…', '三！'][Math.min(2, Math.floor(p * 3))];
         if (p >= 1) { cancelAnimationFrame(raf); navigator.vibrate && navigator.vibrate(80); R.done = true; R.calm = 5; persist(); return calmed(st); }
@@ -2615,19 +2610,19 @@ function runChapter(l, resume, opt = {}) {
         ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => d.addEventListener(ev, () => { held.delete(id); d.classList.remove('on'); }));
         d.oncontextmenu = e => e.preventDefault(); });
       $('#solo').onclick = () => { need = 1; $('#solo').remove(); };
-      if (ids.length > 2) $('#solo').textContent = '有人不在？改成按住一個就好';
+      if (ids.length > 2) $('#solo').textContent = '有人不在？';
       raf = requestAnimationFrame(tick);
       $('#ex').onclick = () => { cancelAnimationFrame(raf); persist(); exitTo(); };
     },
     mood(st) {
       let m = null, size = null;
       const draw = () => {
-        show(frame(st, `<p style="font-size:20px"${m ? '' : KS(st)}>${esc(st.say)}</p><div class="moods">${C.MOODS.map(x => `<button data-m="${x.id}" class="${m === x.id ? 'on' : ''}">${A.mood(x.id, x.color)}${x.name}</button>`).join('')}</div>
-          ${m ? `<p>有多${esc(MOOD(m).name)}？</p><div class="sizes">${['一點點', '中間', '好大'].map((t, k) => `<button data-s="${k}" class="${size === k ? 'on' : ''}"><i style="width:${18 + k * 14}px;height:${18 + k * 14}px;background:${MOOD(m).color}"></i>${t}</button>`).join('')}</div>` : ''}
-          <button class="btn" id="n" ${m && size != null ? '' : 'disabled'}>就是這個</button>`));
+        /* 先選心情，再選大小。原本那句話（有錄音）照原文放在第一頁 */
+        show(frame(st, m == null ? `${line(st.say)}<div class="moods">${C.MOODS.map(x => `<button data-m="${x.id}">${A.mood(x.id, x.color)}${x.name}</button>`).join('')}</div>`
+          : `${tell(`有多${MOOD(m).name}？`)}<div class="sizes big">${['一點點', '中間', '好大'].map((t, k) => `<button data-s="${k}">${A.mood(m, MOOD(m).color)}${t}</button>`).join('')}</div><button class="btn ghost" id="re">換一個心情</button>`));
         $$('[data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; draw(); });
-        $$('[data-s]').forEach(b => b.onclick = () => { size = +b.dataset.s; draw(); });
-        $('#n').onclick = () => { R.data.mood = m; R.data.size = size; persist(); next(); };
+        $$('[data-s]').forEach(b => b.onclick = () => { size = +b.dataset.s; R.data.mood = m; R.data.size = size; persist(); next(); });
+        const re = $('#re'); if (re) re.onclick = () => { m = null; draw(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
       draw();
@@ -2635,11 +2630,10 @@ function runChapter(l, resume, opt = {}) {
     ask(st) {
       let q = 0;
       const draw = () => {
-        const last = q === st.questions.length - 1;
-        show(frame(st, `<p class="hint">回顧 ${q + 1} / ${st.questions.length}：大人問，小旅人回答</p><div class="bubble big hand">${esc(st.questions[q])}</div>${tipHTML(st)}
-          ${last ? noteBox(st.note) : ''}
-          <button class="btn" id="n">${last ? '聊完了' : '下一題'}</button>`));
-        $('#n').onclick = () => { if (last) { if (noteShort('nt')) return; R.data.note = $('#nt').value.trim(); persist(); next(); } else { q++; draw(); } };
+        /* v1.2.4 問題一頁一題，聊完再到筆記頁 */
+        const note = q >= st.questions.length;
+        show(frame(st, note ? `${noteBox(st.note)}<button class="btn" id="n">寫好了</button>` : `${line(st.questions[q])}${tipHTML(st)}<button class="btn" id="n">聊完了</button>`));
+        $('#n').onclick = () => { if (note) { if (noteShort('nt')) return; R.data.note = $('#nt').value.trim(); persist(); next(); } else { q++; draw(); } };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
       draw();
@@ -2652,8 +2646,8 @@ function runChapter(l, resume, opt = {}) {
         : `${met0 ? cr.meet || '' : cr.first || ''}\n${soft(st.say)}`;
       const apName = (cr.species && cr.species !== cr.nick ? cr.species : '') + (cr.nick || cr.name);   /* v1.2.2 藤藤的種類和小名一樣，不要念兩次 */
       meetBeast(ch.creature); beastNames();
-      show(nm(`<div class="appear" style="--c:${z.color}"><div class="ch-top"><button class="btn ghost" id="ex" style="min-height:36px;padding:0;width:auto">✕ 先離開</button></div>
-        <p class="ap-tag">⚠ 心風獸現身！</p><h1 class="center ap-name">${esc(apName)}</h1><div class="ap-beast ap-${ch.creature}"><img src="${imgStart}" alt=""></div>
+      show(nm(`<div class="appear" style="--c:${z.color}"><div class="ch-top"><button class="x-btn" id="ex" aria-label="先離開">✕</button></div>
+        <h1 class="center ap-name">${esc(apName)}</h1><div class="ap-beast ap-${ch.creature}"><img src="${imgStart}" alt=""></div>
         <div class="bubble big" data-who="${ch.creature}" data-auto style="margin-bottom:8px">${esc(apLine).replace(/\n/g, '<br>')}</div>
         <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`), { cls: 'fullbg' });
       $('#n').onclick = () => next();
@@ -2661,10 +2655,10 @@ function runChapter(l, resume, opt = {}) {
     landmark(st) {
       let photo = R.data[st.id] && R.data[st.id].photo;
       const draw = () => {
-        show(frame(st, `<h2>${esc(st.title)}</h2><div class="clue"><b>🔍 線索</b><p class="hand speak" data-who="${ch.creature}" ${photo ? '' : 'data-auto'}>${esc(st.clue)}</p></div>${tipHTML(st)}
-          <div class="selfie-box">${photo ? `<img src="${photo}" alt="地標">` : `<div class="selfie-empty" style="border-color:${z.color}"><span>找到了就拍下來</span></div>`}</div>
-          <label class="btn ${photo ? 'soft' : ''}" for="lm">📷 ${photo ? '重拍' : '拍下來'}</label><input id="lm" type="file" accept="image/*" capture="environment" hidden>
-          ${photo ? `<button class="btn" id="n" style="margin-top:12px">找到了</button>` : ''}${strict() ? (photo ? '' : '<p class="hint center" style="margin:6px 0 0">找不到？拍一個你們覺得最像的地方也可以。</p>') : '<button class="btn ghost" id="sk">找不到也沒關係，繼續</button>'}`));
+        show(frame(st, `<div class="line hand speak${photo ? ' pg-off' : ''}" data-who="${ch.creature}" ${photo ? '' : 'data-auto'}>${esc(st.clue)}</div>${tipHTML(st, '找不到？拍一個你們覺得最像的地方也可以。')}
+          ${photo ? `<div class="selfie-box"><img src="${photo}" alt="地標"></div>` : ''}
+          <label class="btn ${photo ? 'soft' : ''}" for="lm">📷 ${photo ? '重拍' : '找到了，拍下來'}</label><input id="lm" type="file" accept="image/*" capture="environment" hidden>
+          ${photo ? '<button class="btn" id="n" style="margin-top:12px">好了</button>' : ''}${strict() ? '' : '<button class="btn ghost" id="sk">找不到也沒關係，繼續</button>'}`));
         $('#lm').onchange = e => resizePhoto(e.target.files[0]).then(d => { if (d) { photo = d; R.data[st.id] = { photo: d }; persist(); draw(); } });
         const n = $('#n'); if (n) n.onclick = () => next();
         const sk = $('#sk'); if (sk) sk.onclick = () => next();
@@ -2674,26 +2668,34 @@ function runChapter(l, resume, opt = {}) {
     },
     trial(st) {
       const tk = 't' + R.i, got = new Set((R.data[tk] || {}).g || []);
-      let redraw = false; /* 點了星星再重畫時，任務說明整段直接顯示，不用再按一次「下一句」 */
+      /* v1.2.4 分兩頁：先看要做什麼，做完再點星星 */
+      const first = () => {
+        show(frame(st, `${line(st.do)}${tipHTML(st)}<button class="btn" id="n">做完了！</button>`));
+        $('#n').onclick = () => askOne(st, draw); $('#ex').onclick = () => { persist(); exitTo(); };
+      };
       const draw = () => {
-        show(frame(st, `<div class="taskcard${redraw ? ' pg-off' : ''}" style="background:${z.color}"><div class="big hand">${esc(st.title.replace(/^任務[一二三]：/, ''))}</div><div class="gd speak" data-who="narr" ${got.size ? '' : 'data-auto'}>${esc(st.do)}</div></div>
-          <div class="card goals"><b>⭐ 做到就點星星</b>${st.goals.map((g, k) => `<button class="goal ${got.has(k) ? 'on' : ''}" data-g="${k}"><span class="star">${got.has(k) ? '★' : '☆'}</span>${esc(g)}</button>`).join('')}</div>${tipHTML(st)}
-          <button class="btn" id="n">${got.size ? `拿到 ${got.size} 顆星！下一步` : '做完了'}</button>`));
-        $$('[data-g]').forEach(b => b.onclick = () => { const k = +b.dataset.g; got.has(k) ? got.delete(k) : (got.add(k), SND.sfx('star')); R.data[tk] = { g: [...got] }; persist(); redraw = true; draw(); });
+        show(frame(st, `${tell('做到就點星星')}
+          <div class="goals">${st.goals.map((g, k) => `<button class="goal ${got.has(k) ? 'on' : ''}" data-g="${k}"><span class="star">${got.has(k) ? '★' : '☆'}</span>${esc(g)}</button>`).join('')}</div>
+          <button class="btn" id="n">${got.size ? `拿到 ${got.size} 顆星！` : '下一步'}</button>`));
+        $$('[data-g]').forEach(b => b.onclick = () => { const k = +b.dataset.g; got.has(k) ? got.delete(k) : (got.add(k), SND.sfx('star')); R.data[tk] = { g: [...got] }; persist(); draw(); });
         $('#n').onclick = () => { R.data[tk] = { g: [...got] }; next(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
-      draw();
+      got.size ? draw() : first();
     },
     hunt(st) {
       const shots = (R.data[st.id] && R.data[st.id].shots) || [];
       let tagging = null;
+      const first = () => {
+        show(frame(st, `${line(st.say)}${tipHTML(st)}<button class="btn" id="n">📷 開始找</button>`));
+        $('#n').onclick = draw; $('#ex').onclick = () => { persist(); exitTo(); };
+      };
       const draw = () => {
         const full = shots.filter(Boolean).length >= st.n;
-        show(frame(st, `<h2>${esc(st.title)}</h2><p${KS(st)}>${esc(st.say)}</p>${tipHTML(st)}
+        show(frame(st, `${tell(tagging != null ? '這張是什麼心情？' : st.title)}
           <div class="hunt n${st.n}">${[...Array(st.n)].map((_, k) => { const h = shots[k]; return `<label class="slot ${h ? 'got' : ''}" for="hc" data-k="${k}">${h ? `<img src="${h.photo}" alt="">${h.mood ? `<span class="tagm">${A.mood(h.mood, MOOD(h.mood).color)}</span>` : ''}` : `<b>${k + 1}</b><small>📷 拍照</small>`}</label>`; }).join('')}</div>
           <input id="hc" type="file" accept="image/*" capture="environment" hidden>
-          ${tagging != null ? `<p class="center"><b>這張是什麼心情？</b></p><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>` : ''}
+          ${tagging != null ? `<div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>` : ''}
           <button class="btn" id="n" ${full && tagging == null ? '' : 'disabled'}>${full ? '找齊了！' : `還差 ${st.n - shots.filter(Boolean).length} 個`}</button>
           ${strict() ? '' : '<button class="btn ghost" id="sk">拍不到也沒關係，用說的</button>'}`));
         let slot = 0;
@@ -2704,15 +2706,16 @@ function runChapter(l, resume, opt = {}) {
         const sk = $('#sk'); if (sk) sk.onclick = () => next(true);
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
+      const begun = shots.some(Boolean);
       for (let k = 0; k < st.n; k++) if (!shots[k]) shots[k] = null;
-      draw();
+      begun ? draw() : first();
     },
     count(st) {
       let n = (R.data[st.id] && R.data[st.id].n) || 0;
-      show(frame(st, `<h2>${esc(st.title)}</h2><p${KS(st)}>${esc(st.say)}</p>${tipHTML(st)}
-        <button class="tap-big" id="tp" style="--c:${z.color}"><b id="tn">${n}</b><small>${esc(st.unit || '')}・按一下 +1</small></button>
+      show(frame(st, `${line(st.say)}${tipHTML(st)}
+        <button class="tap-big" id="tp" style="--c:${z.color}"><b id="tn">${n}</b><small>${esc(st.unit || '')}</small></button>
         <div class="pips">${[...Array(st.target)].map((_, k) => `<i class="${k < n ? 'on' : ''}" style="--c:${z.color}"></i>`).join('')}</div>
-        <button class="btn" id="n" ${n >= st.target ? '' : 'disabled'}>${n >= st.target ? '數到了！' : `數到 ${st.target} ${esc(st.unit || '')}就完成`}</button>${skip}`));
+        <button class="btn" id="n" ${n >= st.target ? '' : 'disabled'}>${n >= st.target ? '數到了！' : `數到 ${st.target}`}</button>${skip}`));
       $('#tp').onclick = () => {
         n++; R.data[st.id] = { n }; persist(); $('#tn').textContent = n; navigator.vibrate && navigator.vibrate(20);
         $$('.pips i').forEach((p, k) => p.classList.toggle('on', k < n));
@@ -2724,9 +2727,8 @@ function runChapter(l, resume, opt = {}) {
     choice(st) {
       const pickOne = (picked) => {
         const o = st.options[picked];
-        show(frame(st, `<h2>${esc(st.title)}</h2><p${picked == null ? KS(st) : ''}>${esc(st.say)}</p>${tipHTML(st)}
-          ${picked == null ? `<div class="choices">${st.options.map((x, k) => `<button data-c="${k}" style="--c:${z.color}">${optIc(x.t)}${esc(x.t)}</button>`).join('')}</div>`
-            : `<div class="chosen" style="--c:${z.color}">${optIc(o.t)}${esc(o.t)}</div><div class="reply"><img src="${imgStart}" alt=""><div class="bubble" data-who="${ch.creature}" data-auto>${esc(o.reply)}</div></div><button class="btn" id="n">下一步</button><button class="btn ghost" id="re">我想換一個</button>`}`));
+        show(frame(st, `${picked == null ? `${line(st.say)}${tipHTML(st)}<div class="choices big c${st.options.length}">${st.options.map((x, k) => `<button data-c="${k}" style="--c:${z.color}">${optIc(x.t)}${esc(x.t)}</button>`).join('')}</div>`
+            : `${line(o.reply, true, ch.creature)}<button class="btn" id="n">下一步</button><button class="btn ghost" id="re">換一個</button>`}`));
         if (picked == null) $$('[data-c]').forEach(b => b.onclick = () => { R.data[st.id] = st.options[+b.dataset.c].t; persist(); pickOne(+b.dataset.c); });
         else { $('#n').onclick = () => next(); $('#re').onclick = () => pickOne(null); }
         $('#ex').onclick = () => { persist(); exitTo(); };
@@ -2735,7 +2737,7 @@ function runChapter(l, resume, opt = {}) {
     },
     timer(st) {
       let left = st.seconds, tid = 0;
-      show(frame(st, `<h2>${esc(st.title)}</h2><p>${esc(st.say)}</p>${tipHTML(st)}
+      show(frame(st, `${tell('一起慢慢走，誰走最慢誰就贏！')}${tipHTML(st)}
         <div class="snail-track"><span class="snail" id="sn">🐌</span></div><p class="center hand" style="font-size:44px;margin:6px 0" id="tl">${left}</p>
         <button class="btn" id="go">開始</button><button class="btn" id="n" hidden>走完了！</button>${skip}`));
       $('#go').onclick = () => {
@@ -2751,7 +2753,7 @@ function runChapter(l, resume, opt = {}) {
       $('#ex').onclick = () => { clearInterval(tid); persist(); exitTo(); };
     },
     stamp(st) {
-      show(frame(st, `<div class="stamp-panel"><h2 class="center">小旅人，在護照蓋上章！</h2>${starMax ? `<p class="center stars-line">${'★'.repeat(stars())}${'☆'.repeat(starMax - stars())}<br><small>今天拿到 ${stars()} 顆星，會記在章上</small></p>` : ''}<button class="stamp-btn" id="sp" style="--c:${z.color}"><div class="stamp empty" style="--c:${z.color}">${zIcon(l.zone)}<span>${esc(l.name)}</span></div></button><p class="center hint">用力按一下</p></div>`));
+      show(frame(st, `<div class="stamp-panel"><h2 class="center">蓋上章！</h2>${starMax ? `<p class="center stars-line">${'★'.repeat(stars())}${'☆'.repeat(starMax - stars())}</p>` : ''}<button class="stamp-btn" id="sp" style="--c:${z.color}"><div class="stamp empty" style="--c:${z.color}">${zIcon(l.zone)}<span>${esc(l.name)}</span></div></button><p class="center hint">按一下</p></div>`));
       $('#sp').onclick = () => {
         const sb = $('#sp'); if (sb.dataset.done) return; sb.dataset.done = 1; sb.innerHTML = stampHTML({ type: 'site', id: l.id, zone: l.zone, name: l.name }, 'press'); sparks(sb, 24); navigator.vibrate && navigator.vibrate(60);
         setTimeout(() => next(), 1400);
@@ -2761,8 +2763,8 @@ function runChapter(l, resume, opt = {}) {
 
   function calmed(st) {
     const stg = cr.stg || {};
-    const line = fr0 ? cr.calmed : becomesFriend ? stg.friend || cr.calmed : (stg.calm || [])[Math.min(1, Math.max(0, after - 1))] || cr.calmed;
-    show(frame(Object.assign({}, st), `<div class="beast calm" id="bx"><img src="${imgEnd}" alt=""></div><h2 class="center">${esc(cr.name)}${endCalm ? '平靜下來了' : '稍微冷靜下來了'}</h2><div class="bubble big" data-who="${ch.creature}">${esc(line)}</div><button class="btn" id="n">太好了！</button>`));
+    const says = fr0 ? cr.calmed : becomesFriend ? stg.friend || cr.calmed : (stg.calm || [])[Math.min(1, Math.max(0, after - 1))] || cr.calmed;
+    show(frame(Object.assign({}, st), `<div class="beast calm" id="bx"><img src="${imgEnd}" alt=""></div><div class="line hand speak" data-who="${ch.creature}" data-auto>${esc(says)}</div><button class="btn" id="n">太好了！</button>`));
     sparks($('#bx'), 26);
     $('#n').onclick = () => next(true);
   }
@@ -2787,15 +2789,17 @@ function runChapter(l, resume, opt = {}) {
       : fr0 ? '謝謝好朋友又來陪我！' : left ? `謝謝你們又來陪我！${left === 1 ? '再一個據點，我就能完全平靜下來了。' : ''}` : '謝謝你們又來陪我！';
     show(`<div class="center stack" style="padding-top:12px"><div class="beast calm" id="bx"><img src="${fg.friend || fr0 ? cr.calm : (cr.mid || cr.calm)}" alt=""></div><div class="bubble big" data-who="${ch.creature}" data-auto>${nm(esc(giftLine))}</div>
       ${millHTML(fg.fresh)}<p class="hand" style="font-size:22px">${featherLine(l.zone, fg)}</p>
-      ${fg.friend ? `<p class="hint">${esc(cr.name)}要搬到「風之家」跟你們一起住了！</p>` : ''}
       <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`, { cls: 'bal endp' });
     sparks($('#bx')); spinMill();
     const afterGift = () => {
+      show(`<div class="stack" style="padding-top:30px"><div class="line hand">${nm(esc(ch.affirm))}</div>${famScene()}<button class="btn" id="n">下一步</button></div>`, { cls: 'bal endp' });
+      $('#n').onclick = afterNote;
+    };
+    const afterNote = () => {
       const tr = flat.find(x => x.type === 'trial');
-      show(`<div class="stack" style="padding-top:30px"><div class="role-ribbon guide">給嚮導的話</div><p class="hand" style="font-size:26px;line-height:1.5">${esc(ch.affirm)}</p>
-        ${noteBox(tr && tr.note, 'gn')}
-        <label class="share"><input type="checkbox" id="sh"> 分享到風車村（只分享心情臉和「完成了${esc(ch.title.replace(/\s.*/, ""))}」，不含照片、錄音和孩子說的話）</label>
-        <button class="btn" id="n">看看我們的回憶卡</button></div>`, { cls: 'bal endp' });
+      show(nm(`<div class="stack" style="padding-top:30px">${noteBox(tr && tr.note, 'gn')}
+        <label class="share"><input type="checkbox" id="sh"> 分享到風車村<button type="button" class="chat-i" data-chat="只會分享心情臉和「完成了${esc(ch.title.replace(/\s.*/, ''))}」，不含照片、錄音和孩子說的話。" aria-label="說明">？</button></label>
+        <button class="btn" id="n">看看我們的回憶卡</button></div>`), { cls: 'bal endp' });
       $('#n').onclick = () => {
         if (noteShort('gn')) return;
         const gn = $('#gn').value.trim(); if (gn) { const mc = P().cards.find(c => c.id === l.id); if (mc) { mc.text = gn; save(false); } }
@@ -2806,9 +2810,8 @@ function runChapter(l, resume, opt = {}) {
     /* 還沒變成好朋友：提醒還差幾個據點（第 5 點），讓親子有動力繼續 */
     const friendTip = next => {
       if (fg.friend || fr0) return next();
-      const o = overlay(`<div class="center stack"><div class="unlock-ic">💡</div><h2>${esc(cr.name)}還沒有完全冷靜下來</h2>
-        <img src="${cr.mid || cr.idle}" alt="" style="width:130px;margin:0 auto">
-        <p>${esc(z.name)}還有 <b>${left} 個據點</b>。任選 3 個據點陪${esc(cr.name)}完成，牠就會完全平靜下來，變成你們的好朋友，搬到「風之家」跟你們一起住！</p>
+      const o = overlay(`<div class="center stack"><img src="${cr.mid || cr.idle}" alt="" style="width:170px;margin:0 auto">
+        <p class="hand" style="font-size:25px;line-height:1.45">再去 <b>${left}</b> 個據點，${esc(cr.name)}就會變成你們的好朋友！</p>
         <button class="btn" id="ok">知道了</button></div>`);
       o.querySelector('#ok').onclick = () => { o.remove(); next(); };
     };

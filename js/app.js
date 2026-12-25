@@ -215,6 +215,7 @@ function fitBox(box, inner, availH) {
   return z;
 }
 function fit() {
+  if (app.getAnimations && app.getAnimations().length) return;   /* 開場鏡頭還在拉遠，量到的大小不準，等結束再排 */
   const m = app.querySelector('main.screen'), f = m && m.querySelector(':scope > .fit');
   if (f) {
     m.classList.remove('scroll');
@@ -2860,7 +2861,7 @@ function runChapter(l, resume, opt = {}) {
 
 /* v1.2.6 載入畫面：等開場用到的字型和圖都好了，再柔和淡出。最多等 5 秒，網路慢或離線也不會卡住 */
 function loaderOut() {
-  const ld = document.getElementById('loader'); if (!ld) return;
+  const ld = document.getElementById('loader'); if (!ld) return document.body.classList.remove('cam');
   const img = u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; });
   const urls = new Set(['assets/bg/title.webp', ...[...app.querySelectorAll('img')].map(i => i.getAttribute('src')), ...[...app.querySelectorAll('svg image')].map(i => i.getAttribute('href'))]);
   const css = document.getElementById('webfont');
@@ -2869,8 +2870,31 @@ function loaderOut() {
   /* 至少讓小風車轉一下（1 秒），載入很快時才不會一閃而過 */
   const min = new Promise(r => setTimeout(r, Math.max(0, 1000 - performance.now())));
   Promise.race([Promise.all([min, fonts, ...[...urls].filter(Boolean).map(img)]), new Promise(r => setTimeout(r, 5000))]).then(() => {
-    ld.classList.add('out'); setTimeout(() => ld.remove(), 1200);
+    camOut(ld).catch(() => {}).then(() => { ld.remove(); document.body.classList.remove('cam'); fitSoon(); });
   });
+}
+/* 鏡頭拉遠：載入畫面的大風車（近看才清楚）蓋在開場風車上面，兩座一起縮小、轉的角度也一樣；
+   拉遠到一半時大風車淡掉，換成場景裡的風車，看不出接縫 */
+const CAM_MS = 2000;
+async function camOut(ld) {
+  const big = ld.querySelector('.ld-mill'), a = big.querySelector('.windmill'), b = $('.kv-mill2 .windmill');
+  ld.classList.add('out');
+  if (!a || !b || !app.animate || HP_REDUCE()) { big.style.opacity = 0; return new Promise(r => setTimeout(r, 600)); }
+  fit();
+  const hub = r => [r.left + r.width / 2, r.top + r.height * 100 / 280], ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), box = app.getBoundingClientRect();
+  const [ax, ay] = hub(ra), [bx, by] = hub(rb), z = ra.width / rb.width, dx = ax - bx, dy = ay - by, move = { duration: CAM_MS, delay: 500, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' };
+  /* 兩座風車從同一個角度開始轉。亮了幾格就用原本的速度；還沒亮的慢慢停在正的位置（空扇架每 72 度都一樣） */
+  const wa = a.querySelector('.wm-rot'), wb = b.querySelector('.wm-rot'), m = getComputedStyle(wa).transform.match(/-?[\d.e-]+/g) || [1, 0];
+  const ang = (Math.atan2(+m[1], +m[0]) * 180 / Math.PI + 360) % 360, on = wb.style.animationPlayState === 'running';
+  if (on) [wa, wb].forEach(w => { const d = parseFloat(wb.style.animationDuration); w.style.animation = 'none'; w.getBoundingClientRect(); w.style.animation = `spin ${d}s linear ${-ang / 360 * d}s infinite`; });
+  else { const end = (Math.ceil(ang / 72) + 2) * 72; wa.style.animation = 'none'; [wa, wb].forEach(w => w.animate([{ transform: `rotate(${ang}deg)` }, { transform: `rotate(${end}deg)` }], { duration: CAM_MS + 700, easing: 'cubic-bezier(.2,.5,.4,1)' })); }
+  app.style.transformOrigin = `${bx - box.left}px ${by - box.top}px`;
+  big.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${-dx}px,${-dy}px) scale(${1 / z})` }], move);
+  big.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CAM_MS * .2, delay: 500 + CAM_MS * .25, fill: 'both' });
+  const cam = app.animate([{ transform: `translate(${dx}px,${dy}px) scale(${z})` }, { transform: 'translate(0,0) scale(1)' }], move);
+  /* 動畫沒有回報結束（例如切到別的 App）也不會卡住 */
+  await Promise.race([cam.finished, new Promise(r => setTimeout(r, CAM_MS + 1500))]);
+  cam.cancel(); app.style.transformOrigin = '';
 }
 
 /* 內容覆蓋：正式模式從試算表讀最新內容 */
@@ -2881,8 +2905,10 @@ function loaderOut() {
     try { /* v1.0.5 後台最多等 4 秒，連不上或太慢就先用手機裡的內容開始，不會一直卡在「載入中」 */ const c = await Promise.race([API.call('content'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; const was = l.fee + '|' + l.hours; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); if (was !== l.fee + '|' + l.hours) retag(l); }); } catch (e) {}
   }
   window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, introCliff, setPassTab: t => { passTab = t; } } };
+  document.body.classList.add('cam');
   try { boot(); loaderOut(); } catch (e) {
     const ld = document.getElementById('loader'); if (ld) ld.remove();
+    document.body.classList.remove('cam');
     /* v1.0.5 開不起來時不要停在「載入中」：顯示原因和重新整理按鈕 */
     console.error(e);
     const a = document.getElementById('app');

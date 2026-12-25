@@ -1363,19 +1363,20 @@ img.face-l{transform:scaleX(-1)}
 #app[data-grey="1"]:not([data-reveal]) :is(.stand-in,.tr-b,.ap-beast,.beast)::after{filter:grayscale(.75) brightness(.8)}
 
 /* ---------- v1.2.6 載入畫面 ---------- */
-/* 風車一開始就站在草坡上，位置和大小跟開場的風車（.kv-stage2 裡的 .kv-mill2）一樣，淡出時不會移動，也不會浮在空中。
-   --st 是開場舞台的寬度，要跟 .fullbg .kv-stage2 一致 */
-#loader{position:fixed;inset:0;z-index:9999;overflow:hidden;--st:min(100vw - 32px,440px,(100dvh - 210px) * .8);--foot:calc(var(--st) * .3525 + 85.2px + var(--safe-b))}
-#loader::before,#loader::after{content:"";position:absolute;z-index:-1;transition:opacity .8s ease}
-#loader::before{inset:0;background:linear-gradient(#DCE8EA 0,#F6EED9 62%)}
-#loader::after{left:-45vw;right:-45vw;bottom:-30vh;height:calc(var(--foot) + 30vh + var(--st) * .09);border-radius:50% 50% 0 0/34% 34% 0 0;background:linear-gradient(#C3CE8C 0,#D6D9A2 22%,#E9E4BD 60%);filter:blur(2px)}
+/* 鏡頭先貼近轉動的風扇，看不到風車底部；都準備好後整個場景一起拉遠（見 app.js 的 loaderOut）。
+   --m 是拉近時風車的寬度；bottom 讓畫面下緣剛好切在風車塔身的門上方 */
+#loader{position:fixed;inset:0;z-index:9999;overflow:hidden;--m:calc(min(100vw - 32px,440px,(100dvh - 210px) * .8) * 1.28)}
+#loader::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#E4E0D2 0,#F3E3C6 42%,#F6E4C3 58%,#CFCBBB 78%,#B3A97C 100%);transition:opacity .6s ease}
 #loader.out{pointer-events:none}
-#loader.out::before,#loader.out::after{opacity:0}
-.ld-mill{position:absolute;left:50%;bottom:var(--foot);width:calc(var(--st) * .4);margin-left:calc(var(--st) * -.2);opacity:0;transition:opacity .35s ease}
+#loader.out::before{opacity:0}
+.ld-mill{position:absolute;left:50%;width:var(--m);margin-left:calc(var(--m) * -.5);bottom:calc(var(--m) * -.29);transform-origin:50% 35.714%;opacity:0;transition:opacity .35s ease}
 .ld-mill.on{opacity:1}
-#loader.out .ld-mill{opacity:0;transition:opacity .4s ease .7s}
+/* 鏡頭還沒拉遠前，標題、按鈕先不出現 */
+.kv-title,.kv-enter,.demo-flag,.snd-btn{transition:opacity .7s ease}
+body.cam :is(.kv-title,.kv-enter,.demo-flag,.snd-btn){opacity:0;pointer-events:none}
+body.cam #app{will-change:transform}
 .ld-mill .windmill{display:block;width:100%;overflow:visible}
 .ld-mill .gnd{display:block}
 .ld-mill .wm-rot{animation-duration:5s;animation-play-state:running}
-.ld-slow{position:absolute;left:0;right:0;bottom:calc(24px + var(--safe-b));margin:0;text-align:center;font:700 17px/1.8 system-ui,sans-serif;color:#5A4330}
+.ld-slow{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:12%;margin:0;padding:14px 26px;border-radius:22px;background:#FFFBF0;text-align:center;font:700 17px/1.8 system-ui,sans-serif;color:#5A4330}
 .ld-slow button{margin-top:8px;border:0;border-radius:99px;background:#E0833F;color:#fff;font:inherit;padding:6px 22px}

@@ -2,7 +2,7 @@
    - 改程式：把 VERSION 加一。程式快取會換新，圖片音樂不用重抓（省家長流量）。
    - 換掉同名的圖片或音樂、或刪檔：把 MEDIA_VER 也加一，手機才會重抓全部圖片音樂。
    - 新增圖片音樂：加進下面 MEDIA 清單就好，手機只會補抓新的那幾個。 */
-const VERSION = 'xfl-v1.2.1';
+const VERSION = 'xfl-v1.2.2';
 const MEDIA_VER = 'xfl-media-2';
 const CODE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/config.js', 'js/content.js', 'js/chapters.js', 'js/errands.js', 'js/art.js',
@@ -39,7 +39,7 @@ const MEDIA = [
   'assets/creatures/pose/giant.webp', 'assets/creatures/pose/vine.webp', 'assets/creatures/vine-calm.webp', 'assets/creatures/vine-head.webp',
   'assets/creatures/vine-idle.webp', 'assets/creatures/vine-mid.webp', 'assets/fx/balloon-orange.webp', 'assets/fx/balloon-pink.webp',
   'assets/fx/cactus.webp', 'assets/fx/emo-heart.webp', 'assets/fx/emo-note.webp', 'assets/fx/emo-notes.webp', 'assets/fx/flame.webp',
-  'assets/fx/fog.webp', 'assets/fx/foot.webp', 'assets/fx/hands.webp', 'assets/fx/knot.webp', 'assets/fx/rock.webp', 'assets/fx/signpost.webp',
+  'assets/fx/fog.webp', 'assets/fx/grass-cross.webp', 'assets/fx/grass-fire.webp', 'assets/fx/grass-meadow.webp', 'assets/fx/grass-mist.webp', 'assets/fx/grass-moss.webp', 'assets/fx/grass-vine.webp', 'assets/fx/foot.webp', 'assets/fx/hands.webp', 'assets/fx/knot.webp', 'assets/fx/rock.webp', 'assets/fx/signpost.webp',
   'assets/fx/tear.webp', 'assets/ic/bag.webp', 'assets/ic/cloud.webp', 'assets/ic/compass.webp', 'assets/ic/flame.webp', 'assets/ic/house.webp',
   'assets/ic/knot.webp', 'assets/ic/lantern.webp', 'assets/ic/leaf.webp', 'assets/ic/mail.webp', 'assets/ic/passport.webp', 'assets/ic/pin.webp',
   'assets/ic/scroll.webp', 'assets/ic/star.webp', 'assets/ic/village.webp', 'assets/icons/apple-touch-icon.png', 'assets/icons/icon-192.png',

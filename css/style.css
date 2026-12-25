@@ -1067,3 +1067,72 @@ img.face-l{transform:scaleX(-1)}
 
 /* v1.2.0 離線小提示：加粗＋米白光暈 */
 #netpill{position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:900;max-width:76vw;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#3B2614;background:rgba(255,248,234,.9);border-radius:999px;padding:3px 10px;text-shadow:0 0 2px #FFF8EA,0 0 4px #FFF8EA;box-shadow:0 1px 4px rgba(60,38,20,.18);pointer-events:none}
+
+/* ===== v1.2.2 開場、心風獸現身、小遊戲改成滿版場景 =====
+   .screen.fullbg：內容撐滿整個螢幕高度，主角站在畫面中間的草地上，對話和按鈕固定在下方。
+   flex-shrink 是 0：手機太矮時內容不會被壓扁，照樣交給 fit() 等比例縮小。 */
+.screen.fullbg>.fit{flex:1 0 auto;display:flex;flex-direction:column}
+.fullbg>.fit>:is(.kv,.appear,.game){flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+#app[data-bg="title"]{background-image:url(../assets/bg/title.webp)}
+.fullbg .kv{margin:0 -16px;padding:10px 16px 6px;background:none}
+.fullbg .kv-title{font-size:clamp(46px,14vw,58px);text-shadow:0 0 6px #FFF8EA,0 0 16px #FFF8EA,0 3px 0 #fff8}
+.fullbg .kv-stage2{margin:auto auto 0;width:min(100%,calc((100dvh - 210px) * .8));max-width:440px;background:none;border-radius:0;overflow:visible}
+.fullbg .kv-enter{margin:8px auto 4px;box-shadow:0 4px 0 #b5602a,0 6px 18px #4E342055}
+/* 現身：背景用領地的水彩畫，心風獸放大站在地上 */
+.fullbg .appear{margin:0;padding:0;background:none}
+.fullbg .ap-tag{align-self:center;margin:4px 0 0;padding:3px 16px;border-radius:99px;background:var(--c);box-shadow:0 2px 6px #4E342033}
+.fullbg .ap-name{font-size:34px;margin:6px 0 0;text-shadow:0 0 4px #FFF8EA,0 0 10px #FFF8EA,0 0 18px #FFF8EA}
+.fullbg .ap-beast{position:relative;flex:1 0 190px;margin:4px 0 14px}
+.fullbg .ap-beast img{position:absolute;z-index:1;left:4%;bottom:0;width:92%;height:min(100%,390px);object-fit:contain;object-position:50% 100%}
+.fullbg .appear>.btn{margin-bottom:4px}
+/* 小遊戲：玩的範圍撐滿中間 */
+.fullbg .game>:is(.g-dragon,.g-vine,.g-owl){margin:auto}
+.fullbg .g-dragon{width:min(340px,86vw,44dvh)}
+.fullbg .g-vine{width:min(300px,74vw,36dvh)}
+.fullbg .g-owl img{width:min(230px,56vw,28dvh)}
+.fullbg :is(.g-fog,.g-roll){flex:1 0 250px;width:100%;height:auto;max-height:480px;aspect-ratio:auto;border:3px solid #FFF8EA;border-radius:24px;box-shadow:0 4px 14px #4E342040}
+.fullbg .g-fog{background:url(../assets/bg/mist.webp) center 78%/cover no-repeat}
+.fullbg .g-fog img{inset:8%;width:84%;height:84%;object-fit:contain}
+.fullbg .g-roll{background:url(../assets/bg/moss.webp) center 92%/cover no-repeat}
+.fullbg .g-roll :is(.g-giant,.g-friend){filter:drop-shadow(0 4px 5px #3B261455)}
+.fullbg .g-target{border-color:#fff;background:#FFF8EA55;box-shadow:0 0 0 2px #6E8F4E88}
+/* 地圖：一個領地一組，圖釘縮小但手指可按的範圍不變小；說明移到地圖下面 */
+.world{width:min(calc(100% + 32px),calc((100dvh - 200px) * .8),440px)}
+.world .zone-beast{width:19%;height:15.5%;object-fit:contain;object-position:50% 100%;transform:translate(-50%,-100%);margin:0}
+.world .zone-label{padding:1px 12px;font-size:16px;z-index:2}
+.world .pin-b{width:30px;height:30px;margin:-15px 0 0 -15px;border-width:2px;z-index:2}
+.world .pin-b::before{content:"";position:absolute;inset:-8px -4px}
+.world .pin-b.done::after{width:15px;height:15px;right:-5px;top:-6px;font-size:10px;line-height:15px;border-width:1px}
+.map-hint{margin:10px 0 0;text-align:center}
+
+/* ===== v1.2.2 讓物件踩進場景：腳下有往右斜的影子，前面有同色的草遮住底部 =====
+   .gnd 畫在風車和人物的 SVG 裡，平常藏起來（卡片、換裝頁沒有草地），站在草地上的畫面才打開。
+   心風獸是一般圖片，用 ::before（影子）和 ::after（草，顏色跟著領地）。 */
+.gnd{display:none}
+:is(.hw-mill,.kv-mill2,.pro-mill,.sf-mill,.hw-duo,.duo-static) .gnd,.talk-fam .gnd:not(.gnd-g){display:block}
+:is(.hw-mill,.kv-mill2,.pro-mill,.sf-mill) .windmill{overflow:visible}
+.pro-mill{filter:none}
+#app{--tuft:url(../assets/fx/grass-meadow.webp)}
+#app[data-bg="fire"]{--tuft:url(../assets/fx/grass-fire.webp)}#app[data-bg="moss"]{--tuft:url(../assets/fx/grass-moss.webp)}
+#app[data-bg="mist"]{--tuft:url(../assets/fx/grass-mist.webp)}#app[data-bg="vine"]{--tuft:url(../assets/fx/grass-vine.webp)}#app[data-bg="cross"]{--tuft:url(../assets/fx/grass-cross.webp)}
+:is(.kv-stage2 .kb-dragon,.kv-stage2 .kb-vine,.kv-stage2 .kb-giant,.hws:not(.air):not(.roof) .hwb,.ap-beast)::before{content:"";position:absolute;z-index:-1;left:4%;width:112%;bottom:-6%;height:17%;border-radius:50%;background:radial-gradient(closest-side,#2F3A1099,#2F3A1050 55%,transparent);pointer-events:none}
+:is(.kv-stage2 .kb-dragon,.kv-stage2 .kb-vine,.kv-stage2 .kb-giant,.hws:not(.air):not(.roof) .hwb,.ap-beast)::after{content:"";position:absolute;z-index:2;left:-4%;width:108%;bottom:-3%;aspect-ratio:480/72;background:var(--tuft) center/100% 100% no-repeat;pointer-events:none}
+/* 影子要畫在自己後面、草地前面 */
+.kv-stage2 .kb,.hw-beasts .hwb,.fullbg .ap-beast{isolation:isolate}
+/* 站在地上的心風獸不再整隻上下飄，改成原地呼吸 */
+.hws:not(.air):not(.roof):not(.k-ghost) .hwb:not(.visit):not(.hop):not(.sulk){animation-name:gndBreath}
+@keyframes gndBreath{0%,100%{scale:1 1}50%{scale:1.012 1.022}}
+/* 霧霧是飄著的：沒有草遮住，影子淡一點、離遠一點 */
+.hws.k-ghost .hwb::after,.fullbg .ap-ghost::after{display:none!important}
+.hws.k-ghost:not(.air) .hwb::before,.fullbg .ap-ghost::before{opacity:.5;bottom:-10%!important}
+.fullbg .ap-beast::before{left:12%;width:82%;bottom:-16px;height:42px}
+.fullbg .ap-beast::after{left:18%;right:auto;width:64%;bottom:-10px;height:auto;border-radius:0;background:var(--tuft) center/100% 100% no-repeat}
+/* 人物的顏色比背景乾淨、偏冷：在場景裡加一點暖色，跟陽光一致（換裝頁維持原色） */
+:is(.hw-duo,.duo-static) svg.person{filter:sepia(.17) saturate(1.1) brightness(.98)}
+/* 其他站在地上的東西：對話時的心風獸、小遊戲裡的角色和石頭，補上腳下的影子 */
+.kb-rock{filter:sepia(.25) brightness(.88) drop-shadow(2px 3px 2px #2F3A1088)}
+#app[data-bg]:not([data-bg=""]) .talk .beast,.fullbg :is(.g-dragon,.g-vine){isolation:isolate}
+#app[data-bg]:not([data-bg=""]) .talk .beast::before,.fullbg :is(.g-dragon,.g-vine)::before{content:"";position:absolute;z-index:-1;left:8%;width:92%;bottom:-8px;height:30px;border-radius:50%;background:radial-gradient(closest-side,#2F3A1088,#2F3A1044 55%,transparent);pointer-events:none}
+.fullbg .g-vine::before{bottom:30px}
+.fullbg .g-stone{filter:drop-shadow(3px 5px 3px #2F3A1088)}
+.fullbg .g-roll .g-giant{filter:drop-shadow(5px 4px 4px #2F3A1088)}

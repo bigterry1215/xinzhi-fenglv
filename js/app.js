@@ -120,7 +120,7 @@ function paged(key, list, per) {
 function bindPager(redraw) { $$('[data-pg]').forEach(b => b.onclick = () => { PG[b.dataset.pg] = (PG[b.dataset.pg] || 0) + +b.dataset.d; SND.sfx && SND.sfx('page'); redraw(); }); }
 /* v0.7 場景背景：據點、劇情、安撫心風獸用該領地的背景；信件任務用草地家常背景；其他畫面是紙張 */
 let BG = '';
-const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow', 'home']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
+const BG_OK = new Set(['fire', 'moss', 'mist', 'vine', 'cross', 'meadow', 'home', 'title']);   /* 已經畫好的背景（其他還在畫，先用紙張） */
 function setBg(k) { BG = k || ''; }
 /* 對象感：親子在左邊，心風獸在右邊並轉頭面向他們。FACE_R 是原圖朝右的圖，放右邊時要左右翻轉 */
 const FACE_R = /dragon-(idle|calm)|giant-calm/;
@@ -309,7 +309,7 @@ function welcome() {
       ${on('giant') ? `<div class="kb kb-giant${cl('giant')}"><span class="dots"><i></i><i></i><i></i></span><img src="${im('giant')}" alt=""></div><i class="kb-rock"></i>` : ''}
     </div>
     <button class="btn kv-enter" id="enter">點擊進入遊戲</button>
-  </div>`);
+  </div>`, { bg: 'title', cls: 'fullbg' });
   $('#enter').onclick = () => login();
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
@@ -1203,7 +1203,9 @@ const WORLD = {
     vine:  { c: [322, 300], deco: 'tree' },
     cross: { c: [200, 425], deco: 'gate' }
   },
-  slots: [[-42, -14], [38, -24], [2, 30], [-50, 38], [52, 28], [-6, -52], [44, -60], [-58, -48]]
+/* v1.2.2 每個領地排成一組：心風獸在上、名牌在中間、據點圖釘整齊排一列在下（以前圖釘散開，會壓到名牌和角色）。at 是名牌中心 */
+  at: { mist: [102, 92], fire: [298, 92], moss: [84, 308], vine: [316, 308], cross: [200, 434] },
+  pinAt(z, i, n) { const per = 5, row = Math.floor(i / per), m = Math.min(per, n - row * per), a = this.at[z]; return [a[0] + (i % per - (m - 1) / 2) * 38, a[1] + 34 + row * 34]; }
 };
 function worldSVG() {
   const zc = id => Z(id).color;
@@ -1262,19 +1264,19 @@ function goMap() {
   const pins = C.ZONES.map(z => {
     const w = WORLD.zones[z.id]; if (!w) return '';
     const locs = C.LOCATIONS.filter(l => l.zone === z.id);
-    const cr = C.CREATURES[z.creature];
+    const cr = C.CREATURES[z.creature], [lx, ly] = WORLD.at[z.id];
     const lit = P().stamps.some(s => s.zone === z.id && s.type === 'site');
-    const head = `<button class="zone-label" data-z="${z.id}" style="left:${w.c[0] / WORLD.W * 100}%;top:${(w.c[1] - 92) / WORLD.H * 100}%;background:${z.color}">${esc(z.name)}</button>
-      ${cr ? `<img class="zone-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}" style="left:${(w.c[0] + 52) / WORLD.W * 100}%;top:${(w.c[1] + 34) / WORLD.H * 100}%">` : ''}`;
+    const head = `<button class="zone-label" data-z="${z.id}" style="left:${lx / WORLD.W * 100}%;top:${ly / WORLD.H * 100}%;background:${z.color}">${esc(z.name)}</button>
+      ${cr ? `<img class="zone-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}" style="left:${lx / WORLD.W * 100}%;top:${(ly - 10) / WORLD.H * 100}%">` : ''}`;
     return head + locs.map((l, i) => {
-      const [dx, dy] = WORLD.slots[i % WORLD.slots.length];
+      const [px, py] = WORLD.pinAt(z.id, i, locs.length);
       const c = cnt(l.id);
-      return `<button class="pin-b ${l.active ? '' : 'off'} ${done(l.id) ? 'done' : locDoing(l.id) ? 'doing' : ''}" style="left:${(w.c[0] + dx) / WORLD.W * 100}%;top:${(w.c[1] + dy) / WORLD.H * 100}%;background:${z.color}" data-l="${l.id}" aria-label="${esc(l.name)}${done(l.id) ? '（完成）' : locDoing(l.id) ? '（進行中）' : ''}">${zIcon(l.zone)}${locDoing(l.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}${c != null ? `<span class="cnt">${c}</span>` : ''}</button>`;
+      return `<button class="pin-b ${l.active ? '' : 'off'} ${done(l.id) ? 'done' : locDoing(l.id) ? 'doing' : ''}" style="left:${px / WORLD.W * 100}%;top:${py / WORLD.H * 100}%;background:${z.color}" data-l="${l.id}" aria-label="${esc(l.name)}${done(l.id) ? '（完成）' : locDoing(l.id) ? '（進行中）' : ''}">${zIcon(l.zone)}${locDoing(l.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}${c != null ? `<span class="cnt">${c}</span>` : ''}</button>`;
     }).join('');
   }).join('');
   show(`<div class="top"><h1>地圖</h1><div class="seg" style="width:180px"><button data-who="us" class="${mapWho === 'us' ? 'on' : ''}">看我們</button><button data-who="all" class="${mapWho === 'all' ? 'on' : ''}">看大家</button></div></div>
-  <p class="hint" style="margin:4px 0 0">${mapWho === 'all' ? `圖釘上的數字是去過的旅隊數${API.mode === 'local' ? '（試玩為示範數字）' : ''}。` : `點領地名字看地點，點圖釘直接去。<span class="key"><i class="k-done">✓</i>完成 <i class="k-doing">${FOOT}</i>進行中</span>`}</p>
-  <div class="world">${worldSVG()}${pins}</div>`, { nav: 'go' });
+  <div class="world">${worldSVG()}${pins}</div>
+  <p class="hint map-hint">${mapWho === 'all' ? `圖釘上的數字是去過的旅隊數${API.mode === 'local' ? '（試玩為示範數字）' : ''}。` : `點領地名字看地點，點圖釘直接去。<span class="key"><i class="k-done">✓</i>完成 <i class="k-doing">${FOOT}</i>進行中</span>`}</p>`, { nav: 'go' });
   $$('[data-l]').forEach(b => b.onclick = () => locPage(b.dataset.l));
   $$('.zone-label').forEach(b => b.onclick = () => zonePage(b.dataset.z));
   $$('[data-who]').forEach(b => b.onclick = async () => {
@@ -2124,7 +2126,7 @@ function miniGame(key, done, hard) {
   };
   const shell = inner => show(nm(`${key === "vine" ? "<div class=\"role-ribbon both\">嚮導和小旅人一起玩</div>" : "<div class=\"role-ribbon kid\">嚮導念，小旅人來按</div>"}
     <div class="game"><h2 class="center" style="margin:6px 0">🎮 ${esc(g.title)}${hard ? ' <span class="hard-tag">🔥 加分挑戰</span>' : ''}</h2><p class="game-say speak" data-who="${key}" data-auto>${esc(hard && g.hard ? g.hard : g.say)}</p>${inner}
-    ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`));
+    ${canSkipGame() ? '<button class="btn ghost" id="gsk">跳過小遊戲</button>' : ''}</div>`), { cls: 'fullbg' });
   /* v1.1.1 只有長按標題 3 秒進來的示範／測試隊看得到「跳過小遊戲」，其他人都拿掉；卡關就按「✕ 先離開」（使用者指定） */
   const bindSkip = () => { const b = $('#gsk'); if (!b) return; b.onclick = () => { over = true; done(); }; };
 
@@ -2164,10 +2166,12 @@ function miniGame(key, done, hard) {
     const gf = $('#gf'), cv = $('#cv'), r = gf.getBoundingClientRect();
     cv.width = Math.round(r.width); cv.height = Math.round(r.height);
     const x = cv.getContext('2d');
-    const grd = x.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#d9dde0'); grd.addColorStop(1, '#b8c2c8');
+    /* v1.2.2 水彩霧：底色配合迷霧之丘，疊上邊緣柔軟的霧團（以前是一顆顆灰圓圈） */
+    const grd = x.createLinearGradient(0, 0, 0, cv.height); grd.addColorStop(0, '#C9D9E6'); grd.addColorStop(.55, '#DDE6EA'); grd.addColorStop(1, '#C3D2D2');
     x.fillStyle = grd; x.fillRect(0, 0, cv.width, cv.height);
-    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + Math.random() * 0.2})`; x.beginPath(); x.arc(Math.random() * cv.width, Math.random() * cv.height, 20 + Math.random() * 50, 0, 7); x.fill(); }
-    x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 46;
+    const puff = (cx, cy, rx, ry, rgb, a) => { x.save(); x.translate(cx, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.6, `rgba(${rgb},${a * .55})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 7); x.fill(); x.restore(); };
+    for (let i = 0; i < 46; i++) { const w = cv.width * (.2 + Math.random() * .3); puff(Math.random() * cv.width, Math.random() * cv.height, w, w * (.28 + Math.random() * .22), i % 3 ? '255,255,255' : '142,170,192', i % 3 ? .5 : .32); }
+    x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 46 * Math.max(1, Math.sqrt(cv.width * cv.height) / 280);   /* 畫面變大，手指擦的範圍跟著變寬，擦的時間差不多 */
     let last = null, checkT = 0;
     const pt = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
     const check = () => {
@@ -2587,12 +2591,12 @@ function runChapter(l, resume, opt = {}) {
       const met0 = metNamed(ch.creature), stg = cr.stg || {};
       const apLine = fr0 ? (stg.meet || [])[2] || cr.meet : sp0 >= 1 ? (stg.meet || [])[Math.min(sp0, 2) - 1] || cr.meet
         : `${met0 ? cr.meet || '' : cr.first || ''}\n${soft(st.say)}`;
-      const apName = (cr.species || '') + (cr.nick || cr.name);
+      const apName = (cr.species && cr.species !== cr.nick ? cr.species : '') + (cr.nick || cr.name);   /* v1.2.2 藤藤的種類和小名一樣，不要念兩次 */
       meetBeast(ch.creature); beastNames();
       show(nm(`<div class="appear" style="--c:${z.color}"><div class="ch-top"><button class="btn ghost" id="ex" style="min-height:36px;padding:0;width:auto">✕ 先離開</button></div>
-        <p class="ap-tag">⚠ 心風獸現身！</p><div class="ap-beast"><img src="${imgStart}" alt=""></div><h1 class="center">${esc(apName)}</h1>
+        <p class="ap-tag">⚠ 心風獸現身！</p><h1 class="center ap-name">${esc(apName)}</h1><div class="ap-beast ap-${ch.creature}"><img src="${imgStart}" alt=""></div>
         <div class="bubble big" data-who="${ch.creature}" data-auto style="margin-bottom:8px">${esc(apLine).replace(/\n/g, '<br>')}</div>
-        <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`));
+        <button class="btn" id="n">${esc(st.btn || '我們來幫你')}</button></div>`), { cls: 'fullbg' });
       $('#n').onclick = () => next();
     },
     landmark(st) {

@@ -1328,3 +1328,14 @@ img.face-l{transform:scaleX(-1)}
 .memv{gap:10px}.memv .mcard img{max-height:34dvh;object-fit:cover}.memv p{margin:0}
 .q1 .opts.big+input{margin-top:0!important}
 @media (max-height:700px){.opts.big{gap:8px}.opts.big button{min-height:52px}.q1{gap:10px;padding-bottom:0}.breath-face{height:200px;overflow:hidden}.breath-face img{width:100%;height:100%;object-fit:contain}.blow-mill svg{max-height:230px}}
+
+/* v1.2.5 會動的背景（js/wind.js）：畫布墊在所有內容下面，不擋點擊 */
+#app{isolation:isolate}
+.wind{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
+.wind.on{opacity:1;transition:opacity .5s}
+/* 地圖上還沒去過的領地：薄霧慢慢飄 */
+.wm-fog::before,.wm-fog::after{content:"";position:absolute;width:62%;aspect-ratio:1;background:url(../assets/fx/fog.webp) center/contain no-repeat;opacity:.55;animation:wmFog 16s ease-in-out infinite alternate}
+.wm-fog::before{left:-2%;top:-6%}
+.wm-fog::after{right:0;bottom:-12%;width:52%;opacity:.45;animation-duration:21s;animation-direction:alternate-reverse}
+@keyframes wmFog{from{transform:translateX(-14%)}to{transform:translateX(30%) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.wm-fog::before,.wm-fog::after{animation:none}}

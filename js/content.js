@@ -101,24 +101,26 @@ window.CONTENT = {
      其他領地先用 tasks 三個小任務。
      lon/lat 是依地址估的，上線前要用 Google 地圖對一次座標。
      demoCode：只在「試玩模式」使用的固定密語；接上後台後改用一次一碼。 */
+  /* tag：據點名稱下面那一行短標籤（要不要錢、什麼時候休）。改 fee／hours 時要一起改。
+     closed：每週固定休館的日子（0=週日、1=週一…），當天會變成醒目的提醒；公告制的不要填。safe：一定要先看到的安全提醒。 */
   LOCATIONS: [
     /* ---- 火光谷＝竹東鎮（小焰，生氣・自我管理） ---- */
     { id: 'L04', stage: 1, lead: true, active: true, name: '竹東台泥公園', zone: 'fire', town: '竹東鎮',
       lon: 121.093607, lat: 24.728773, address: '新竹縣竹東鎮東寧路一段（國光客運竹東站對面）',
-      fee: '免費', hours: '24 小時', note: '3 座大滑梯加大沙坑', demoCode: '1111', tasks: [] },
+      fee: '免費', tag: '免費・24 小時', hours: '24 小時', note: '3 座大滑梯加大沙坑', demoCode: '1111', tasks: [] },
     { id: 'L01', stage: 1, active: true, name: '竹東鐵道親子公園', zone: 'fire', town: '竹東鎮',
       lon: 121.093, lat: 24.744, address: '新竹縣竹東鎮北興路一段（沛納海社區旁）', navQ: '竹東鐵道親子公園',
-      fee: '免費', hours: '全日', note: '攀爬山丘、隧道、滾輪溜滑梯、鳥巢鞦韆；沒有附設停車場', demoCode: '1112', tasks: [] },
+      fee: '免費', tag: '免費・全日', hours: '全日', note: '攀爬山丘、隧道、滾輪溜滑梯、鳥巢鞦韆；沒有附設停車場', demoCode: '1112', tasks: [] },
     { id: 'L02', stage: 1, active: true, name: '竹東生態河濱公園', zone: 'fire', town: '竹東鎮',
       lon: 121.088264, lat: 24.746904, address: '新竹縣竹東鎮頭前溪畔',
-      fee: '免費', hours: '24 小時', note: '河邊步道，2 月中到 3 月初有櫻花', demoCode: '1113', tasks: [] },
+      fee: '免費', tag: '免費・24 小時', hours: '24 小時', note: '河邊步道，2 月中到 3 月初有櫻花', demoCode: '1113', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
-    { id: 'L20', stage: 1, active: true, name: '竹東鎮立圖書館', zone: 'fire', town: '竹東鎮', lon: 121.0905, lat: 24.7325, address: '新竹縣竹東鎮環山路 1 號', navQ: '竹東鎮立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區，可辦借書證', demoCode: '1114', tasks: [] },
+    { id: 'L20', stage: 1, active: true, name: '竹東鎮立圖書館', zone: 'fire', town: '竹東鎮', lon: 121.0905, lat: 24.7325, address: '新竹縣竹東鎮環山路 1 號', navQ: '竹東鎮立圖書館', fee: '免費', tag: '免費・開放時間先查', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區，可辦借書證', demoCode: '1114', tasks: [] },
 
     /* ---- 苔石原＝新竹市（小岩，孤單・社會覺察） ---- */
     { id: 'L09', stage: 2, lead: true, active: true, name: '新竹市立動物園', zone: 'moss', town: '新竹市東區',
       lon: 120.980016, lat: 24.800186, address: '新竹市東區食品路（新竹公園內）',
-      fee: '大人 50 元，6 歲以下免費', hours: '9:00–17:00，週一休', note: '竹市 12 歲以下免費；外縣市 6 到 12 歲 25 元', demoCode: '2221',
+      fee: '大人 50 元，6 歲以下免費', tag: '大人 50 元・週一休', closed: [1], hours: '9:00–17:00，週一休', note: '竹市 12 歲以下免費；外縣市 6 到 12 歲 25 元', demoCode: '2221',
       tasks: [
         { title: '動物心情猜猜看', guide: '找三隻動物，看牠的臉和動作，猜猜牠現在是什麼心情。你怎麼看出來的？' },
         { title: '落單的那一隻', guide: '找一隻自己待在一旁的動物。想一想：牠是想休息，還是有點孤單？牠可能需要什麼？' },
@@ -126,17 +128,17 @@ window.CONTENT = {
       ] },
     { id: 'L25', stage: 2, active: true, name: '南寮漁港', zone: 'moss', town: '新竹市北區',
       lon: 120.925, lat: 24.848, address: '新竹市北區南寮街 261 號', navQ: '新竹南寮漁港',
-      fee: '免費（租腳踏車、點心自費）', hours: '全日', note: '大草地可以放風箏；海邊風大，記得帶外套', demoCode: '2222', tasks: [] },
+      fee: '免費（租腳踏車、點心自費）', tag: '免費・全日', hours: '全日', note: '大草地可以放風箏；海邊風大，記得帶外套', demoCode: '2222', tasks: [] },
     { id: 'L27', stage: 2, active: true, name: '新竹市消防博物館', zone: 'moss', town: '新竹市北區',
       lon: 120.9665, lat: 24.8065, address: '新竹市北區中山路 4 號', navQ: '新竹市消防博物館',
-      fee: '免費', hours: '週一休，出發前請先查', note: '室內，下雨也能來；可以換裝當小小消防員', demoCode: '2225', tasks: [] },
+      fee: '免費', tag: '免費・週一休', closed: [1], hours: '週一休，出發前請先查', note: '室內，下雨也能來；可以換裝當小小消防員', demoCode: '2225', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
-    { id: 'L21', stage: 2, active: true, name: '香山親子館', zone: 'moss', town: '新竹市香山區', lon: 120.9265, lat: 24.781, address: '新竹市香山區育德街 188 號', navQ: '新竹市香山親子館', fee: '免費（0 到 12 歲，可能查證件）', hours: '週二到週日，10:00、13:30、15:30 三個場次，可上網預約或現場登記', note: '室內遊戲區、扮家家酒、繪本區，下雨也能來', demoCode: '2224', tasks: [] },
+    { id: 'L21', stage: 2, active: true, name: '香山親子館', zone: 'moss', town: '新竹市香山區', lon: 120.9265, lat: 24.781, address: '新竹市香山區育德街 188 號', navQ: '新竹市香山親子館', fee: '免費（0 到 12 歲，可能查證件）', tag: '免費・週一休・分場次', closed: [1], hours: '週二到週日，10:00、13:30、15:30 三個場次，可上網預約或現場登記', note: '室內遊戲區、扮家家酒、繪本區，下雨也能來', demoCode: '2224', tasks: [] },
 
     /* ---- 迷霧之丘＝北埔鄉（霧霧，害怕・自我覺察） ---- */
     { id: 'L03', stage: 3, lead: true, active: true, name: '北埔冷泉', zone: 'mist', town: '北埔鄉',
       lon: 121.0724, lat: 24.663, address: '新竹縣北埔鄉外坪村',
-      fee: '免費', hours: '全日，週二清池', note: '水溫 10 到 20°C，適合夏天泡腳；需開車或騎車。現場沒有管理員：幼兒全程牽手，不要進深水區，溪石很滑', demoCode: '3331',
+      fee: '免費', tag: '免費・週二清池', closed: [2], closedWhy: '清池日', safe: '現場沒有管理員，孩子全程牽手', hours: '全日，週二清池', note: '水溫 10 到 20°C，適合夏天泡腳；需開車或騎車。現場沒有管理員：幼兒全程牽手，不要進深水區，溪石很滑', demoCode: '3331',
       tasks: [
         { title: '冷水的感覺', guide: '腳慢慢放進冷水。說出身體的感覺：冷、刺刺的、心怦怦跳？等一下，感覺有沒有變？' },
         { title: '害怕溫度計', guide: '放腳進去之前，用手比一比「有多害怕」（1 到 5）。放進去以後再比一次，變了嗎？' },
@@ -144,7 +146,7 @@ window.CONTENT = {
       ] },
     { id: 'L08', stage: 3, active: true, name: '北埔老街', zone: 'mist', town: '北埔鄉',
       lon: 121.0575, lat: 24.6995, address: '新竹縣北埔鄉（慈天宮一帶）',
-      fee: '免費', hours: '全日', note: '客家小吃與老屋，假日人多', demoCode: '3332',
+      fee: '免費', tag: '免費・全日', hours: '全日', note: '客家小吃與老屋，假日人多', demoCode: '3332',
       tasks: [
         { title: '安心的東西', guide: '人多的時候牽好手。找一個「讓你覺得安心」的東西，拍下來，說說為什麼。' },
         { title: '心跳偵探', guide: '走到人最多的地方，把手放在胸口：心跳快還是慢？再走到安靜的角落，比比看。' },
@@ -152,40 +154,40 @@ window.CONTENT = {
       ] },
     { id: 'L16', stage: 3, active: true, name: '綠世界生態農場', zone: 'mist', town: '北埔鄉',
       lon: 121.071344, lat: 24.698922, address: '新竹縣北埔鄉大湖村 7 鄰 20 號',
-      fee: '全票 380 元、半票 320 元，未滿 3 歲免費（2026 年資料，出發前請再查官網）', hours: '依農場公告', note: '羊駝、鵜鶘、樹懶，可以待一整天', demoCode: '3333',
+      fee: '全票 380 元、半票 320 元，未滿 3 歲免費（2026 年資料，出發前請再查官網）', tag: '全票 380 元・開放時間先查', hours: '依農場公告', note: '羊駝、鵜鶘、樹懶，可以待一整天', demoCode: '3333',
       tasks: [
         { title: '遠遠看一下', guide: '遇到有點怕的動物時，先站遠一點觀察。說說看：「我有一點害怕，因為……」' },
         { title: '慢慢靠近', guide: '如果想靠近，就一步一步慢慢來，每走一步停下來呼吸一次。不想靠近也完全沒關係。' },
         { title: '像心情的東西', guide: '找一個看起來「像你今天心情」的東西，可以是葉子、雲或動物。說說為什麼像。' }
       ] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
-    { id: 'L22', stage: 3, active: true, name: '北埔鄉立圖書館', zone: 'mist', town: '北埔鄉', lon: 121.057, lat: 24.699, address: '新竹縣北埔鄉北埔街 90 號 4 樓', navQ: '北埔鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；離北埔老街很近', demoCode: '3334', tasks: [] },
+    { id: 'L22', stage: 3, active: true, name: '北埔鄉立圖書館', zone: 'mist', town: '北埔鄉', lon: 121.057, lat: 24.699, address: '新竹縣北埔鄉北埔街 90 號 4 樓', navQ: '北埔鄉立圖書館', fee: '免費', tag: '免費・開放時間先查', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；離北埔老街很近', demoCode: '3334', tasks: [] },
 
     /* ---- 藤結林＝芎林鄉（藤藤，難過委屈・人際技巧） ---- */
     { id: 'L10', stage: 4, active: true, name: '紙寮窩造紙工坊', zone: 'vine', town: '芎林鄉',
-      lon: 121.083171, lat: 24.780352, address: '新竹縣芎林鄉文林村 10 鄰紙寮窩 10-3 號', fee: '導覽、DIY 各約 150 元起（請先預約）', hours: '8:00–17:00，建議先預約',
+      lon: 121.083171, lat: 24.780352, address: '新竹縣芎林鄉文林村 10 鄰紙寮窩 10-3 號', fee: '導覽、DIY 各約 150 元起（請先預約）', tag: '約 150 元起・要先預約', hours: '8:00–17:00，建議先預約',
       note: '古法造紙與植物拓染，可以一起動手做紙', demoCode: '4441', tasks: [] },
     { id: 'L26', stage: 4, lead: true, active: true, name: '芎林公一方口獅公園', zone: 'vine', town: '芎林鄉',
       lon: 121.0925, lat: 24.7745, address: '新竹縣芎林鄉光明六街 119 號（文盛街、文強街口）', navQ: '芎林公一方口獅公園',
-      fee: '免費', hours: '全日', note: '客家方口獅大遊具、共融鞦韆、沙坑（旁邊有沖洗設備）', demoCode: '4442', tasks: [] },
+      fee: '免費', tag: '免費・全日', hours: '全日', note: '客家方口獅大遊具、共融鞦韆、沙坑（旁邊有沖洗設備）', demoCode: '4442', tasks: [] },
     { id: 'L28', stage: 4, active: true, name: '鄧雨賢音樂文化公園', zone: 'vine', town: '芎林鄉',
       lon: 121.0905, lat: 24.7705, address: '新竹縣芎林鄉文山路 131 巷', navQ: '鄧雨賢音樂文化公園',
-      fee: '免費', hours: '全日', note: '紀念〈望春風〉作曲家鄧雨賢的公園', demoCode: '4445', tasks: [] },
+      fee: '免費', tag: '免費・全日', hours: '全日', note: '紀念〈望春風〉作曲家鄧雨賢的公園', demoCode: '4445', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
-    { id: 'L23', stage: 4, active: true, name: '芎林鄉立圖書館', zone: 'vine', town: '芎林鄉', lon: 121.092, lat: 24.774, address: '新竹縣芎林鄉文山路 290 號', navQ: '芎林鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '4444', tasks: [] },
+    { id: 'L23', stage: 4, active: true, name: '芎林鄉立圖書館', zone: 'vine', town: '芎林鄉', lon: 121.092, lat: 24.774, address: '新竹縣芎林鄉文山路 290 號', navQ: '芎林鄉立圖書館', fee: '免費', tag: '免費・開放時間先查', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '4444', tasks: [] },
 
     /* ---- 岔路門＝橫山鄉（咕咕，緊張擔心・負責任決策） ---- */
     { id: 'L18', stage: 5, lead: true, active: true, name: '合興車站', zone: 'cross', town: '橫山鄉',
       lon: 121.154595, lat: 24.716782, address: '新竹縣橫山鄉中山街一段 17 號', fee: '車站免費；迷你小火車另收小額車資',
-      hours: '9:00–17:00，小火車假日才開', note: '有好幾股分岔的舊軌道', demoCode: '5551', tasks: [] },
+      tag: '車站免費・9:00–17:00', hours: '9:00–17:00，小火車假日才開', note: '有好幾股分岔的舊軌道', demoCode: '5551', tasks: [] },
     { id: 'L19', stage: 5, active: true, name: '內灣老街', zone: 'cross', town: '橫山鄉',
-      lon: 121.1825, lat: 24.7055, address: '新竹縣橫山鄉內灣村（內灣車站旁）', fee: '免費（點心自費）', hours: '全日，假日人多',
+      lon: 121.1825, lat: 24.7055, address: '新竹縣橫山鄉內灣村（內灣車站旁）', fee: '免費（點心自費）', tag: '免費・全日', hours: '全日，假日人多',
       note: '搭內灣線到終點站內灣站', demoCode: '5552', tasks: [] },
     { id: 'L29', stage: 5, active: true, name: '內灣吊橋', zone: 'cross', town: '橫山鄉',
       lon: 121.1835, lat: 24.7045, address: '新竹縣橫山鄉內灣村（內灣老街旁）', navQ: '內灣吊橋',
-      fee: '免費', hours: '全日', note: '吊橋有人數限制，請不要搖晃；離內灣車站步行幾分鐘', demoCode: '5555', tasks: [] },
+      fee: '免費', tag: '免費・全日', hours: '全日', note: '吊橋有人數限制，請不要搖晃；離內灣車站步行幾分鐘', demoCode: '5555', tasks: [] },
     /* v0.8.3 公共資源據點：免費、下雨也能去 */
-    { id: 'L24', stage: 5, active: true, name: '橫山鄉立圖書館', zone: 'cross', town: '橫山鄉', lon: 121.116, lat: 24.72, address: '新竹縣橫山鄉新興村新興街 67 巷 7 號', navQ: '橫山鄉立圖書館', fee: '免費', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '5554', tasks: [] },
+    { id: 'L24', stage: 5, active: true, name: '橫山鄉立圖書館', zone: 'cross', town: '橫山鄉', lon: 121.116, lat: 24.72, address: '新竹縣橫山鄉新興村新興街 67 巷 7 號', navQ: '橫山鄉立圖書館', fee: '免費', tag: '免費・開放時間先查', hours: '依圖書館公告，出發前請先查', note: '室內，下雨也能來；有兒童書區', demoCode: '5554', tasks: [] },
   ],
 
   /* 家長須知（v0.8.3）：去過的家長回報，社工在試算表「設施回報」勾「社工確認」後才顯示在據點頁 */

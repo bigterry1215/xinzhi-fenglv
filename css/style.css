@@ -1181,3 +1181,53 @@ img.face-l{transform:scaleX(-1)}
 .sk-row .sk-plus{background:#F2C14E;color:#5a3a10;border-radius:999px;padding:1px 9px;font-size:12px;vertical-align:2px}
 .intro-facts .tip p{font-size:16px}
 .envelope .seal .ic-img{display:block;width:100%;height:100%}   /* 信封上的圖示收回圓圈裡，不蓋到標題 */
+
+/* ---------- v1.2.3 上下平衡：內容撐滿整個手機畫面，按鈕在下方 ---------- */
+.screen.bal>.fit{flex:1 0 auto;display:flex;flex-direction:column}
+.bal>.fit>.back{align-self:flex-start;flex:none}
+.stand{flex:1 1 0;min-height:0;position:relative;isolation:isolate;margin:8px 0 12px;pointer-events:none}
+.stand.off{visibility:hidden;margin:0}
+.stand-in{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(100%,330px);display:flex;align-items:flex-end;justify-content:center}
+.stand-in img{height:100%;width:auto;max-width:78vw;object-fit:contain;object-position:50% 100%}
+.stand-in::before{content:"";position:absolute;z-index:-1;left:6%;width:94%;bottom:-8px;height:30px;border-radius:50%;background:radial-gradient(closest-side,#2F3A1088,#2F3A1044 55%,transparent)}
+.stand-in::after{content:"";position:absolute;z-index:2;left:8%;width:84%;bottom:-7px;aspect-ratio:480/72;background:var(--tuft) center/100% 100% no-repeat}
+.stand-in.sc-ghost::after{display:none}.stand-in.sc-ghost::before{opacity:.5}
+.stand.fam .stand-in{height:min(100%,230px);filter:sepia(.17) saturate(1.1) brightness(.98)}
+.stand.fam .person{width:auto!important;height:100%!important;margin:0 -6px!important}
+.stand.fam .person.kid{height:76%!important}
+.stand.fam .stand-in::before{height:22px}
+/* 清單平均撐開，每一列也比較好按 */
+.rows{display:flex;flex-direction:column;gap:10px}
+.rows>.loc{margin:0;flex:1 1 auto;max-height:124px}
+.rows:not(:has(~.stand)){flex:1 1 auto}
+.rows:has(~.stand)>.loc{min-height:84px}
+.bal .pager{flex:none}
+.zonep .taskcard{min-height:clamp(120px,19dvh,176px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.zonep .tc-beast{width:clamp(108px,17dvh,156px);height:clamp(108px,17dvh,156px)}
+.zonep .rows .loc b{font-size:19px}
+/* 委託信：人物和心風獸放大站在中間 */
+.envp .talk{flex:1 0 auto;align-items:flex-end}
+.envp .beast img.env-beast{height:clamp(70px,calc(100dvh - 540px),250px)}
+.envp .talk-fam .person.kid{width:clamp(56px,16dvh,120px)!important}
+/* 護照：像一整頁本子，內容在頁面裡分散開 */
+.passp .page{flex:1 0 auto;display:flex;flex-direction:column}
+.passp .page>.stack{flex:1;display:flex;flex-direction:column;gap:10px}.passp .page>.stack>*{margin:0;flex:1 1 auto;max-height:120px}
+.passp .page>.stamps{margin-top:auto;margin-bottom:auto;grid-template-columns:repeat(3,minmax(0,clamp(80px,12dvh,104px)))}
+.passp .page>.album{flex:1;align-content:center;gap:16px 10px}
+/* 章節進行中 */
+.has-stand .mini-beast img{display:none}
+.ch-body.mid>:is(.balloon-wrap,.stamp-panel,.cohold,.tap-big,.face-pair,.beast,.reply){margin-top:auto}
+.ch-body.mid>:is(.stamp-panel){margin-bottom:auto;padding:24px 14px 20px}
+.ch-body.mid>#solo{margin-top:auto}
+.ch-body.mid>.tap-big{width:clamp(190px,30dvh,260px);height:clamp(190px,30dvh,260px)}
+.ch-body>.stand+:is(.moods,.choices){margin-top:0}
+.ch-top #ex{flex:none;white-space:nowrap}
+/* 心風獸回話時站大一點 */
+.ch-body.mid>.reply img{width:clamp(96px,23dvh,200px)}
+/* 委託完成：回話、技能卡、委託章平均分開，按鈕在最下面 */
+.endp>.fit>.stack{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:10px}.endp>.fit>.stack>*{margin:0}
+.endp .reply img{width:clamp(96px,20dvh,170px)}
+#app[data-bg] .endp :is(p.hint,.foot-got>span){font-weight:800;color:#3B2614;text-shadow:0 0 2px #FFF8EA,0 0 4px #FFF8EA,0 0 8px #FFF8EA}
+.endp .foot-got .stamp{flex:none;align-self:center;width:84px;height:84px;min-height:0;aspect-ratio:auto;padding:0}
+.endp>.fit>.stack>:is(svg,.mill,[class*="mill"],.beast){align-self:center}
+.endp .beast img{height:clamp(110px,28dvh,270px)!important}

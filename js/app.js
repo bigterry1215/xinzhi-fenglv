@@ -173,8 +173,22 @@ function show(html, opt = {}) {
   app.innerHTML = `${API.mode === 'local' || facGuest() ? `<div class="demo-flag">${ls.get('strictSim', false) ? '試玩模式・正在模擬正式家庭' : P() && P().cleared ? '全通關示範・只存在這支手機' : '試玩模式・資料只存在這支手機'}</div>` : ''}<main class="screen ${opt.nav ? '' : 'full'} ${opt.cls || ''}"><div class="fit">${html}</div></main>${opt.nav ? navBar(opt.nav) : ''}`;
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   app.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast('🔒 ' + b.dataset.lock));
+  placeScene();
   paginate(app);
   fitSoon();
+}
+/* v1.2.3 上下平衡：內容不要全擠在上半部。中間的空地讓心風獸（或旅隊）站著，按鈕留在下方拇指好按的地方。
+   高度會自動填滿剩下的空間；空間太小（矮手機、說明展開時）就先不畫，見 fit()。 */
+const sceneHTML = (img, key = '') => `<div class="stand" aria-hidden="true"><div class="stand-in sc-${key}"><img src="${img}" alt=""></div></div>`;
+const famScene = () => S.avatar ? `<div class="stand fam" aria-hidden="true"><div class="stand-in">${KIDS().slice(0, 2).map(k => A.person(k, 'kid')).join('')}${A.person(S.avatar.guide, 'guide')}</div></div>` : '';
+/* 章節和委託進行中的畫面：自己有大圖的（氣球、數一數、摸摸頭、蓋章）就把大圖放中間，其他的請心風獸站在中間 */
+function placeScene() {
+  const b = $('.ch-body'), im = $('.mini-beast img'); if (!b || !im) return;
+  if (b.querySelector('.balloon-wrap, .stamp-panel, .cohold, .tap-big, .face-pair, .beast, .reply')) return b.classList.add('mid');
+  const at = [...b.children].find(x => x.matches('.moods, .choices, .btn, label.btn'));
+  const src = im.getAttribute('src'), key = Object.keys(C.CREATURES).find(k => ['idle', 'mid', 'calm'].some(v => C.CREATURES[k][v] === src)) || '';
+  const t = document.createElement('template'); t.innerHTML = sceneHTML(src, key);
+  b.insertBefore(t.content, at || null);
 }
 /* 一屏原則：每個畫面都不用往下捲。版面先設計成放得下；萬一手機比較矮（或字比較多），
    整個畫面等比例縮小一點（最多縮到 72%）。還是放不下才讓畫面自己捲動，當作最後的保險。 */
@@ -196,6 +210,7 @@ function fit() {
     const cs = getComputedStyle(m), avail = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     fitBox(m, f, avail);
     if (f.getBoundingClientRect().height > avail + 2) m.classList.add('scroll');
+    const sc = f.querySelector('.stand'); if (sc) { const off = sc.clientHeight < 84; sc.classList.toggle('off', off); m.classList.toggle('has-stand', !off); }
   }
   document.querySelectorAll('.overlay > .card').forEach(c => {
     c.style.zoom = ''; const avail = innerHeight - 40, need = c.getBoundingClientRect().height;
@@ -1331,7 +1346,7 @@ function zonePage(zone) {
   show(`${back()}<div class="taskcard has-beast" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(zone)}${esc(z.name)}＝${esc(z.town || '')}</span>
     <div class="big hand">${esc(ch ? ch.title : z.name)}</div><div style="font-size:17px">${esc(ch ? ch.sub : z.sel)}</div><img class="tc-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}"></div>
   <div class="z-goal"><span class="z-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">${i < n ? '✓' : ''}</i>`).join('')}</span><b>${goal}</b></div>
-  <div class="stack">${spots.map(x => `<button class="loc" data-l="${x.id}"><span class="dot" style="background:${did(x) ? 'var(--ok)' : z.color}">${did(x) ? '✓' : zIcon(zone)}${!did(x) && locDoing(x.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}</span><span><b>${esc(x.name)}${!did(x) && locDoing(x.id) ? ' <span class="doing-tag">進行中</span>' : ''}</b><small>${quickTag(x)}</small></span></button>`).join('')}</div>`, { nav: 'go' });
+  <div class="rows">${spots.map(x => `<button class="loc" data-l="${x.id}"><span class="dot" style="background:${did(x) ? 'var(--ok)' : z.color}">${did(x) ? '✓' : zIcon(zone)}${!did(x) && locDoing(x.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}</span><span><b>${esc(x.name)}${!did(x) && locDoing(x.id) ? ' <span class="doing-tag">進行中</span>' : ''}</b><small>${quickTag(x)}</small></span></button>`).join('')}</div>`, { nav: 'go', cls: 'bal zonep' });
   $('[data-go]').onclick = () => go('home');
   $$('[data-l]').forEach(b => b.onclick = () => locPage(b.dataset.l));
 }
@@ -1352,6 +1367,7 @@ function locPage(id) {
   /* v1.2.3 一眼只看三件事：這是哪裡、怎麼去、開始任務。地址、費用、廁所等收在「地點資訊」，其他地點收在領地頁 */
   show(`${back()}<div class="taskcard loc-head" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}</span><div class="big hand">${esc(l.name)}</div>${quickTag(l)}${l.safe ? `<p class="lh-safe">⚠️ ${esc(l.safe)}</p>` : ''}
     <div class="lh-btns"><a class="navi" href="${nav}" target="_blank" rel="noopener">🧭 導航</a><button type="button" class="navi soft" id="fac">ℹ️ 地點資訊</button></div></div>
+  ${sceneHTML(beastImg(z.creature), z.creature)}
   ${!unlocked ? `<div class="card loc-main"><h3>到了嗎？</h3>${codeOnly ? '' : `<button class="btn" id="gps">📍 我們到了！</button><p class="hint" id="gpsm">在據點附近按一下，就能開始任務。</p>`}
     <details class="tip" id="cd" ${codeOnly || lockLeft ? 'open' : ''}><summary>🔑 ${codeOnly ? '輸入現場密語' : '定位不行？改用密語'}</summary><p class="hint" style="margin:0 0 4px">社工給的密語，或密語卡上的 6 位數（每組用一次）${API.mode === 'local' ? `。試玩密語：${esc(((ls.get('demoCodes', {}) || {})[l.id] || {}).code || l.demoCode)}` : ''}</p>
     <input id="code" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="現場密語" ${lockLeft ? 'disabled' : ''}><p class="err" id="er" style="margin:4px 0">${lockLeft ? `錯太多次了，請 ${Math.ceil(lockLeft / 60000)} 分鐘後再試。` : ''}</p>
@@ -1360,7 +1376,7 @@ function locPage(id) {
   : `<h3 style="margin-top:18px">三個任務</h3>${l.tasks.map((t, i) => `<button class="loc" data-t="${i}"><span class="dot" style="background:${tasks[i] ? 'var(--ok)' : z.color}">${tasks[i] ? '✓' : i + 1}</span><span><b>${esc(t.title)}</b><small>${tasks[i] ? '完成了・' + esc(MOOD(tasks[i].mood)?.name || '') : '還沒做'}</small></span></button>`).join('')}
     ${stamped ? `<div class="card center" style="margin-top:10px">${stampHTML({ type: 'site', zone: l.zone, name: l.name }, '')}<p>這裡的章已經蓋好了！</p></div>`
     : `<button class="btn" id="bs" ${doneAll ? '' : 'disabled'}>${doneAll ? C.CREATURES[z.creature]?.name + '出現了！去安撫牠' : '完成三個任務，心風獸就會出現'}</button>`}`}
-  ${others ? `<button type="button" class="more-spots" id="ot">看${esc(z.name)}的其他地點<span>完成 ${Math.min(3, spotsDone(l.zone))} / 3 ›</span></button>` : ''}`, { nav: 'go' });
+  ${others ? `<button type="button" class="more-spots" id="ot">看${esc(z.name)}的其他地點<span>完成 ${Math.min(3, spotsDone(l.zone))} / 3 ›</span></button>` : ''}`, { nav: 'go', cls: 'bal' });
   $('[data-go]').onclick = () => go('go');
   const ot = $('#ot'); if (ot) ot.onclick = () => zonePage(l.zone);
   $('#fac').onclick = () => facSheet(l, unlocked || stamped);
@@ -1656,9 +1672,9 @@ function backpack() {
   const sk = skills(), ids = Object.keys(C.SKILLS), have = ids.filter(id => sk[id]);
   const pg = paged('bag', have, 5);
   show(`<div class="top"><h1>背包</h1><span class="badge">技能卡 ${have.length} / ${ids.length}</span></div>
-    ${have.length ? `<p class="hint" style="margin:4px 0 8px">點一張技能卡，看看怎麼做。</p>` + pg.items.map(id => { const k = C.SKILLS[id], z = Z(k.zone);
-      return `<button class="loc sk-row" data-sk="${id}"><span class="dot" style="background:${z.color}">${zIcon(k.zone)}</span><span><b>${esc(k.name)}${sk[id].lv >= 2 ? ' <span class="sk-plus">加強版</span>' : ''}</b><small>${esc(k.when)}</small></span><span class="go">›</span></button>`; }).join('') + pg.bar
-      : '<div class="card center"><div style="font-size:40px">🎒</div><b>背包還是空的</b><p class="hint">打開風信箱做一封委託，就能學到第一張技能卡。</p></div>'}`, { nav: 'bag' });
+    ${have.length ? `<p class="hint" style="margin:4px 0 8px">點一張技能卡，看看怎麼做。</p><div class="rows">` + pg.items.map(id => { const k = C.SKILLS[id], z = Z(k.zone);
+      return `<button class="loc sk-row" data-sk="${id}"><span class="dot" style="background:${z.color}">${zIcon(k.zone)}</span><span><b>${esc(k.name)}${sk[id].lv >= 2 ? ' <span class="sk-plus">加強版</span>' : ''}</b><small>${esc(k.when)}</small></span><span class="go">›</span></button>`; }).join('') + '</div>' + (pg.items.length < 4 ? famScene() : '') + pg.bar
+      : '<div class="card center"><div style="font-size:40px">🎒</div><b>背包還是空的</b><p class="hint">打開風信箱做一封委託，就能學到第一張技能卡。</p></div>' + famScene()}`, { nav: 'bag', cls: 'bal' });
   bindPager(backpack);
   $$('[data-sk]').forEach(b => b.onclick = () => {
     const id = b.dataset.sk, h = sk[id];
@@ -1745,7 +1761,8 @@ function walk() {
     ${flew ? `<div class="card flew">🍃 有 ${flew} 封信隨風飛走了，沒關係，下一封快來囉！</div>` : ''}
     ${letters.length ? `<h3>信箱裡的信（${letters.length} / ${MAIL_MAX}）</h3>${letters.map((x, i) => letter(x.e, i === 0)).join('')}` : '<div class="card center empty-mail"><div style="font-size:42px">📭</div><b>信箱現在空空的</b></div>'}
     ${letters.length < MAIL_MAX ? `<p class="hint center">✉️ 下一封信大約 ${hm(minsLeft(M.nextAt))}後送到</p>` : '<p class="hint center">信箱滿了（最多 3 封），先拆一封吧！</p>'}
-    ${C.ZONES.map(z => C.CREATURES[z.creature]).filter(c => c && !metBeast(Object.keys(C.CREATURES).find(k => C.CREATURES[k] === c))).map(c => `<div class="letter locked-letter"><img src="${c.idle}" alt=""><span class="lt"><b>還沒認識的心風獸</b><small>${c.by ? '完成' + esc(C.CREATURES[c.by].nick || '') + '的據點，就會收到牠的信' : ''}</small></span></div>`).slice(0, 1).join('')}`, { nav: 'mail' });
+    ${C.ZONES.map(z => C.CREATURES[z.creature]).filter(c => c && !metBeast(Object.keys(C.CREATURES).find(k => C.CREATURES[k] === c))).map(c => `<div class="letter locked-letter"><img src="${c.idle}" alt=""><span class="lt"><b>還沒認識的心風獸</b><small>${c.by ? '完成' + esc(C.CREATURES[c.by].nick || '') + '的據點，就會收到牠的信' : ''}</small></span></div>`).slice(0, 1).join('')}
+    ${famScene()}`, { nav: 'mail', cls: 'bal' });
   $$('[data-e]').forEach(b => b.onclick = () => errandIntro(STORY.ERRANDS.find(e => e.id === b.dataset.e)));
   const rs = $('#rs'); if (rs) rs.onclick = () => { const e = STORY.ERRANDS.find(x => x.id === run.loc); if (e) runErrand(e, run); };
   announce();
@@ -1766,7 +1783,7 @@ function errandIntro(e) {
     <div class="card"><div class="role-ribbon guide mini">給嚮導</div>
       <p>⏱ 大約 <b>${e.minutes} 分鐘</b></p><p>📍 ${esc(e.where)}</p>
       <details class="tip"><summary>💡 這封信在練習什麼</summary><p>🔗 ${esc(e.link)}</p><p>看色帶就知道輪到誰，照著念就好。</p>${friendDone(e.zone) ? `<p>${esc(friendAgainLine(e.creature))}，${esc(cr.name)}是你們的好朋友，一起幫幫牠。</p>` : ''}<p>${errandState().some(d => d.id === e.id) ? '這封做過了，再做一次技能卡會升級成加強版。' : '第一次做這封，會學到一張新的技能卡。'}</p></details></div>
-    <div class="stack" style="margin-top:10px"><button class="btn" id="go">用 1 格元氣，拆開信</button></div>`), { nav: 'mail' });
+    <div class="stack" style="margin-top:10px"><button class="btn" id="go">用 1 格元氣，拆開信</button></div>`), { nav: 'mail', cls: 'bal envp' });
   $('[data-go]').onclick = () => walk();
   $('#go').onclick = () => { if (!lampLeft()) return lampOut(); useLamp(); takeLetter(e.id); runErrand(e, null); };
 }
@@ -1787,7 +1804,7 @@ function runErrand(e, resume) {
     show(`<div class="center stack" style="padding-top:12px"><div class="reply big"><img src="${fr ? cr.calm : (cr.mid || cr.calm)}" alt=""><div class="bubble">${esc(e.thanks)}</div></div>
       ${change}
       <div class="foot-got">${stampHTML(P().stamps[P().stamps.length - 1])}<span>護照蓋上了「${esc(e.title)}」委託章</span></div>
-      <button class="btn" id="n">太好了</button></div>`);
+      <button class="btn" id="n">太好了</button></div>`, { cls: 'bal endp' });
     if (sk) setTimeout(() => celebrate($('.skill-card')), 300);
     $('#n').onclick = () => {
       const after = () => {
@@ -1835,7 +1852,7 @@ function passport() {
     ${friendDone(passTab) ? dexCard(passTab) : metBeast(z.creature) || siteDone(passTab) ? dexLocked(passTab) : ''}</div>`;
   }
   show(`<div class="top"><h1>護照</h1><span class="badge">${stampCount()} 個章</span></div>
-  <div class="ztabs" style="margin-top:12px">${tabs.map(t => `<button data-p="${t.id}" class="${passTab === t.id ? 'on' : ''}" style="background:${t.color}">${esc(t.name)}</button>`).join('')}</div>${body}`, { nav: 'pass' });
+  <div class="ztabs" style="margin-top:12px">${tabs.map(t => `<button data-p="${t.id}" class="${passTab === t.id ? 'on' : ''}" style="background:${t.color}">${esc(t.name)}</button>`).join('')}</div>${body}`, { nav: 'pass', cls: 'bal passp' });
   $$('[data-p]').forEach(b => b.onclick = () => { passTab = b.dataset.p; passport(); });
   bindPager(passport);
   $$('[data-story]').forEach(b => b.onclick = () => readStory(b.dataset.story));
@@ -1940,7 +1957,8 @@ async function village(cached) {
   ${paged('feed', f.posts, 2).items.map(p => { const md = MOOD(p.mood); return `<div class="card post"><div class="who">${md ? A.mood(md.id, md.color) : A.nav.vill}<div><b>${esc(p.team)}</b>${p.demo ? ' <span class="hint">（示範）</span>' : ''}<div class="when">${esc(p.place || '')}・${when(p.at)}</div></div></div>
     ${p.text ? `<p>${esc(p.text)}</p>` : ''}${p.reply ? `<p class="hint">社工回覆：${esc(p.reply)}</p>` : ''}
     <div class="stk">${C.STICKERS.map(s => `<button data-p="${esc(p.id)}" data-s="${s.id}" class="${mine[p.id + ':' + s.id] ? 'on' : ''}">${esc(s.name)} ${(p.stickers || {})[s.id] || 0}</button>`).join('')}</div></div>`; }).join('') || '<p class="hint">還沒有動態。</p>'}
-  <p class="hint center" style="margin-top:6px">只能送貼紙、不開放留言；照片社工看過才貼出。</p>`, { nav: 'village' });
+  <p class="hint center" style="margin-top:6px">只能送貼紙、不開放留言；照片社工看過才貼出。</p>
+  ${famScene()}`, { nav: 'village', cls: 'bal' });
   bindPager(() => village(true));
   $$('[data-p]').forEach(b => b.onclick = async () => { if (b.classList.contains('on')) return; b.classList.add('on'); b.textContent = b.textContent.replace(/\d+$/, n => +n + 1); mine[b.dataset.p + ':' + b.dataset.s] = 1; ls.set('mystickers', mine); API.call('sticker', { postId: b.dataset.p, sticker: b.dataset.s }).catch(() => {}); });
 }
@@ -2320,11 +2338,12 @@ const ROLE = { guide: ['guide', '嚮導念給小旅人聽'], kid: ['kid', '嚮�
 function chapterIntro(l) {
   const ch = CH(l), cr = C.CREATURES[ch.creature], z = Z(l.zone);
   setBg(l.zone);
-  show(nm(`${back()}<div class="taskcard has-beast" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}・${esc(z.sel)}</span><div class="big hand">${esc(ch.title)}</div><div style="font-size:18px">${esc(ch.sub)}</div><img class="tc-beast" src="${cr.idle}" alt="${esc(cr.name)}"></div>
+  show(nm(`${back()}<div class="taskcard loc-head" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}・${esc(z.sel)}</span><div class="big hand">${esc(ch.title)}</div><div style="font-size:20px">${esc(ch.sub)}</div></div>
+  ${sceneHTML(beastImg(ch.creature), ch.creature)}
   <div class="card intro-facts"><p>⏱ 大約 <b>${ch.minutes} 分鐘</b></p><p>🎒 要帶：${esc(ch.need)}</p>${l.lead && l.stage === 1 && !siteDone(l.zone) ? '<p class="sw-note">🧑‍🏫 第一章建議在<b>第一次月課</b>，跟社工老師和其他旅隊一起去。之後的章節，由你們自己找時間去。</p>' : ''}
     <details class="tip"><summary>💡 給嚮導的說明</summary><p>${esc(ch.guideIntro)}</p><p>🌱 練習：${esc(ch.skill)}</p><p>⭐ 找到${esc(cr.name)}→挑戰→一起安撫，就能蓋章。</p>${KIDS().length > 1 ? `<p>👫 ${esc(kidsName())}會自動輪流拿手機。</p>` : ''}
       <div class="role-legend" style="margin:8px 0"><span class="r guide">嚮導念</span><span class="r kid">嚮導念、小旅人按</span><span class="r both">一起做</span></div></details></div>
-  <div class="stack" style="margin-top:10px"><button class="btn" id="go">${P().run && P().run.loc === l.id ? '繼續上次的進度' : '開始這一章'}</button>${P().run && P().run.loc === l.id ? '<button class="btn soft" id="re">從頭開始</button>' : ''}</div>`), { nav: 'go' });
+  <div class="stack" style="margin-top:10px"><button class="btn" id="go">${P().run && P().run.loc === l.id ? '繼續上次的進度' : '開始這一章'}</button>${P().run && P().run.loc === l.id ? '<button class="btn soft" id="re">從頭開始</button>' : ''}</div>`), { nav: 'go', cls: 'bal' });
   $('[data-go]').onclick = () => go('go');
   $('#go').onclick = () => runChapter(l, P().run && P().run.loc === l.id ? P().run : null);
   const re = $('#re'); if (re) re.onclick = () => runChapter(l, null);
@@ -2769,14 +2788,14 @@ function runChapter(l, resume, opt = {}) {
     show(`<div class="center stack" style="padding-top:12px"><div class="beast calm" id="bx"><img src="${fg.friend || fr0 ? cr.calm : (cr.mid || cr.calm)}" alt=""></div><div class="bubble big" data-who="${ch.creature}" data-auto>${nm(esc(giftLine))}</div>
       ${millHTML(fg.fresh)}<p class="hand" style="font-size:22px">${featherLine(l.zone, fg)}</p>
       ${fg.friend ? `<p class="hint">${esc(cr.name)}要搬到「風之家」跟你們一起住了！</p>` : ''}
-      <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`);
+      <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`, { cls: 'bal endp' });
     sparks($('#bx')); spinMill();
     const afterGift = () => {
       const tr = flat.find(x => x.type === 'trial');
       show(`<div class="stack" style="padding-top:30px"><div class="role-ribbon guide">給嚮導的話</div><p class="hand" style="font-size:26px;line-height:1.5">${esc(ch.affirm)}</p>
         ${noteBox(tr && tr.note, 'gn')}
         <label class="share"><input type="checkbox" id="sh"> 分享到風車村（只分享心情臉和「完成了${esc(ch.title.replace(/\s.*/, ""))}」，不含照片、錄音和孩子說的話）</label>
-        <button class="btn" id="n">看看我們的回憶卡</button></div>`);
+        <button class="btn" id="n">看看我們的回憶卡</button></div>`, { cls: 'bal endp' });
       $('#n').onclick = () => {
         if (noteShort('gn')) return;
         const gn = $('#gn').value.trim(); if (gn) { const mc = P().cards.find(c => c.id === l.id); if (mc) { mc.text = gn; save(false); } }

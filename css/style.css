@@ -1152,3 +1152,32 @@ img.face-l{transform:scaleX(-1)}
 .fullbg .g-vine::before{bottom:30px}
 .fullbg .g-stone{filter:drop-shadow(3px 5px 3px #2F3A1088)}
 .fullbg .g-roll .g-giant{filter:drop-shadow(5px 4px 4px #2F3A1088)}
+
+/* ---------- v1.2.3 給家長讀的畫面：一眼只看重點，細節點一下才展開 ---------- */
+.fit>.btn.ghost.back{justify-content:flex-start;margin-bottom:8px}
+#app:not([data-bg]) .fit>.back,#app[data-bg=""] .fit>.back{padding-left:0}
+#app[data-bg] .fit>.back{padding:3px 16px 3px 12px}
+.taskcard .gd{position:relative;z-index:1}          /* 大圖案不再蓋在說明字上 */
+.loc-head{padding:16px}.loc-head .big{font-size:30px;line-height:1.25;margin:8px 0 6px}
+.q-tag{display:inline-block;font-weight:700;font-size:16px}
+.q-tag.shut{background:#FFF1D6;color:#8A2F12;border-radius:99px;padding:2px 12px}
+.loc small .q-tag{font-size:15px;font-weight:400}.loc small .q-tag.shut{font-weight:700;font-size:14px}
+.lh-safe{margin:6px 0 0;font-size:16px;font-weight:700}
+.lh-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.lh-btns .navi{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font:inherit;font-size:17px;font-weight:700;border:0;cursor:pointer}
+.lh-btns .navi.soft{background:#FFFDF6;color:var(--ink)}
+.loc-main{margin-top:14px;padding:16px}.loc-main h3{margin:0 0 4px;font-size:22px}
+.loc-main .lm-ch{color:var(--ink2);font-size:15px;font-weight:700}
+.loc-main .btn{margin-top:10px}.loc-main #gpsm{margin:8px 0 0}
+.loc-main .tip{margin:12px 0 0;background:transparent}.loc-main .tip summary{color:var(--ink2);font-size:16px}.loc-main .tip .btn{margin:0 0 8px}
+.more-spots{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:14px;padding:8px 16px;border:0;border-radius:16px;background:rgba(255,248,234,.92);color:var(--ink);font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer;box-shadow:0 1px 4px rgba(60,38,20,.18)}
+.more-spots span{flex:none;color:var(--ink2);font-size:15px}
+.info-row{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:16px;line-height:1.5}
+.info-row small{color:var(--ink2);font-size:14px;line-height:1.7}
+.info-h{margin:14px 0 2px;font-size:17px}
+.z-goal{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 14px;border-radius:16px;background:rgba(255,248,234,.92);line-height:1.4}
+.z-dots{display:flex;gap:5px;flex:none}.z-dots i{width:24px;height:24px;border-radius:50%;border:2px dashed #B79F7E;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700;color:#fff}.z-dots i.on{background:var(--ok);border:2px solid var(--ok)}
+.sk-row>span:nth-child(2){flex:1}.sk-row .go{flex:none;color:var(--ink2);font-size:24px}
+.sk-row .sk-plus{background:#F2C14E;color:#5a3a10;border-radius:999px;padding:1px 9px;font-size:12px;vertical-align:2px}
+.intro-facts .tip p{font-size:16px}
+.envelope .seal .ic-img{display:block;width:100%;height:100%}   /* 信封上的圖示收回圓圈裡，不蓋到標題 */

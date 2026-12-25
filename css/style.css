@@ -344,7 +344,8 @@ textarea{min-height:90px;resize:vertical}
 
 /* 開場主視覺 */
 .kv{text-align:center;margin:-16px -16px 0;padding:28px 16px 24px;min-height:100vh;background:radial-gradient(circle at 50% 42%,#FFF6DC 0,#F6E7C4 30%,transparent 60%),linear-gradient(#CFE0E8,#F3EBDA 55%,#E3D3B0)}
-.kv-title{font-family:'LXGW WenKai TC',serif;font-size:46px;letter-spacing:.18em;margin:6px 0 0;color:#4E3420;text-shadow:0 3px 0 #fff8}
+@font-face{font-family:'XFL Title';src:url(../assets/fonts/title.woff2) format('woff2');font-weight:700;font-display:block}
+.kv-title{font-family:'XFL Title','LXGW WenKai TC',serif;font-size:46px;letter-spacing:.18em;margin:6px 0 0;color:#4E3420;text-shadow:0 3px 0 #fff8}
 .kv-sub{margin:2px 0 0;color:#7A5C44;font-size:17px;letter-spacing:.08em}
 .kv-stage{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:6px auto 0}
 .kv-mill{position:absolute;left:31%;top:22%;width:38%}
@@ -496,8 +497,6 @@ textarea{min-height:90px;resize:vertical}
   background:radial-gradient(ellipse 85% 52% at 50% 102%,#A7BD83 0 98%,transparent 100%),radial-gradient(ellipse 60% 40% at 8% 100%,#B7C994 0 98%,transparent 100%),radial-gradient(ellipse 60% 40% at 95% 100%,#B7C994 0 98%,transparent 100%),linear-gradient(#C9D8E0,#E9E3CF 62%,#D9CDA8)}
 .kv-stage2 .kb{position:absolute}.kv-stage2 .kb img{width:100%;display:block;filter:drop-shadow(0 4px 4px #5a403033)}
 .kv-mill2{position:absolute;left:30%;top:8%;width:40%;z-index:2;filter:saturate(.5) brightness(1.03)}
-.kv-mill2 .wm-rot{animation:creak 7s ease-in-out infinite!important;animation-play-state:running!important}
-@keyframes creak{0%{transform:rotate(0)}40%{transform:rotate(80deg)}48%{transform:rotate(72deg)}55%{transform:rotate(76deg)}100%{transform:rotate(360deg)}}
 .gust{position:absolute;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#8E9AA3aa,transparent);width:38%;animation:gust 4.5s linear infinite;z-index:4}
 .gust.g1{top:12%;animation-delay:0s}.gust.g2{top:26%;animation-delay:1.6s;width:28%}.gust.g3{top:44%;animation-delay:3s;width:32%}
 @keyframes gust{from{left:-40%;opacity:0}20%{opacity:1}to{left:110%;opacity:0}}
@@ -810,7 +809,9 @@ img.face-l{transform:scaleX(-1)}
 .duo-tag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink);background:#FFFBF2e6;border:1.5px solid var(--line);border-radius:99px;padding:3px 10px;box-shadow:0 2px 6px #0002}
 .hw-duo svg.person{height:100%;width:auto;flex:none}
 .hw-duo svg.person.kid{height:84%;margin-right:-2%}
-.hw-duo.many svg.person.kid{height:80%;margin-right:-10%}
+/* 兩、三個孩子：重疊用 px（% 在 iPhone Safari 會變成 0），人多就縮小一點，不會排到畫面外 */
+.hw-duo.many svg.person.kid{height:74%;width:auto!important;margin-right:-22px}
+.hw-duo.many:has(.kid:nth-of-type(3)) svg.person.kid{height:62%;margin-right:-26px}
 /* v0.9.2 風之家人物動起來：呼吸（scale）、嚮導偶爾轉頭看孩子（rotate）、點了先跳一下（translate）。三種分開的屬性，不會互相蓋掉；配飾都在同一張 SVG 裡，跟著一起動 */
 .hw-duo svg.person{transform-origin:50% 96%;animation:duoBreath 3.6s ease-in-out infinite}
 .hw-duo svg.person.kid{animation-duration:3.1s}
@@ -1188,14 +1189,19 @@ img.face-l{transform:scaleX(-1)}
 .stand{flex:1 1 0;min-height:0;position:relative;isolation:isolate;margin:8px 0 12px;pointer-events:none}
 .stand.off{visibility:hidden;margin:0}
 .stand-in{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(100%,330px);display:flex;align-items:flex-end;justify-content:center}
-.stand-in img{height:100%;width:auto;max-width:78vw;object-fit:contain;object-position:50% 100%}
+/* 心風獸的圖都是正方形，框直接寫死 1:1：只靠圖撐開寬度的話，iPhone Safari 重新排版（按「下一句」）後會把框算成 0 寬，圖就被擠到旁邊 */
+.stand:not(.fam) .stand-in{aspect-ratio:1;max-width:78vw}
+.stand-in img{height:100%;width:100%;object-fit:contain;object-position:50% 100%}
 .stand-in::before{content:"";position:absolute;z-index:-1;left:6%;width:94%;bottom:-8px;height:30px;border-radius:50%;background:radial-gradient(closest-side,#2F3A1088,#2F3A1044 55%,transparent)}
 .stand-in::after{content:"";position:absolute;z-index:2;left:8%;width:84%;bottom:-7px;aspect-ratio:480/72;background:var(--tuft) center/100% 100% no-repeat}
 .stand-in.sc-ghost::after{display:none}.stand-in.sc-ghost::before{opacity:.5}
-.stand.fam .stand-in{height:min(100%,230px);filter:sepia(.17) saturate(1.1) brightness(.98)}
-.stand.fam .person{width:auto!important;height:100%!important;margin:0 -6px!important}
+/* iPhone Safari 算「跟內容一樣寬」的框時，會把沒寫寬度的人物 SVG 當成 0 寬再壓扁，人物就變成一個小點。
+   所以親子這一排直接用整行寬度、人物不准壓縮；影子和草用每個人自己腳下的（.gnd） */
+.stand.fam .stand-in{left:0;right:0;transform:none;height:min(100%,250px);filter:sepia(.17) saturate(1.1) brightness(.98)}
+.stand.fam .stand-in::before,.stand.fam .stand-in::after{display:none}
+.stand.fam .gnd{display:block}
+.stand.fam .person{width:auto!important;height:100%!important;margin:0 -6px!important;flex:none}
 .stand.fam .person.kid{height:76%!important}
-.stand.fam .stand-in::before{height:22px}
 /* 清單平均撐開，每一列也比較好按 */
 .rows{display:flex;flex-direction:column;gap:10px}
 .rows>.loc{margin:0;flex:1 1 auto;max-height:124px}
@@ -1253,9 +1259,9 @@ img.face-l{transform:scaleX(-1)}
 .tr-in .person{width:auto!important;height:100%!important;margin:0 -10px!important;flex:none;filter:sepia(.17) saturate(1.1) brightness(.98)}
 .tr-in .person.kid{height:72%!important}
 .trio.n2 .tr-in{height:min(100%,215px)}.trio.n2 .person{margin:0 -15px!important}
-.tr-b{position:relative;height:66%;isolation:isolate;flex:none;margin-left:4px}
+.tr-b{position:relative;height:66%;aspect-ratio:1;isolation:isolate;flex:none;margin-left:4px}
 .tr-b:first-child{height:100%}
-.tr-b img{height:100%;width:auto;max-width:none;object-fit:contain;object-position:50% 100%}
+.tr-b img{height:100%;width:100%;max-width:none;object-fit:contain;object-position:50% 100%}
 .tr-b::before{content:"";position:absolute;z-index:-1;left:6%;width:94%;bottom:-8px;height:24px;border-radius:50%;background:radial-gradient(closest-side,#2F3A1088,#2F3A1044 55%,transparent)}
 .tr-b::after{content:"";position:absolute;z-index:2;left:6%;width:88%;bottom:-6px;aspect-ratio:480/72;background:var(--tuft) center/100% 100% no-repeat}
 .tr-b.sc-ghost::after{display:none}.tr-in .gnd:not(.gnd-g){display:block}
@@ -1355,3 +1361,22 @@ img.face-l{transform:scaleX(-1)}
 #app[data-grey="1"] :is(.ap-name,.ch-body > p,.ch-body > h2,.ch-body > .hint,.game > p,.game > h2,.fit > p.hint,.fit > .hint){color:#FFF8EA;text-shadow:0 0 3px #2A2018,0 0 6px #2A2018,0 1px 10px #2A2018}
 #app[data-grey="1"] .ch-dots{background:#FFF8EAe6;border-radius:99px;padding:5px 12px}
 #app[data-grey="1"]:not([data-reveal]) :is(.stand-in,.tr-b,.ap-beast,.beast)::after{filter:grayscale(.75) brightness(.8)}
+
+/* ---------- v1.2.6 載入畫面 ---------- */
+/* 鏡頭先貼近轉動的風扇，看不到風車底部；都準備好後整個場景一起拉遠（見 app.js 的 loaderOut）。
+   --m 是拉近時風車的寬度；bottom 讓畫面下緣剛好切在風車塔身的門上方 */
+#loader{position:fixed;inset:0;z-index:9999;overflow:hidden;--m:calc(min(100vw - 32px,440px,(100dvh - 210px) * .8) * 1.28)}
+#loader::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#E4E0D2 0,#F3E3C6 42%,#F6E4C3 58%,#CFCBBB 78%,#B3A97C 100%);transition:opacity .6s ease}
+#loader.out{pointer-events:none}
+#loader.out::before{opacity:0}
+.ld-mill{position:absolute;left:50%;width:var(--m);margin-left:calc(var(--m) * -.5);bottom:calc(var(--m) * -.29);transform-origin:50% 35.714%;opacity:0;transition:opacity .35s ease}
+.ld-mill.on{opacity:1}
+/* 鏡頭還沒拉遠前，標題、按鈕先不出現 */
+.kv-title,.kv-enter,.demo-flag,.snd-btn{transition:opacity .7s ease}
+body.cam :is(.kv-title,.kv-enter,.demo-flag,.snd-btn){opacity:0;pointer-events:none}
+body.cam #app{will-change:transform}
+.ld-mill .windmill{display:block;width:100%;overflow:visible}
+.ld-mill .gnd{display:block}
+.ld-mill .wm-rot{animation-duration:5s;animation-play-state:running}
+.ld-slow{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:12%;margin:0;padding:14px 26px;border-radius:22px;background:#FFFBF0;text-align:center;font:700 17px/1.8 system-ui,sans-serif;color:#5A4330}
+.ld-slow button{margin-top:8px;border:0;border-radius:99px;background:#E0833F;color:#fff;font:inherit;padding:6px 22px}

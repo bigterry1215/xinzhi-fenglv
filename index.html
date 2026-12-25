@@ -14,16 +14,33 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap">
+<!-- 開場標題四個字的字型放在自己的網站（1.8 KB），離線也有，標題不會先用別的字型出現再跳一下 -->
+<link rel="preload" href="assets/fonts/title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/mill-tower.webp" as="image">
+<link rel="preload" href="assets/bg/title.webp" as="image">
+<!-- media="print"：網路慢時不會卡住整個畫面，抓到後再套用 -->
+<link rel="stylesheet" id="webfont" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap" media="print" onload="this.media='all'" onerror="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="app"><main class="screen full"><div class="hero"><h1 class="logo">心之風旅</h1><p>載入中…</p></div></main></div>
+<div id="app"></div>
+<!-- 載入畫面：小風車轉動，字型和圖都準備好後淡出（見 app.js 的 loaderOut） -->
+<div id="loader" role="status" aria-label="載入中"><div class="ld-mill"></div><p class="ld-slow" hidden>網路有點慢，再等一下<br><button type="button" onclick="location.reload()">重新整理</button></p></div>
+<script>setTimeout(function () { var p = document.querySelector('#loader .ld-slow'); if (p) p.hidden = false; }, 12000);</script>
+<script src="js/art.js"></script>
+<script>
+/* 小風車的葉片跟風之家、開場同一套（app.js 的 titleMill 存下來的） */
+(function () {
+  var b; try { b = JSON.parse(localStorage.getItem('xfl.titleMill')); } catch (e) {}
+  if (!Array.isArray(b) || b.length !== 5) b = [0, 1, 2, 3, 4].map(function () { return { color: '#efe6d2', n: 0 }; });
+  var m = document.querySelector('.ld-mill'); m.innerHTML = ART.windmill(b);
+  Promise.all([].map.call(m.querySelectorAll('image'), function (i) { return new Promise(function (r) { var g = new Image(); g.onload = g.onerror = r; g.src = i.getAttribute('href'); }); })).then(function () { m.classList.add('on'); });
+})();
+</script>
 <script src="js/config.js"></script>
 <script src="js/content.js"></script>
 <script src="js/chapters.js"></script>
 <script src="js/errands.js"></script>
-<script src="js/art.js"></script>
 <script src="js/api.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/admin.js"></script>

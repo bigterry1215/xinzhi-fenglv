@@ -70,7 +70,7 @@ const oldNames = t => { let s = String(t || ''); Object.values(C.CREATURES).forE
 function save(push = true) {
   normKids();
   try { beastNames(); } catch (e) {}
-  if (S.progress && typeof titleBeasts === 'function') try { titleBeasts(); } catch (e) {}
+  if (S.progress && typeof titleBeasts === 'function') try { titleBeasts(); titleMill(); } catch (e) {}
   ls.set('state', S);
   if (push && S.session && S.session.token !== 'guest') { clearTimeout(saveT); saveT = setTimeout(() => API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).then(r => { if (r && r.paper) { S.paper = r.paper; ls.set('state', S); } }).catch(() => {}), 800); }
 }
@@ -298,7 +298,7 @@ function go(r) {
 window.addEventListener('hashchange', () => { const r = location.hash.slice(1); if (routes[r] && S.session && S.progress.tutorialDone) routes[r](); });
 
 /* 清掉這支手機上的試玩資料，回到開場主視覺 */
-function wipe() { S = { session: null, team: null, avatar: null, progress: blank() }; ls.del('state'); ls.del('session'); ls.del('titleBeasts'); location.hash = ''; welcome(); }
+function wipe() { S = { session: null, team: null, avatar: null, progress: blank() }; ls.del('state'); ls.del('session'); ls.del('titleBeasts'); ls.del('titleMill'); location.hash = ''; welcome(); }
 function boot() {
   try { beastNames(); } catch (e) {}
   normKids();
@@ -320,7 +320,8 @@ function welcome() {
   /* 主畫面只有風車在轉；心風獸的位置先留著，解鎖（見過）以後才出現在自己的位置上 */
   const on = k => !!tb[k];
   const im = k => tb[k] === 'calm' ? cr[k].calm : tb[k] === 'mid' ? (cr[k].mid || cr[k].idle) : cr[k].idle, cl = k => tb[k] === 'calm' ? ' calmed' : '';
-  const blades = ['fire', 'moss', 'mist', 'vine', 'cross'].map(z => ({ color: Z(z).color, n: 1 }));
+  /* v1.2.6 開場的風車跟風之家同一套：亮幾格、轉多快都一樣；還沒完成據點就是空的扇架、停著 */
+  const blades = titleMill();
   show(`<div class="kv kv2">
     <h1 class="kv-title">心之風旅</h1>
     <div class="kv-stage2" aria-hidden="true">
@@ -338,6 +339,8 @@ function welcome() {
     </div>
     <button class="btn kv-enter" id="enter">點擊進入遊戲</button>
   </div>`, { bg: 'title', cls: 'fullbg' });
+  const lit = blades.reduce((a, b) => a + b.on.filter(Boolean).length, 0), rot = $('.kv-mill2 .wm-rot');
+  rot.style.animationDuration = millSec(lit) + 's'; rot.style.animationPlayState = lit ? 'running' : 'paused';
   $('#enter').onclick = () => login();
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
@@ -355,6 +358,11 @@ function titleBeasts() {
     else if ((p.stamps || []).some(x => x.type === 'site' && x.zone === c.zone)) { if (rec[k] !== 'calm') rec[k] = 'mid'; }
     else if (!rec[k] && ((p.revealed || {})[k] || (k === 'dragon' && (p.introDone || (p.met || {}).dragon)))) rec[k] = 'seen'; });
   ls.set('titleBeasts', rec); return rec;
+}
+/* 登出以後，開場的風車也要維持上次的樣子，所以記在這支手機 */
+function titleMill() {
+  if (S && S.session && S.progress) ls.set('titleMill', bladeData());
+  return ls.get('titleMill', null) || ZONE_ORDER.map(z => ({ color: Z(z).color, on: [false, false, false] }));
 }
 function beastSeen(k) {
   const c = C.CREATURES[k]; if (!c || k === 'dragon') return true;
@@ -383,7 +391,7 @@ const guestS = (avatar, progress) => ({ session: { token: 'guest', teamName: '�
 function startDemo(fresh) {
   entered = true;
   if (!fresh && S.session && S.session.token === 'guest' && (P().introDone || P().stamps.length)) return boot();
-  if (fresh) ls.del('titleBeasts');
+  if (fresh) { ls.del('titleBeasts'); ls.del('titleMill'); }
   S = guestS(null, Object.assign(blank(), { tutorialDone: true, unlocked: { L04: Date.now() } }));
   save(false);
   onboarding(() => go('home'));
@@ -1509,15 +1517,17 @@ const bladeData = () => ZONE_ORDER.map(z => ({ color: Z(z).color, on: bladeOn(z)
 const bladesDone = () => ZONE_ORDER.filter(siteDone).length;
 const friendsCount = () => ZONE_ORDER.filter(friendDone).length;
 const millHTML = fresh => `<div class="mill">${A.windmill(bladeData(), fresh)}</div>`;
+/* 亮越多格轉越快：轉一圈幾秒 */
+const millSec = lit => Math.max(3, 20 - lit);
 function spinMill(root) {
   const r = (root || app).querySelector('.wm-rot'); if (!r) return;
-  r.style.animationDuration = Math.max(3, 20 - featherTotal()) + 's';
+  r.style.animationDuration = millSec(featherTotal()) + 's';
   r.style.animationPlayState = bladesDone() ? 'running' : 'paused';
 }
 /* 風之家的大風車可以用手轉（v0.9.0）：手指在風車上滑動，風葉跟著轉，放手後慢慢回到原本的速度。轉的時候有風聲。 */
 function handMill(box) {
   const r = box && box.querySelector('.wm-rot'), svg = box && box.querySelector('svg'); if (!r || !svg) return;
-  const base = () => bladesDone() ? 360 / Math.max(3, 20 - featherTotal()) : 0;   /* 原本自己轉的速度（度／秒） */
+  const base = () => bladesDone() ? 360 / millSec(featherTotal()) : 0;   /* 原本自己轉的速度（度／秒） */
   let ang = 0, vel = base(), drag = null, moved = 0, t0 = performance.now(), lastSnd = 0;
   const m = getComputedStyle(r).transform;
   if (m && m.startsWith('matrix(')) { const [a1, b1] = m.slice(7, -1).split(',').map(Number); ang = Math.atan2(b1, a1) * 180 / Math.PI; }
@@ -2848,6 +2858,24 @@ function runChapter(l, resume, opt = {}) {
   step();
 }
 
+/* v1.2.6 載入畫面：等開場用到的字型和圖都好了，再柔和淡出。最多等 5 秒，網路慢或離線也不會卡住 */
+function loaderOut() {
+  const ld = document.getElementById('loader'); if (!ld) return;
+  const img = u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; });
+  const urls = new Set(['assets/bg/title.webp', ...[...app.querySelectorAll('img')].map(i => i.getAttribute('src')), ...[...app.querySelectorAll('svg image')].map(i => i.getAttribute('href'))]);
+  const css = document.getElementById('webfont');
+  const sheet = !css || css.media === 'all' ? Promise.resolve() : new Promise(r => { css.addEventListener('load', r); css.addEventListener('error', r); });
+  const fonts = document.fonts ? Promise.all([document.fonts.load('700 50px "XFL Title"', '心之風旅'), sheet.then(() => document.fonts.load('700 22px "Noto Sans TC"', '點擊進入遊戲'))]).catch(() => {}) : null;
+  /* 至少讓小風車轉一下（1 秒），載入很快時才不會一閃而過 */
+  const min = new Promise(r => setTimeout(r, Math.max(0, 1000 - performance.now())));
+  Promise.race([Promise.all([min, fonts, ...[...urls].filter(Boolean).map(img)]), new Promise(r => setTimeout(r, 5000))]).then(() => {
+    /* 小風車滑到開場風車的位置再淡出，看起來是同一座風車 */
+    const from = ld.querySelector('.windmill'), to = $('.kv-mill2 .windmill'), m = ld.querySelector('.ld-mill');
+    if (from && to) { const f = from.getBoundingClientRect(), t = to.getBoundingClientRect(); if (f.width && t.width) m.style.transform = `translate(${t.left - f.left}px,${t.top - f.top}px) scale(${t.width / f.width})`; }
+    ld.classList.add('out'); setTimeout(() => ld.remove(), 1400);
+  });
+}
+
 /* 內容覆蓋：正式模式從試算表讀最新內容 */
 (async () => {
   if (API.mode === 'remote') {
@@ -2856,7 +2884,8 @@ function runChapter(l, resume, opt = {}) {
     try { /* v1.0.5 後台最多等 4 秒，連不上或太慢就先用手機裡的內容開始，不會一直卡在「載入中」 */ const c = await Promise.race([API.call('content'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; const was = l.fee + '|' + l.hours; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); if (was !== l.fee + '|' + l.hours) retag(l); }); } catch (e) {}
   }
   window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, introCliff, setPassTab: t => { passTab = t; } } };
-  try { boot(); } catch (e) {
+  try { boot(); loaderOut(); } catch (e) {
+    const ld = document.getElementById('loader'); if (ld) ld.remove();
     /* v1.0.5 開不起來時不要停在「載入中」：顯示原因和重新整理按鈕 */
     console.error(e);
     const a = document.getElementById('app');

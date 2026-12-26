@@ -1394,3 +1394,6 @@ body.shot-q :is(#app .bubble,#app .line,#app .btn,#app .ap-name,#app .ch-top,#ap
 @keyframes segGlow{0%{opacity:0;transform:scale(.2)}22%{opacity:1;transform:scale(1.15)}65%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
 .seg-glow .seg-new{animation:segOn .5s ease-out both}
 @keyframes segOn{from{opacity:0}}
+/* v1.2.8 離開再回來：「繼續」蓋在所有東西上面 */
+.back-pop{z-index:9990;background:#3a2a1ce6}
+.back-wisp img{width:120px;height:auto;margin:0 auto;display:block}

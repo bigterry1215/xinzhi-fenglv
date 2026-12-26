@@ -22,12 +22,13 @@ window.API = (() => {
   async function remote(action, data, opt = {}) {
     let j;
     try {
+      opt.timeout = opt.timeout || 25000; /* v1.2.8 關過螢幕，連線有時不會有回應：最多等 25 秒，按鈕才不會一直停在「建立中…」 */
       const ctl = opt.timeout && typeof AbortController !== 'undefined' ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), opt.timeout);
       const r = await fetch(URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, token: opt.token !== undefined ? opt.token : (ls.get('session', {}) || {}).token }, data)), signal: ctl ? ctl.signal : undefined });
       clearTimeout(t);
       j = await r.json();
     } catch (e) { throw Object.assign(new Error('現在連不上網路，等一下再試試。'), { net: true }); }
-    if (j.error && /重新登入/.test(j.error) && !opt.quiet) { ls.del('session'); ls.del('state'); setTimeout(() => location.reload(), 1500); }
+    if (j.error && /重新登入/.test(j.error) && !opt.quiet) { ls.del('session'); /* v1.2.8 進度留在手機，重新登入後接回去 */ setTimeout(() => location.reload(), 1500); }
     if (j.error) throw new Error(j.error);
     return j;
   }

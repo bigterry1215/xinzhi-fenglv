@@ -71,10 +71,18 @@ function save(push = true) {
   normKids();
   try { beastNames(); } catch (e) {}
   if (S.progress && typeof titleBeasts === 'function') try { titleBeasts(); titleMill(); } catch (e) {}
+  if (P()) P().ts = Date.now();
   ls.set('state', S);
-  if (push && S.session && S.session.token !== 'guest') { clearTimeout(saveT); saveT = setTimeout(() => API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).then(r => { if (r && r.paper) { S.paper = r.paper; ls.set('state', S); } }).catch(() => {}), 800); }
+  if (push && S.session && S.session.token !== 'guest') { clearTimeout(saveT); saveT = setTimeout(() => S.session && API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).then(r => { if (r && r.paper) { S.paper = r.paper; ls.set('state', S); } }).catch(() => {}), 800); }
 }
 const P = () => S.progress;
+/* ---------- 接著玩（v1.2.8） ----------
+   HERE 記得「現在玩到哪一段」（序章、據點章節、委託、結尾），MARK 記得「讀到第幾句」。
+   關螢幕、切到別的 app、手機把遊戲收掉以後再打開，直接回到同一句，不用從頭來。細節存在 P().story／run／erun／end。 */
+const HERE_KEEP = 12 * 3600e3;
+let MARK = null;
+function here(k, d) { if (k) ls.set('here', Object.assign({ k, at: Date.now() }, d)); else { ls.del('here'); ls.del('mark'); } }
+const draftKey = id => { const h = ls.get('here', null); return h ? [h.k, h.loc, h.i, id].join(':') : ''; };
 /* 上傳到後台前拿掉照片、錄音（data: 開頭的字串）：試算表一格最多 5 萬字，照片只留在這支手機。 */
 const noMedia = o => o == null ? o : JSON.parse(JSON.stringify(o, (k, v) => typeof v === 'string' && v.startsWith('data:') ? null : v));
 /* 重新登入同一隊時，把這支手機上原本的照片接回去 */
@@ -136,6 +144,7 @@ function beastTalk(src, alt = '', cls = '', imgCls = '') {
 const PG_MAX = 24, PG_MIN = 32;   /* v1.2.4 一次只放一句 */
 const PG_SEL = '.bubble, .story-text, .wisp-bubble, .taskcard .gd, .clue p, .line';
 
+const visText = h => h.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, '.');
 const visLen = h => h.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, '.').length;
 function splitSentences(html) {
   const parts = html.replace(/([。！？!?]」?|……」?|<br\s*\/?>)/g, '$1\u0001').split('\u0001').map(x => x.replace(/^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/g, '')).filter(x => visLen(x));
@@ -150,12 +159,13 @@ function paginate(root) {
     el.dataset.pg = '1';
     const box = el.closest('.overlay > .card') || root, gate = [...box.querySelectorAll('.btn:not(.ghost):not(.soft), label.btn')].filter(b => !el.contains(b));
     box.dataset.pgWait = +(box.dataset.pgWait || 0) + 1; gate.forEach(b => b.classList.add('pg-wait'));
-    let i = 0;
+    const mk = visText(el.innerHTML).slice(0, 60);
+    let i = MARK && MARK.t === mk ? Math.min(MARK.i, chunks.length - 1) : 0; if (i) MARK = null;
     const nav = document.createElement('div'); nav.className = 'pg-nav';
     const paint = () => {
       el.innerHTML = chunks[i];
       nav.innerHTML = `<span class="pg-dots">${chunks.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>${i < chunks.length - 1 ? '<button type="button" class="pg-next">下一句 ▸</button>' : ''}`;
-      const b = nav.querySelector('.pg-next'); if (b) b.onclick = e => { e.stopPropagation(); i++; SND.sfx('page'); paint(); fitSoon(); };
+      const b = nav.querySelector('.pg-next'); if (b) b.onclick = e => { e.stopPropagation(); i++; ls.set('mark', { t: mk, i }); SND.sfx('page'); paint(); fitSoon(); };
       if (i === chunks.length - 1 && !nav.dataset.done) { nav.dataset.done = 1; if (i > 0) { nav.hidden = true; if (main && !main.querySelector('.pg-dock:not([hidden])')) main.classList.remove('has-pg'); } box.dataset.pgWait = +box.dataset.pgWait - 1; if (+box.dataset.pgWait <= 0) box.querySelectorAll('.pg-wait').forEach(x => x.classList.remove('pg-wait')); }
     };
     /* 「下一句」放在畫面最下面（主要按鈕的位置），讀完才換回主要按鈕 */
@@ -168,8 +178,9 @@ function paginate(root) {
     paint();
   });
 }
+let onBack = null;   /* 這個畫面從背景回來時要做的事（例如麥克風斷了） */
 function show(html, opt = {}) {
-  if (shotStop) shotStop(); delete app.dataset.shot;
+  if (shotStop) shotStop(); delete app.dataset.shot; onBack = null;
   window.scrollTo(0, 0); SND.hush();
   /* v0.8.5：換畫面就把「還沒讀完的句子」計數歸零。之前畫面讀到一半就重畫（例如先點星星），計數會留下來，主要按鈕就永遠不出現 */
   delete app.dataset.pgWait; voiceStop();
@@ -181,6 +192,8 @@ function show(html, opt = {}) {
   app.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => toast('🔒 ' + b.dataset.lock));
   placeScene();
   paginate(app);
+  /* 寫到一半的筆記放回來 */
+  app.querySelectorAll('.note-paper textarea').forEach(t => { const d = ls.get('draft', null); if (d && d.k && d.k === draftKey(t.id) && !t.value) setTimeout(() => voiceSet(t, d.v), 0); });
   fitSoon();
 }
 /* v1.2.3 上下平衡：內容不要全擠在上半部。中間的空地讓心風獸（或旅隊）站著，按鈕留在下方拇指好按的地方。
@@ -291,6 +304,7 @@ async function facSheet(l, been) {
 /* ---------- 路由 ---------- */
 const routes = { home, house: home, go: goMap, mail: () => walk(), pass: passport, village, bag: () => backpack() };
 function go(r) {
+  here(null);
   CUR = null; BG = ''; delete document.body.dataset.who; SND.bgm('village');
   if (LOCKED[r] && !feat(LOCKED[r][0])) r = 'home';
   if (location.hash !== '#' + r) history.replaceState(null, '', '#' + r);
@@ -307,8 +321,8 @@ function boot() {
   if (!entered) return welcome();
   if (!S.session) return login();
   /* 舊版試玩留下的資料（還沒有序章）：從開場重新開始，才看得到吹風車、故事和創角 */
-  if (S.session.token === 'guest' && !P().introDone && !P().stamps.length) return wipe();
-  if (!S.avatar || !S.avatar.guide || !S.avatar.guide.title) return onboarding(boot);
+  if (S.session.token === 'guest' && !P().introDone && !P().stamps.length && !P().story) return wipe();
+  if (!S.avatar || !S.avatar.guide || !S.avatar.guide.title || (!P().introDone && !P().stamps.length && ['duo', 'card'].includes((P().story || {}).k))) return onboarding(boot);
   if (!P().introDone && !P().stamps.length) return introRest(() => { P().prologueDone = true; save(); go('home'); });
   const r = location.hash.slice(1); (routes[r] || home)();
 }
@@ -317,6 +331,7 @@ function boot() {
 /* 開場主畫面：每次打開遊戲都先到這裡。心風獸不說話、不能點，留一點神秘感，讓親子先猜猜發生了什麼事 */
 let entered = false;
 function welcome() {
+  here(null);
   SND.bgm('title');
   const cr = C.CREATURES, tb = titleBeasts();
   /* 主畫面只有風車在轉；心風獸的位置先留著，解鎖（見過）以後才出現在自己的位置上 */
@@ -440,7 +455,7 @@ function startCleared() {
 
 function register() {
   /* v1.2.4 一頁只問一件事：先取名字，再設密碼 */
-  let name = '';
+  let name = '', lost = '';
   const askName = err => {
     show(`${back()}<div class="q1"><h2>我們的旅隊叫什麼？</h2><form id="f"><input id="tn" maxlength="12" autocomplete="off" aria-label="旅隊名稱" placeholder="一起想一個" value="${esc(name)}"><p class="err" id="er">${esc(err || '')}</p><button class="btn">下一步</button></form></div>`, { cls: 'bal' });
     $('[data-go]').onclick = login;
@@ -457,7 +472,10 @@ function register() {
     if (!/^\d{4}$/.test(pin)) return $('#er').textContent = '密碼要是 4 個數字。';
     const b = $('#f .btn'); b.disabled = true; b.textContent = '建立中…';
     try {
-      const r = await API.call('register', { teamName: name, kidName: '', pin });
+      let r;
+      /* 上一次送出後斷線（例如關螢幕），其實可能已經建好了：名字被用掉時，用同一組密碼登入看看 */
+      try { r = await API.call('register', { teamName: name, kidName: '', pin }); }
+      catch (e1) { if (e1.net) lost = name; if (e1.net || lost !== name) throw e1; try { r = await API.call('login', { teamName: name, pin }); } catch (e2) { throw e1; } }
       S = { session: { token: r.token, teamName: r.team.name }, team: r.team, avatar: null, progress: blank() };
       ls.set('session', S.session); ls.set('lastTeam', r.team.name); save(false); entered = true;
       const o = overlay(`<div class="center stack"><h2>拍照記下來</h2>
@@ -493,10 +511,16 @@ function login() {
       const r = await API.call('login', { teamName: name, pin: $('#pn').value });
       if ($('#rm').checked) { ls.set('lastTeam', r.team.name); ls.del('forgetTeam'); } else { ls.del('lastTeam'); ls.set('forgetTeam', true); }
       if ($('#rp').checked && $('#rm').checked) ls.set('savedPin', { team: r.team.name, p: btoa($('#pn').value) }); else ls.del('savedPin');
-      const old = S;
+      const st0 = ls.get('stash', null), old = [S, st0].find(x => x && x.team && x.team.code === r.team.code);
       S = { session: { token: r.token, teamName: r.team.name }, team: r.team, avatar: r.avatar || null, progress: Object.assign(blank(), r.progress || {}), paper: r.paper || [] };
-      try { if (old && old.team && old.team.code === r.team.code) restoreMedia(S.progress, old.progress); } catch (x) {}
-      ls.set('session', S.session); save(false); entered = true; boot();
+      try { if (old && old.team && old.team.code === r.team.code) {
+        /* 手機裡的進度比後台新（最後幾步還沒傳上去、或沒有網路）：用手機裡的，不會倒退 */
+        const p0 = old.progress || {}, p1 = S.progress;
+        if (p0.ts && p0.ts > (p1.ts || 0)) { restoreMedia(p0, p1); S.progress = Object.assign(blank(), p0); S.avatar = old.avatar || S.avatar; setTimeout(save, 0); }
+        else { restoreMedia(p1, p0); ['run', 'erun'].forEach(k => { if (!p1[k] && !p1.ts && p0[k] && !(p1.stamps || []).some(s => s.id === p0[k].loc)) p1[k] = p0[k]; }); }
+      } } catch (x) {}
+      ls.del('stash');
+      ls.set('session', S.session); const ts = S.progress.ts; save(false); if (ts) { P().ts = ts; ls.set('state', S); } entered = true; boot();
     } catch (err) { $('#er').textContent = err.message; b.disabled = false; }
   };
 }
@@ -557,21 +581,38 @@ const nm = html => (KIDS().length > 1 && CUR == null ? html.replace(/嚮導和�
 
 /* ---------- 第一次進來：故事介紹 → 創角 → 出發 ---------- */
 function onboarding(next) {
-  const pages = STORY.PROLOGUE;
+  const pages = STORY.PROLOGUE, st = P().story || {};
   const fin = () => { P().prologueDone = true; save(); next(); };
-  blowMill(() => storyPages(pages.slice(0, -1), { first: true }, () => createCharacters(() => storyPages(pages.slice(-1), { duo: true }, () => travelerCard(() => introRest(fin))))));
+  const s = {
+    blow: x => { inStory('blow', x); blowMill(() => s.pro({}), !!x.done, () => inStory('blow', { done: 1 })); },
+    pro: x => storyPages(pages.slice(0, -1), { first: true, i: x.i, on: i => inStory('pro', { i }) }, () => s.make({})),
+    make: x => { inStory('make', { d: x.d }); createCharacters(() => s.duo(), x.d, d => inStory('make', { d })); },
+    duo: () => storyPages(pages.slice(-1), { duo: true, on: () => inStory('duo') }, () => s.card()),
+    card: () => { inStory('card'); travelerCard(() => introRest(fin, {})); }
+  };
+  const k = !S.avatar && ['duo', 'card'].includes(st.k) ? 'make' : st.k;
+  (s[k] || s.blow)(st);
 }
-/* 創角之後的序章：火星、氣球呼吸、認識小焰（中途離開，下次從這裡接著玩） */
-function introRest(fin) {
-  sparkEvent(() => balloonBreath(() => introCliff(fin)));
+/* 序章每走一步就存檔：k 是第幾段，x 是那一段裡的位置 */
+function inStory(k, x) { P().story = Object.assign({}, x, { k }); save(); here('intro'); }
+/* 創角之後的序章：火星、氣球呼吸、認識小焰（中途離開，下次從同一段接著玩） */
+function introRest(fin, from) {
+  const st = from || P().story || {};
+  const s = {
+    spark: x => { inStory('spark', x); sparkEvent(() => s.breath({}), x, y => inStory('spark', y)); },
+    breath: x => { inStory('breath', x); balloonBreath(() => s.cliff({}), x, y => inStory('breath', y)); },
+    cliff: x => { inStory('cliff', x); introCliff(fin, x, y => inStory('cliff', y)); }
+  };
+  (s[st.k] || s.spark)(s[st.k] ? st : {});
 }
 
 function storyPages(pages, opt, done) {
-  let i = 0; const cr = C.CREATURES;
+  let i = Math.min(opt.i || 0, pages.length - 1); const cr = C.CREATURES;
   const art0 = sc => sc === 'beasts'
     ? `<div class="pro-beasts five">${['dragon', 'giant', 'ghost', 'vine', 'keeper'].map(k => `<img src="${cr[k].idle}" alt="還沒見過的心風獸" class="sil" data-sil>`).join('')}</div>`
     : sc === 'duo' && S.avatar ? `<div class="duo-static${manyCls()}">${kidsSVG()}${A.person(S.avatar.guide, 'guide')}</div>` : '';
   const draw = () => {
+    if (opt.on) opt.on(i);
     const p = pages[i];
     const art = sc => p.img ? `<div class="pro-beasts one"><img src="${p.img}" alt=""></div>` : art0(sc);
     SND.bgm('story'); if (i) SND.sfx('page');
@@ -580,7 +621,7 @@ function storyPages(pages, opt, done) {
     const btn = opt.duo ? '我們出發！' : last && opt.first ? '換我們上場' : last && opt.endBtn ? opt.endBtn : '下一頁';
     show(`<div class="pro ${p.scene}"><div class="scene pro-scene ${p.scene === 'village' || p.scene === 'duo' ? '' : 'grey'}"><div class="sun"></div><div class="layer far">${A.layers.far}</div><div class="layer mid">${A.layers.mid}</div><div class="layer near ${p.scene === 'village' ? '' : 'still'}">${A.layers.near}</div><div class="pro-mill">${A.windmill(ZONE_ORDER.map(z => ({ color: Z(z).color, n: p.scene === 'village' ? 3 : 0 })))}</div>${art(p.scene)}</div>
       <div class="pro-box">
-      <p class="story-text hand">${esc(text)}</p>
+      <p class="story-text hand" data-auto>${esc(text)}</p>
       ${pages.length > 1 ? `<div class="dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       <button class="btn" id="n">${esc(btn)}</button>${opt.first && i === 0 && !strict() ? '<button class="btn ghost" id="sk">跳過故事，直接創角</button>' : ''}${opt.endBtn && !last ? '<button class="btn ghost" id="sk">先' + esc(opt.endBtn) + '</button>' : ''}</div></div>`, { cls: 'profull' });
     $('#n').onclick = () => { if (++i < pages.length) draw(); else done(); };
@@ -601,7 +642,7 @@ function suggestLook(who, p) {
   return { skin: PA.skin[0], hair: g === '女' ? 1 : g === '男' ? 0 : 2, hc: PA.hairColor[0], wear: g === '女' ? { head: 'star' } : { head: 'hat' }, outfit: PA.outfit[0] };
 }
 
-function createCharacters(done) {
+function createCharacters(done, d, keep = () => {}) {
   const P0 = C.PROFILE, prev = S.avatar || {};
   const g = Object.assign({ title: '', other: '', gender: '', age: '' }, prev.guide || {});
   const prevKids = kidsOf(prev);
@@ -610,6 +651,7 @@ function createCharacters(done) {
   if (g.title && !P0.titles.includes(g.title)) { g.other = g.title; g.title = '其他'; }
   /* v1.2.4 一頁只問一件事，點了就到下一題。qs 是目前要問的題目，q 是第幾題 */
   let q = 0;
+  if (d && d.ks && d.ks.length) { Object.assign(g, d.g); ks.splice(0, ks.length, ...d.ks); cur = Math.min(d.cur || 0, ks.length - 1); q = Math.min(d.q || 0, 6); }
   const chips = (list, val) => `<div class="opts big">${list.map(v => `<button type="button" class="${String(val) === String(v) ? 'on' : ''}" data-v="${esc(String(v))}">${esc(String(v))}</button>`).join('')}</div>`;
   const kidLabel = () => ks[cur].name || '小旅人';
   const qs = () => [
@@ -622,6 +664,7 @@ function createCharacters(done) {
     { h: '還有別的小旅人嗎？', more: true }
   ];
   const s1 = () => {
+    keep({ g, ks, cur, q });
     const list = qs(), it = list[q], next = () => { q++; s1(); };
     const isOther = it.other && g.title === '其他';
     const body = it.chips ? chips(it.chips, it.get()) + (isOther ? `<input id="oti" maxlength="6" placeholder="例如：乾媽、奶奶" value="${esc(g.other)}" style="margin-top:12px">` : '')
@@ -653,13 +696,16 @@ function createCharacters(done) {
       kids: ks.map((k, i) => Object.assign({}, prevKids[i] && prevKids[i].skin && prevKids[i].gender === k.gender ? prevKids[i] : suggestLook('kid', k), { name: k.name, gender: k.gender, age: k.age }))
     };
     av.kid = av.kids[0];
+    dress(av);
+  };
+  const dress = av => {
     avatarEditor(true, av, () => {
       S.avatar = av;
       if (S.team) S.team.kid = joinNames(av.kids.map(x => x.name));
       save(); done();
-    }, s1);
+    }, s1, () => keep({ g, ks, cur, q, av }));
   };
-  s1();
+  d && d.av && d.av.guide ? dress(d.av) : s1();
 }
 
 function travelerCard(next) {
@@ -675,7 +721,7 @@ function travelerCard(next) {
 }
 
 /* ---------- 創角 ---------- */
-function avatarEditor(first, given, onDone, onBack) {
+function avatarEditor(first, given, onDone, onBack, onDraw) {
   const av = normKids(given || (S.avatar ? JSON.parse(JSON.stringify(S.avatar)) : { kid: suggestLook('kid', {}), guide: suggestLook('guide', { title: '' }) }));
   const kl = kidsOf(av);
   let who = 'k0', cat = 'hair';
@@ -689,6 +735,7 @@ function avatarEditor(first, given, onDone, onBack) {
   Object.keys(ITEMS).filter(id => ITEMS[id].solo).forEach(id => { let seen = false;   /* 舊存檔可能好幾個人都戴著：留第一個 */
     MEM().forEach(([p]) => { if (p && p.wear && p.wear[ITEMS[id].slot] === id) { if (seen) p.wear = Object.assign({}, p.wear, { [ITEMS[id].slot]: undefined }); seen = true; } }); });
   const draw = () => {
+    if (onDraw) onDraw();
     const a = who === 'guide' ? av.guide : kl[+who.slice(1)];
     const OPT = {
       skin: () => `<div class="opts">${C.AVATAR.skin.map(c => `<button class="sw ${a.skin === c ? 'on' : ''}" data-k="skin" data-v="${c}" style="background:${c}" aria-label="膚色"></button>`).join('')}</div>`,
@@ -792,7 +839,7 @@ function voiceStart(b) {
       } else if (e.error === 'no-speech') toast('沒有聽到聲音，再按一次 🎤 試試看');
     };
     r.onend = () => { ended = true; off(); if (VOICE.stop === stopIt) VOICE.stop = null; };
-    const stopIt = () => { if (!ended) try { r.stop(); } catch (e) {} };
+    const stopIt = () => { if (!ended) try { r.stop(); } catch (e) {} setTimeout(() => { if (!ended) { ended = true; off(); try { r.abort(); } catch (e) {} } }, 1500); };   /* 關過螢幕後，手機有時不會通知「聽完了」，按鈕就一直停在錄音中 */
     try { r.start(); } catch (e) { return; }
     VOICE.stop = stopIt; on('說完了，按這裡'); SND.hush();
     return;
@@ -813,7 +860,7 @@ function voiceStart(b) {
       if (!t.value.includes('（已錄音')) voiceSet(t, (t.value.trim() ? t.value.trim() + ' ' : '') + '🎤（已錄音，錄音存在這支手機）');
       fitSoon();
     };
-    const stopIt = () => { if (rec.state === 'recording') rec.stop(); };
+    const stopIt = () => { if (rec.state === 'recording') rec.stop(); else { stream.getTracks().forEach(x => x.stop()); off(); } };
     rec.start(); VOICE.stop = stopIt; on('錄好了，按這裡停'); SND.hush();
     tm = setTimeout(voiceStop, 60000);
   }).catch(() => toast('沒有拿到麥克風權限，用打的就好'));
@@ -845,6 +892,7 @@ document.addEventListener('input', e => {
   const c = document.querySelector(`.ncount[data-for="${t.id}"]`), n = noteLen(t.value);
   if (c) { c.textContent = n >= NOTE_MIN ? '✓ 可以送出了' : `${n} / ${NOTE_MIN}`; c.classList.toggle('ok', n >= NOTE_MIN); }
   if (n >= NOTE_MIN) t.classList.remove('need');
+  ls.set('draft', { k: draftKey(t.id), v: t.value });
 });
 /* ---------- 任務三步：看卡、做事、回報 ---------- */
 function runCard({ zone, title, guide, place, step0, onDone, onBack, note }) {
@@ -1374,6 +1422,7 @@ function zonePage(zone) {
 
 /* ---------- 據點頁 ---------- */
 function locPage(id) {
+  here(null);
   const l = LOC(id), z = Z(l.zone);
   setBg(l.zone);
   if (l.active && P().unlocked[id] && !CH(l)) revealBeast(z.creature);
@@ -1748,6 +1797,7 @@ function takeLetter(id) {
 const minsLeft = t => Math.max(1, Math.ceil((t - Date.now()) / 60e3));
 const hm = m => m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ' ' + (m % 60) + ' 分' : ''}` : `${m} 分鐘`;
 function walk() {
+  here(null);
   if (!feat('walk')) return home();
   const done = errandState();
   const M = mailbox(), flew = M.flew; M.flew = 0; save(false);
@@ -1787,10 +1837,10 @@ function errandIntro(e) {
   $('[data-go]').onclick = () => walk();
   $('#go').onclick = () => { if (!lampLeft()) return lampOut(); useLamp(); takeLetter(e.id); runErrand(e, null); };
 }
-function runErrand(e, resume) {
+function runErrand(e, resume, quick) {
   const pseudo = { id: e.id, zone: e.zone, name: e.title };
   const introHi = !metNamed(e.creature); revealBeast(e.creature); meetBeast(e.creature); beastNames();
-  runChapter(pseudo, resume, { ch: e, runKey: 'erun', introHi, exit: () => walk(), finish: (d, cr) => {
+  runChapter(pseudo, resume, { quick, ch: e, runKey: 'erun', introHi, exit: () => walk(), finish: (d, cr) => {
     errandState().push({ id: e.id, zone: e.zone, creature: e.creature, title: e.title, mood: d.mood, note: d.note || '', at: Date.now() });
     P().stamps.push({ type: 'foot', id: 'E' + Date.now(), zone: e.zone, name: e.title, at: Date.now() });
     const sk = learnSkill(e);
@@ -1939,7 +1989,7 @@ function houseMenu() {
   q('#cc').onclick = async () => { try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} toast('暫存清好了，下次開啟會重新下載'); };
   const rs = q('#rs'); if (rs) rs.onclick = () => { close(); const o2 = overlay(`<div class="stack center"><h2>確定要清空嗎？</h2><p>這支手機上的章、任務、回憶卡都會刪掉。</p><button class="btn" id="y">清空</button><button class="btn soft" id="n">取消</button></div>`); o2.querySelector('#n').onclick = () => o2.remove(); o2.querySelector('#y').onclick = () => { o2.remove(); wipe(); }; };
   const sim = q('#sim'); if (sim) sim.onclick = () => { const on = !ls.get('strictSim', false); ls.set('strictSim', on); close(); toast(on ? '已打開：現在跟正式家庭一樣，筆記要寫、照片要拍、不能跳過' : '已關掉：回到試玩，可以跳過'); go('home'); };
-  q('#lo').onclick = () => { close(); S = { session: null, team: null, avatar: null, progress: blank() }; ls.del('state'); ls.del('session'); ls.del('savedPin'); welcome(); };
+  q('#lo').onclick = () => { close(); if (S.session && S.session.token !== 'guest') { ls.set('stash', { team: S.team, avatar: noMedia(S.avatar), progress: noMedia(S.progress) }); clearTimeout(saveT); API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).catch(() => {}); } S = { session: null, team: null, avatar: null, progress: blank() }; ls.del('state'); ls.del('session'); ls.del('savedPin'); welcome(); };
 }
 
 /* ---------- 風車村 ---------- */
@@ -1971,7 +2021,7 @@ const wispSay = (t, id = '') => `<div class="wisp"><div class="wisp-pic">${WISP}
 const greyBlades = () => ZONE_ORDER.map(z => ({ color: Z(z).color, n: 0 }));
 
 /* 1. 吹風車 */
-function blowMill(done) {
+function blowMill(done, won, onWin = () => {}) {
   SND.bgm('title');
   show(`<div class="intro stack">
     ${wispSay('嗨！我是<b>小風</b>，住在這座大風車裡。<br>風車停好久好久了……誰能幫我<b>吹一口氣</b>？', 'wb')}
@@ -1991,7 +2041,7 @@ function blowMill(done) {
   };
   raf = requestAnimationFrame(tick);
   const finish = () => {
-    over = true; vel = Math.max(vel, 14); if (stop) { stop(); stop = null; }
+    over = true; onWin(); vel = Math.max(vel, 14); if (stop) { stop(); stop = null; }
     navigator.vibrate && navigator.vibrate(80);
     $('#bm').classList.add('whoosh'); SND.sfx('whoosh'); setTimeout(() => sparks($('#bm') || document.body, 14), 500);
     $('#wb').innerHTML = '哇！轉起來了！謝謝你們～<br>可是……你看，它又慢慢停下來了。<br>讓我說個故事，你們就知道為什麼。';
@@ -2021,18 +2071,21 @@ function blowMill(done) {
         an.getByteTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) s += (buf[k] - 128) ** 2;
         const rms = Math.sqrt(s / buf.length); if (rms > 14) push(rms / 9);
       }, 60);
+      if (!$('#bm') || over) { clearInterval(iv); st.getTracks().forEach(t => t.stop()); ac.close && ac.close(); return; }
+      onBack = () => { if (stop && !over) fingerMode('麥克風休息了，'); };   /* 關過螢幕，麥克風會斷掉，吹了也沒反應 */
       stop = () => { clearInterval(iv); st.getTracks().forEach(t => t.stop()); ac.close && ac.close(); };
       $('#bb').innerHTML = '<button class="btn ghost" id="fg2">改用手指轉</button>';
       $('#fg2').onclick = () => fingerMode('');
       $('#bh').textContent = '吹吹看！吹越久，風車轉越快。';
-    } catch (e) { fingerMode('麥克風打不開也沒關係，'); }
+    } catch (e) { if ($('#bm') && !over) fingerMode('麥克風打不開也沒關係，'); }
   };
+  if (won) finish();
 }
 
 /* v1.0.6 小焰正面大臉：生氣、有點生氣、稍微平靜（點火星時躲在石頭後探頭、氣球呼吸時一次換一張） */
 const DRAGON_FACE = ['angry', 'mid', 'calm'].map(k => `assets/creatures/dragon-face-${k}.webp`);
 /* 2. 火星突發事件：點掉 10 顆火星（沒有時間限制、不會失敗） */
-function sparkEvent(done) {
+function sparkEvent(done, x = {}, at = () => {}) {
   SND.bgm('tense'); SND.sfx('hello');
   navigator.vibrate && navigator.vibrate([120, 60, 120]);
   const cr = C.CREATURES.dragon, NEED = 10;
@@ -2040,8 +2093,8 @@ function sparkEvent(done) {
     ${wispSay('糟了！天上掉下好多<b>火星</b>！<br>好像有誰在生氣……火星會燒到風車，快幫我點掉它們！', 'wb').replace('class="wisp"', 'class="wisp pg-off"')}
     <div class="spark-field" id="sf"><div class="sf-mill">${A.windmill(greyBlades())}</div>
       <div class="sf-hide"><img class="sf-tail" src="${DRAGON_FACE[0]}" alt=""><img class="sf-rock" src="assets/fx/rock.webp" alt=""></div></div>
-    <p class="center hand" style="font-size:26px;margin:0"><span id="cnt">0</span> / ${NEED}</p></div>`);
-  const sf = $('#sf'); let got = 0, made = 0, over = false;
+    <p class="center hand" style="font-size:26px;margin:0"><span id="cnt">${x.w ? NEED : x.g || 0}</span> / ${NEED}</p></div>`);
+  const sf = $('#sf'); let got = x.g || 0, made = 0, over = !!x.w;
   const spawn = () => {
     if (over || !document.body.contains(sf)) return;
     if (sf.querySelectorAll('.spark').length < 4) {
@@ -2054,7 +2107,7 @@ function sparkEvent(done) {
       b.style.setProperty('--dx', (x1 - x0) + 'px'); b.style.setProperty('--dy', (H + 70 - y0) + 'px');
       b.style.animationDuration = (4 + Math.random() * 1.6) + 's';
       b.onclick = () => {
-        if (b.classList.contains('pop')) return; b.classList.add('pop'); SND.sfx('pop'); got++; $('#cnt').textContent = got;
+        if (b.classList.contains('pop')) return; b.classList.add('pop'); SND.sfx('pop'); got++; $('#cnt').textContent = got; if (got < NEED) at({ g: got });
         navigator.vibrate && navigator.vibrate(25); setTimeout(() => b.remove(), 250);
         if (got >= NEED) win();
       };
@@ -2063,29 +2116,31 @@ function sparkEvent(done) {
     }
     setTimeout(spawn, 650);
   };
-  spawn();
   const win = () => {
-    over = true; sf.querySelectorAll('.spark').forEach(x => x.remove());
+    over = true; if (!x.w) at({ w: 1 }); sf.querySelectorAll('.spark').forEach(x => x.remove());
     $('#wb').innerHTML = `點掉了！你們好厲害！<br>咦……石頭後面那是誰？`;
     const peek = () => sf.classList.add('peek');
+    const teach = () => {
+      at({ w: 2 });
+      const o2 = overlay(`<div class="center stack">${wispSay('別怕，牠不是壞龍。牠只是很生氣，氣到停不下來。<br>火星還會一直冒，要讓小焰<b>慢下來</b>才行。我教你們一招！')}<button class="btn" id="ok">好，教我們！</button></div>`);
+      o2.querySelector('#ok').onclick = () => { o2.remove(); done(); };
+    };
     const meet = () => {
       meetBeast('dragon'); beastNames();
       const o = overlay(`<div class="center stack"><img src="${cr.idle}" alt="${esc(cr.name)}" style="width:150px;margin:0 auto" class="shake">
         <div class="bubble" data-who="dragon" data-auto>${esc(cr.first)}</div>
         <button class="btn" id="ok">下一步</button></div>`);
-      o.querySelector('#ok').onclick = () => {
-        o.remove();
-        const o2 = overlay(`<div class="center stack">${wispSay('別怕，牠不是壞龍。牠只是很生氣，氣到停不下來。<br>火星還會一直冒，要讓小焰<b>慢下來</b>才行。我教你們一招！')}<button class="btn" id="ok">好，教我們！</button></div>`);
-        o2.querySelector('#ok').onclick = () => { o2.remove(); done(); };
-      };
+      o.querySelector('#ok').onclick = () => { o.remove(); teach(); };
     };
+    if (x.w) { peek(); return x.w === 2 ? teach() : meet(); }   /* 接著玩：直接回到那個對話框 */
     /* 先讀到「那是誰？」，鏡頭再拉近石頭，小焰從後面探出頭 */
     if (!camShot('peek', $('.sf-hide'), { move: 'in', z: Math.max(2.3, app.clientHeight / sf.clientHeight), at: [.5, .3], within: sf, wait: 700, go: 1000, hold: 1300, quiet: false, hit: peek, done: meet })) { peek(); setTimeout(meet, 900); }
   };
+  x.w ? win() : got >= NEED ? win() : spawn();
 }
 
 /* 3. 氣球呼吸：一起做 3 次，小焰的正面大臉在上、氣球在下，每吐一口氣小焰就平靜一些 */
-function balloonBreath(done) {
+function balloonBreath(done, x = {}, at = () => {}) {
   SND.bgm('calm');
   const cr = C.CREATURES.dragon, ROUNDS = 3, IN = 3000, OUT = 4000;
   show(`<div class="intro stack">
@@ -2094,16 +2149,21 @@ function balloonBreath(done) {
     <div class="breath-stage"><div class="balloon" id="bl"><span id="bt">準備</span></div></div>
     <div class="dots" id="rd">${Array.from({ length: ROUNDS }, () => '<i></i>').join('')}</div>
     <button class="btn" id="go">準備好了，開始吸氣</button></div>`);
-  let round = 0, busy = false;
+  let round = Math.min(x.r || 0, ROUNDS), busy = false;
   const bl = $('#bl'), bt = $('#bt');
   const count = (label, ms, n, cb) => { let k = 1; bt.textContent = label + ' 1'; const iv = setInterval(() => { k++; if (k > n) { clearInterval(iv); cb(); } else bt.textContent = label + ' ' + k; }, ms / n); };
+  const end = () => {
+    $('#wb').innerHTML = '你看，小焰的火變小了一點，臉也沒那麼兇了。<br>牠慢慢在慢下來喔。';
+    $('#go').outerHTML = '<button class="btn" id="go2">太好了！</button>';
+    $('#go2').onclick = () => moveCard('balloon', done);
+  };
   const one = () => {
     if (busy) return; busy = true; $('#go').disabled = true;
     bl.style.transition = `transform ${IN}ms ease-in-out`; bl.classList.add('big'); SND.sfx('breathIn');
     count('吸氣', IN, 3, () => {
       bl.style.transition = `transform ${OUT}ms ease-in-out`; bl.classList.remove('big'); SND.sfx('breathOut');
       count('吐氣', OUT, 4, () => {
-        round++;
+        round++; at({ r: round });
         $$('#rd i').forEach((d, k) => d.classList.toggle('on', k < round));
         /* v1.0.6 吐完第 1 口變有點生氣，吐完第 3 口才稍微平靜（後面主線還要繼續陪小焰） */
         const next = DRAGON_FACE[[0, 1, 1, 2][round]], d1 = $('#dg'), d2 = $('#dg2');
@@ -2111,14 +2171,16 @@ function balloonBreath(done) {
         bt.textContent = round < ROUNDS ? '很好！' : '做到了！';
         busy = false;
         if (round >= ROUNDS) {
-          $('#wb').innerHTML = '你看，小焰的火變小了一點，臉也沒那麼兇了。<br>牠慢慢在慢下來喔。';
-          $('#go').outerHTML = '<button class="btn" id="go2">太好了！</button>';
-          $('#go2').onclick = () => moveCard('balloon', done);
+          end();
         } else { $('#go').disabled = false; $('#go').textContent = `再一次（第 ${round + 1} 次）`; }
       });
     });
   };
   $('#go').onclick = one;
+  if (round) {   /* 接著玩：前面做過的呼吸還算數 */
+    $$('#rd i').forEach((d, k) => d.classList.toggle('on', k < round)); $('#dg').src = DRAGON_FACE[[0, 1, 1, 2][round]];
+    if (round >= ROUNDS) { bt.textContent = '做到了！'; end(); } else $('#go').textContent = `再一次（第 ${round + 1} 次）`;
+  }
 }
 
 /* 情緒招式卡 */
@@ -2137,19 +2199,20 @@ function moveCard(id, next) {
 }
 
 /* 4. 懸念（v1.0.8 小焰用呼吸完的「稍微平靜」正面臉）：小焰說謝謝，但還是好生氣，約你們去火光谷 */
-function introCliff(done) {
+function introCliff(done, x = {}, at = () => {}) {
   SND.bgm('story');
   const cr = C.CREATURES.dragon, l = LOC('L04'), z = Z('fire');
-  show(`<div class="intro stack">
+  if (!x.n) show(`<div class="intro stack">
     <div class="beast"><img src="${DRAGON_FACE[2]}" alt="${esc(cr.name)}" style="width:200px"></div>
     <div class="bubble" data-who="dragon" data-auto>呼……好一點了。謝謝你們陪我呼吸。<br>可是……我心裡還是好生氣，氣到說不出為什麼。<br>我住在<b>${esc(z.name)}</b>，你們……會來找我嗎？</div>
     <button class="btn" id="ok1">下一步</button></div>`);
-  $('#ok1').onclick = () => {
+  const second = () => {
+  at({ n: 1 });
   show(`<div class="intro stack"><div class="beast"><img src="${DRAGON_FACE[2]}" alt="${esc(cr.name)}" style="width:200px"></div>
     ${wispSay(`小焰願意說話了！<br>牠的家在${esc(z.name)}，就是<b>${esc(z.town)}</b>。台泥公園、鐵道親子公園、河濱公園、圖書館，選一個去找牠吧！`)}
     <button class="btn" id="ok">好！我們會去找你</button></div>`);
   $('#ok').onclick = () => {
-    const p = P(); p.met = Object.assign(p.met || {}, { dragon: Date.now() }); p.introDone = true; save();
+    const p = P(); p.met = Object.assign(p.met || {}, { dragon: Date.now() }); p.introDone = true; delete p.story; save();
     const o = overlay(`<div class="center stack"><h2>序章完成！</h2><div class="mill">${A.windmill(greyBlades())}</div>
       <p><b>下一站：${esc(z.name)}（${esc(z.town)}）</b></p>
       <button class="btn" id="ok2">出發</button></div>`);
@@ -2157,6 +2220,7 @@ function introCliff(done) {
     o.querySelector('#ok2').onclick = () => { o.remove(); done(); };
   };
   };
+  if (x.n) second(); else $('#ok1').onclick = second;
 }
 
 /* ---------- 每一章的動手小遊戲（約 20 到 40 秒，交給小旅人） ----------
@@ -2283,7 +2347,7 @@ function miniGame(key, done, hard) {
     const draw = () => {
       shell(`<div class="g-owl"><img src="${i >= 2 ? cr.calm : cr.idle}" alt="" class="owl-spin s${i}"></div>
         <div class="dots">${Q.map((_, k) => `<i class="${k < i ? 'on' : ''}"></i>`).join('')}</div>
-        <p class="g-q speak" data-who="keeper" ${i ? "data-auto" : ""}>${esc(Q[i].q)}</p><div class="g-opts ${Q[i].a.length > 2 ? 'three' : ''}">${Q[i].a.map((o, k) => `<button class="g-opt" data-o="${k}"><span>${o[0]}</span>${esc(o[1])}</button>`).join('')}</div>`);
+        <p class="g-q speak" data-who="keeper" data-auto>${esc(Q[i].q)}</p><div class="g-opts ${Q[i].a.length > 2 ? 'three' : ''}">${Q[i].a.map((o, k) => `<button class="g-opt" data-o="${k}"><span>${o[0]}</span>${esc(o[1])}</button>`).join('')}</div>`);
       bindSkip();
       $$('[data-o]').forEach(b => b.onclick = () => {
         const o = Q[i].a[+b.dataset.o]; SND.sfx('star');
@@ -2401,10 +2465,12 @@ function runChapter(l, resume, opt = {}) {
   const friendAgain = () => `失衡之風又讓${cr.name}有點${feel1}了`;
   const soft = t => fr0 ? oldNames(t).replace(/(還是)?(好|又有點|有點)(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '有點$3') : again ? oldNames(t).replace(/(還是)?好(生氣|孤單|害怕|委屈|難過|緊張|擔心)/g, '又有點$2') : t;
   const firstStory = flat.findIndex(x => x.type === 'story');
-  R.hold = null; R.handed = null;
+  if (opt.quick && R.at === R.i) { R.handed = true; if (R.cur != null) CUR = R.cur; } else { R.handed = null; if (!opt.quick) R.hold = null; }   /* 接著玩：手機還在同一個人手上，不用再交一次 */
   new Image().src = imgEnd;   /* 平靜後的圖先抓好，鏡頭貼近時不會空白 */
-  P()[key] = R;
-  const persist = () => { P()[key] = R; save(false); };
+  P()[key] = R; if (!resume) ls.del('draft');
+  const persist = () => { P()[key] = R; save(); };
+  const setSub = x => { R.sub = Object.assign({ i: R.i }, x); persist(); };   /* 一步裡面的位置（問到第幾題、拍好的照片） */
+  const subNow = () => (R.sub && R.sub.i === R.i ? R.sub : {});
   const lastRole = () => { for (let k = R.i - 1; k >= 0; k--) if (flat[k].role) return flat[k].role; return 'guide'; };
 
   function frame(st, body) {
@@ -2429,20 +2495,23 @@ function runChapter(l, resume, opt = {}) {
   }
   function step() {
     if (R.i >= flat.length) return finish();
+    here(boss ? 'run' : 'erun', { loc: l.id, i: R.i });
     const st = flat[R.i];
     /* v1.2.5 又被失衡之風影響的領地先變灰，心風獸每平靜一點，顏色就回來一點 */
     GREY = !boss || R.done ? 0 : (fr0 ? .7 : siteDone(l.zone) ? .85 : 1) * (1 - .08 * Math.min(4, R.calm));
     /* v1.2.4 少換手：手機已經在孩子手上就不用再交一次（兩個以上的孩子要輪流，還是會換）；
        交回給嚮導只留在嚮導要說話、寫筆記的時候 */
     const writes = st.role === 'guide' && (st.type === 'ask' || st.type === 'record');
-    if (st.role === 'kid' && lastRole() !== 'kid' && !R.handed && (R.hold !== 'kid' || KIDS().length > 1)) { R.handed = R.i; R.hold = 'kid'; return handoff('kid', step); }
-    if (writes && R.hold === 'kid' && !R.handed) { R.handed = -R.i; R.hold = 'guide'; return handoff('guide', step); }
-    R.handed = null;
+    if (st.role === 'kid' && lastRole() !== 'kid' && !R.handed && (R.hold !== 'kid' || KIDS().length > 1)) { R.handed = true; R.hold = 'kid'; return handoff('kid', step); }
+    if (writes && R.hold === 'kid' && !R.handed) { R.handed = true; R.hold = 'guide'; return handoff('guide', step); }
+    R.handed = null; R.at = R.i; R.cur = CUR; persist();
     (STEP[st.type] || STEP.story)(st);
     const ex = $('#ex'); if (ex) ex.onclick = () => { persist(); toast('進度已保存，下次可以繼續'); exitTo(); };
   }
   function handoff(to, cb) {
-    const turn = to === 'kid' ? takeTurn() : null;
+    if (to === 'kid' && R.turn === R.i && R.cur != null) CUR = R.cur;   /* 同一步不會因為重開就換到下一個孩子 */
+    const turn = to !== 'kid' ? null : R.turn === R.i && R.cur != null && KIDS().length > 1 ? KIDS()[R.cur] : takeTurn();
+    if (turn) { R.turn = R.i; R.cur = CUR; persist(); }
     const who = turn || KIDS()[0], kid = to === 'kid';
     show(nm(`<div class="handoff ${to}">${S.avatar ? `<div class="ho-who">${kid ? A.person(who, 'kid') : A.person(S.avatar.guide, 'guide')}</div>` : '<div class="hand-ic"><img src="assets/fx/hands.webp" alt=""></div>'}<h1>輪到${kid ? esc(turn ? turn.name : '小旅人') : '嚮導'}了！</h1>
       <div class="b-row">${turn ? chatBtn('', `${joinNames(KIDS().filter(k => k !== turn).map(k => k.name))}先當加油員，下一關就輪到你！|有人等不及的時候，可以說：「我知道你很想玩，等待很難，我們一起數到 10。」`) : ''}<button class="btn" id="n">拿到手機了</button></div></div>`));
@@ -2499,7 +2568,7 @@ function runChapter(l, resume, opt = {}) {
       /* 第一次見面（例如還沒到據點就先收到信）：心風獸在信裡先介紹自己 */
       let say1 = soft(st.say);
       if (R.i === firstStory && opt.introHi && cr.hi) say1 = say1.includes('「') ? say1.replace('「', '「' + cr.hi) : cr.hi + say1;
-      show(frame(st, `${remind}<div class="line hand speak" data-who="${ch.creature}">${esc(say1)}</div>${tipHTML(st)}<button class="btn" id="n">${esc(st.btn || '下一步')}</button>`));
+      show(frame(st, `${remind}<div class="line hand speak" data-who="${ch.creature}" data-auto>${esc(say1)}</div>${tipHTML(st)}<button class="btn" id="n">${esc(st.btn || '下一步')}</button>`));
       $('#n').onclick = () => next();
     },
     faces(st) {
@@ -2586,14 +2655,14 @@ function runChapter(l, resume, opt = {}) {
       mic.oncontextmenu = e => e.preventDefault();
     },
     selfie(st) {
-      let photo = null, mood = null;
+      let { photo = null, mood = null } = subNow();
       const draw = () => {
         show(frame(st, `${tell(photo ? '現在是哪一種心情？' : '一起拍一張合照！')}
           ${photo ? `<div class="selfie-box" id="sb"><img src="${photo}" alt="合照"></div><div class="moods small">${C.MOODS.map(m => `<button data-m="${m.id}" class="${mood === m.id ? 'on' : ''}">${A.mood(m.id, m.color)}${m.name}</button>`).join('')}</div>` : ''}
           <label class="btn ${photo ? 'soft' : ''}" for="cam">📷 ${photo ? '重拍' : '拍照'}</label><input id="cam" type="file" accept="image/*" capture="user" hidden>
           ${photo ? `<button class="btn" id="n" ${mood ? '' : 'disabled'} style="margin-top:12px">貼好了</button>` : ''}${photo ? '' : tipHTML({}, '不想入鏡也沒關係，拍你們的手、腳或影子也可以。')}${strict() ? '' : '<button class="btn ghost" id="sk">這次不拍，只選心情</button>'}`));
-        const cam = $('#cam'); cam.onchange = e => resizePhoto(e.target.files[0]).then(d => { if (d) { photo = d; draw(); } });
-        $$('[data-m]').forEach(b => b.onclick = () => { mood = b.dataset.m; draw(); });
+        const cam = $('#cam'); cam.onchange = e => resizePhoto(e.target.files[0]).then(d => { if (d) { photo = d; setSub({ photo, mood }); draw(); } });
+        $$('[data-m]').forEach(b => b.onclick = () => { mood = b.dataset.m; setSub({ photo, mood }); draw(); });
         const n = $('#n'); if (n) n.onclick = async () => { R.data[st.id] = { photo: await compose(photo, mood, st.title), mood }; persist(); next(); };
         const sk = $('#sk'); if (sk) sk.onclick = () => moodOnly();
         $('#ex').onclick = () => { persist(); exitTo(); };
@@ -2606,6 +2675,7 @@ function runChapter(l, resume, opt = {}) {
       draw();
     },
     cohold(st) {
+      if (R.done) return calmed(st);
       /* 兄弟姊妹一起：大家都在，所以這一步叫全部的名字 */
       const many = KIDS().length > 1; if (many) CUR = null;
       /* 心風獸伸出兩隻手，大家的光點放在牠手上，每次位置不同、彼此隔開，比較好按（v0.4.9） */
@@ -2637,25 +2707,25 @@ function runChapter(l, resume, opt = {}) {
       $('#ex').onclick = () => { cancelAnimationFrame(raf); persist(); exitTo(); };
     },
     mood(st) {
-      let m = null, size = null;
+      let m = subNow().m || null, size = null;
       const draw = () => {
         /* 先選心情，再選大小。原本那句話（有錄音）照原文放在第一頁 */
         show(frame(st, m == null ? `${line(st.say)}<div class="moods">${C.MOODS.map(x => `<button data-m="${x.id}">${A.mood(x.id, x.color)}${x.name}</button>`).join('')}</div>`
           : `${tell(`有多${MOOD(m).name}？`)}<div class="sizes big">${['一點點', '中間', '好大'].map((t, k) => `<button data-s="${k}">${A.mood(m, MOOD(m).color)}${t}</button>`).join('')}</div><button class="btn ghost" id="re">換一個心情</button>`));
-        $$('[data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; draw(); });
+        $$('[data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; setSub({ m }); draw(); });
         $$('[data-s]').forEach(b => b.onclick = () => { size = +b.dataset.s; R.data.mood = m; R.data.size = size; persist(); next(); });
-        const re = $('#re'); if (re) re.onclick = () => { m = null; draw(); };
+        const re = $('#re'); if (re) re.onclick = () => { m = null; setSub({}); draw(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
       draw();
     },
     ask(st) {
-      let q = 0;
+      let q = subNow().q || 0;
       const draw = () => {
         /* v1.2.4 問題一頁一題，聊完再到筆記頁 */
         const note = q >= st.questions.length;
         show(frame(st, note ? `${noteBox(st.note)}<button class="btn" id="n">寫好了</button>` : `${line(st.questions[q])}${tipHTML(st)}<button class="btn" id="n">聊完了</button>`));
-        $('#n').onclick = () => { if (note) { if (noteShort('nt')) return; R.data.note = $('#nt').value.trim(); persist(); next(); } else { q++; draw(); } };
+        $('#n').onclick = () => { if (note) { if (noteShort('nt')) return; R.data.note = $('#nt').value.trim(); persist(); next(); } else { q++; setSub({ q }); draw(); } };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
       draw();
@@ -2694,7 +2764,7 @@ function runChapter(l, resume, opt = {}) {
       /* v1.2.4 分兩頁：先看要做什麼，做完再點星星 */
       const first = () => {
         show(frame(st, `${line(st.do)}${tipHTML(st)}<button class="btn" id="n">做完了！</button>`));
-        $('#n').onclick = () => askOne(st, draw); $('#ex').onclick = () => { persist(); exitTo(); };
+        $('#n').onclick = () => askOne(st, () => { setSub({ did: 1 }); draw(); }); $('#ex').onclick = () => { persist(); exitTo(); };
       };
       const draw = () => {
         show(frame(st, `${tell('做到就點星星')}
@@ -2704,7 +2774,7 @@ function runChapter(l, resume, opt = {}) {
         $('#n').onclick = () => { R.data[tk] = { g: [...got] }; next(); };
         $('#ex').onclick = () => { persist(); exitTo(); };
       };
-      got.size ? draw() : first();
+      got.size || subNow().did ? draw() : first();
     },
     hunt(st) {
       const shots = (R.data[st.id] && R.data[st.id].shots) || [];
@@ -2795,7 +2865,7 @@ function runChapter(l, resume, opt = {}) {
   }
 
   async function finish() {
-    if (opt.finish) { P()[key] = null; save(false); return opt.finish(R.data, cr, ch); }
+    if (opt.finish) { P()[key] = null; save(false); here(null); return opt.finish(R.data, cr, ch); }
     const fBefore = bladeSnap(l.zone);
     if (!P().stamps.some(s => s.id === l.id)) P().stamps.push({ type: 'site', id: l.id, zone: l.zone, name: l.name, stars: stars(), at: Date.now() });
     const fg = gainFeather(l.zone, fBefore);
@@ -2803,52 +2873,15 @@ function runChapter(l, resume, opt = {}) {
     P().tasks[l.id] = [{ mood: R.data.mood, at: Date.now() }, { at: Date.now() }, { at: Date.now() }];
     const d = R.data;
     addMemory({ id: l.id, zone: l.zone, title: l.name, mood: d.mood, size: d.size, text: d.note, photo: (d.end && d.end.photo) || (d.mark && d.mark.photo), photo0: d.start && d.start.photo, mood0: d.start && d.start.mood, mood1: d.end && d.end.mood, audio: Object.keys(d).filter(k => k.startsWith('rec') || k === 'guideWords').map(k => d[k]).filter(Boolean), words: Object.keys(d).filter(k => k.startsWith('words_')).map(k => d[k]).filter(Boolean), creature: cr.name, chapter: ch.title });
-    P().run = null; save();
+    P().run = null;
     // 禮物
     const left = Math.max(0, 3 - spotsDone(l.zone));
     /* 第 6 點：禮物以「這個領地的禮物送過了沒」為準，不只看葉片第 1 格剛亮（舊存檔、重玩也補得到） */
     const accKey = Object.keys(C.AVATAR.accItems).find(id => C.AVATAR.accItems[id].zone === l.zone);
     if (accKey && !((P().accGot || {})[l.zone])) fg.accI = accKey;
     if (fg.accI) { P().accGot = Object.assign(P().accGot || {}, { [l.zone]: Date.now() }); save(false); }
-    const giftLine = fg.friend ? ((cr.stg || {}).friend || cr.calmed) : fg.accI != null ? ch.gift.text
-      : fr0 ? '謝謝好朋友又來陪我！' : left ? `謝謝你們又來陪我！${left === 1 ? '再一個據點，我就能完全平靜下來了。' : ''}` : '謝謝你們又來陪我！';
-    show(`<div class="center stack" style="padding-top:12px"><div class="beast calm" id="bx"><img src="${fg.friend || fr0 ? cr.calm : (cr.mid || cr.calm)}" alt=""></div><div class="bubble big" data-who="${ch.creature}" data-auto>${nm(esc(giftLine))}</div>
-      ${millHTML(fg.fresh)}<p class="hand" style="font-size:22px">${featherLine(l.zone, fg)}</p>
-      <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`, { cls: 'bal endp' });
-    spinMill();
-    /* 鏡頭拉近大風車：新的一格亮起來、風車被風吹得轉一大圈，再拉遠聽心風獸說話 */
-    const mill = $('.mill'), rot = $('.wm-rot'), light = () => {
-      mill.classList.remove('seg-wait'); mill.classList.add('seg-glow'); sparks(document.body, 22);
-      rot.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 2400, delay: 700, easing: 'cubic-bezier(.35,0,.3,1)' }).onfinish = () => { rot.style.animationPlayState = 'running'; };
-    };
-    if (fg.fresh && camShot('blade-' + l.id, $('.windmill'), { move: 'inout', z: 3, at: [.5, 100 / 280], wait: 350, go: 900, hold: 1900, back: 1100, hit: light })) { mill.classList.add('seg-wait'); rot.style.animationPlayState = 'paused'; }
-    else sparks($('#bx'));
-    const afterGift = () => {
-      show(`<div class="stack" style="padding-top:30px"><div class="line hand">${nm(esc(ch.affirm))}</div>${famScene()}<button class="btn" id="n">下一步</button></div>`, { cls: 'bal endp' });
-      $('#n').onclick = afterNote;
-    };
-    const afterNote = () => {
-      const tr = flat.find(x => x.type === 'trial');
-      show(nm(`<div class="stack" style="padding-top:30px">${noteBox(tr && tr.note, 'gn')}
-        <label class="share"><input type="checkbox" id="sh"> 分享到風車村<button type="button" class="chat-i" data-chat="只會分享心情臉和「完成了${esc(ch.title.replace(/\s.*/, ''))}」，不含照片、錄音和孩子說的話。" aria-label="說明">？</button></label>
-        <button class="btn" id="n">看看我們的回憶卡</button></div>`), { cls: 'bal endp' });
-      $('#n').onclick = () => {
-        if (noteShort('gn')) return;
-        const gn = $('#gn').value.trim(); if (gn) { const mc = P().cards.find(c => c.id === l.id); if (mc) { mc.text = gn; save(false); } }
-        if ($('#sh').checked) API.call('checkin', { kind: 'site', place: l.name, locationId: l.id, zone: l.zone, mood: d.mood || 'calm', text: `我們完成了${ch.title}，陪${cr.name}平靜下來了！` }).catch(() => {});
-        memoryView(P().cards[0], () => go('house'));
-      };
-    };
-    /* 還沒變成好朋友：提醒還差幾個據點（第 5 點），讓親子有動力繼續 */
-    const friendTip = next => {
-      if (fg.friend || fr0) return next();
-      const o = overlay(`<div class="center stack"><img src="${cr.mid || cr.idle}" alt="" style="width:170px;margin:0 auto">
-        <p class="hand" style="font-size:25px;line-height:1.45">再去 <b>${left}</b> 個據點，${esc(cr.name)}就會變成你們的好朋友！</p>
-        <button class="btn" id="ok">知道了</button></div>`);
-      o.querySelector('#ok').onclick = () => { o.remove(); next(); };
-    };
-    const afterAll = () => fg.friend ? friendReward(l.zone, afterGift) : friendTip(afterGift);
-    $('#n').onclick = () => fg.accI != null ? bladeReward(l.zone, fg.accI, afterAll) : afterAll();
+    P().end = { loc: l.id, n: 0, fg, left, fr0, mood: d.mood }; save();
+    chapterEnd(l);
   }
 
   /* 合照加上區域色框和心情貼紙 */
@@ -2871,6 +2904,58 @@ function runChapter(l, resume, opt = {}) {
   }
 
   step();
+}
+
+/* 章節結尾：送禮物、好朋友、寫筆記、看回憶卡。章已經先蓋好存檔；P().end 記得看到第幾頁，中途離開回來接著看（v1.2.8） */
+function chapterEnd(l) {
+    const E = P().end, { fg, left, fr0 } = E, ch = CH(l), cr = C.CREATURES[ch.creature], z = Z(l.zone);
+    const at = n => { E.n = n; P().end = E; save(); here('end', { loc: l.id, i: n }); };
+    if (BG !== l.zone) { setBg(l.zone); document.body.dataset.who = ch.creature; SND.bgm(l.zone); }
+    at(E.n || 0);
+    const giftLine = fg.friend ? ((cr.stg || {}).friend || cr.calmed) : fg.accI != null ? ch.gift.text
+      : fr0 ? '謝謝好朋友又來陪我！' : left ? `謝謝你們又來陪我！${left === 1 ? '再一個據點，我就能完全平靜下來了。' : ''}` : '謝謝你們又來陪我！';
+    show(`<div class="center stack" style="padding-top:12px"><div class="beast calm" id="bx"><img src="${fg.friend || fr0 ? cr.calm : (cr.mid || cr.calm)}" alt=""></div><div class="bubble big" data-who="${ch.creature}" data-auto>${nm(esc(giftLine))}</div>
+      ${millHTML(fg.fresh)}<p class="hand" style="font-size:22px">${featherLine(l.zone, fg)}</p>
+      <button class="btn" id="n">${fg.accI != null ? '打開禮物' : '太好了'}</button></div>`, { cls: 'bal endp' });
+    spinMill();
+    /* 鏡頭拉近大風車：新的一格亮起來、風車被風吹得轉一大圈，再拉遠聽心風獸說話 */
+    const mill = $('.mill'), rot = $('.wm-rot'), light = () => {
+      mill.classList.remove('seg-wait'); mill.classList.add('seg-glow'); sparks(document.body, 22);
+      rot.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 2400, delay: 700, easing: 'cubic-bezier(.35,0,.3,1)' }).onfinish = () => { rot.style.animationPlayState = 'running'; };
+    };
+    if (E.n) { mill.classList.remove('seg-wait'); }
+    else if (fg.fresh && camShot('blade-' + l.id, $('.windmill'), { move: 'inout', z: 3, at: [.5, 100 / 280], wait: 350, go: 900, hold: 1900, back: 1100, hit: light })) { mill.classList.add('seg-wait'); rot.style.animationPlayState = 'paused'; }
+    else sparks($('#bx'));
+    const afterGift = () => {
+      at(2);
+      show(`<div class="stack" style="padding-top:30px"><div class="line hand">${nm(esc(ch.affirm))}</div>${famScene()}<button class="btn" id="n">下一步</button></div>`, { cls: 'bal endp' });
+      $('#n').onclick = afterNote;
+    };
+    const afterNote = () => {
+      at(3);
+      const tr = ch.stages.flatMap(x => x.steps).find(x => x.type === 'trial');
+      show(nm(`<div class="stack" style="padding-top:30px">${noteBox(tr && tr.note, 'gn')}
+        <label class="share"><input type="checkbox" id="sh"> 分享到風車村<button type="button" class="chat-i" data-chat="只會分享心情臉和「完成了${esc(ch.title.replace(/\s.*/, ''))}」，不含照片、錄音和孩子說的話。" aria-label="說明">？</button></label>
+        <button class="btn" id="n">看看我們的回憶卡</button></div>`), { cls: 'bal endp' });
+      $('#n').onclick = () => {
+        if (noteShort('gn')) return;
+        const gn = $('#gn').value.trim(); if (gn) { const mc = P().cards.find(c => c.id === l.id); if (mc) { mc.text = gn; save(false); } }
+        if ($('#sh').checked) API.call('checkin', { kind: 'site', place: l.name, locationId: l.id, zone: l.zone, mood: E.mood || 'calm', text: `我們完成了${ch.title}，陪${cr.name}平靜下來了！` }).catch(() => {});
+        P().end = null; save(); here(null); ls.del('draft');
+        memoryView(P().cards.find(c => c.id === l.id) || P().cards[0], () => go('house'));
+      };
+    };
+    /* 還沒變成好朋友：提醒還差幾個據點（第 5 點），讓親子有動力繼續 */
+    const friendTip = next => {
+      if (fg.friend || fr0) return next();
+      const o = overlay(`<div class="center stack"><img src="${cr.mid || cr.idle}" alt="" style="width:170px;margin:0 auto">
+        <p class="hand" style="font-size:25px;line-height:1.45">再去 <b>${left}</b> 個據點，${esc(cr.name)}就會變成你們的好朋友！</p>
+        <button class="btn" id="ok">知道了</button></div>`);
+      o.querySelector('#ok').onclick = () => { o.remove(); next(); };
+    };
+    const afterAll = () => fg.friend ? friendReward(l.zone, afterGift) : friendTip(afterGift);
+    $('#n').onclick = () => fg.accI != null ? bladeReward(l.zone, fg.accI, () => { at(1); afterAll(); }) : afterAll();
+    if (E.n === 1) afterAll(); else if (E.n === 2) afterGift(); else if (E.n === 3) afterNote();
 }
 
 /* v1.2.6 載入畫面：等開場用到的字型和圖都好了，再柔和淡出。最多等 5 秒，網路慢或離線也不會卡住 */
@@ -2922,7 +3007,7 @@ async function camOut(ld) {
 const SHOT_EASE = 'cubic-bezier(.45,0,.2,1)';
 /* 每張心風獸圖上臉的位置（寬、高的比例），鏡頭對著臉 */
 const FACE_AT = { 'dragon-idle': [.72, .32], 'dragon-mid': [.78, .32], 'dragon-calm': [.62, .38], 'giant-idle': [.5, .48], 'giant-mid': [.54, .46], 'giant-calm': [.53, .37], 'ghost-idle': [.55, .44], 'ghost-mid': [.53, .45], 'ghost-calm': [.55, .48], 'vine-idle': [.55, .34], 'vine-mid': [.54, .32], 'vine-calm': [.51, .35], 'keeper-idle': [.54, .36], 'keeper-mid': [.46, .36], 'keeper-calm': [.52, .37] };
-let shotStop = null;
+let shotStop = null, shotSkip = null;
 function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900, hold = 500, back = 1500, quiet = true, hit, done }) {
   if (!el || !app.animate || HP_REDUCE() || (P().cams || {})[key]) return false;
   if (shotStop) shotStop();
@@ -2953,7 +3038,7 @@ function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900,
   let over = false, hitDone = false;
   const doHit = () => { if (hitDone || over) return; hitDone = true; hit && hit(); };
   const end = play => {
-    if (over) return; if (play) doHit(); over = true; shotStop = null;
+    if (over) return; if (play) doHit(); over = true; shotStop = shotSkip = null;
     timers.forEach(clearTimeout); tap.remove(); document.body.classList.remove('shot-q'); cam.cancel();
     if (quiet) app.dataset.shot = 'done';
     const rest = () => { app.style.transformOrigin = ''; fitSoon(); };
@@ -2961,7 +3046,7 @@ function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900,
     if (play && move === 'in') { const out = app.animate([{ transform: near }, { transform: far }], { duration: 600, easing: SHOT_EASE }); out.onfinish = out.oncancel = rest; } else rest();
     if (play && done) done();
   };
-  shotStop = () => end(false);
+  shotStop = () => end(false); shotSkip = () => end(true);
   /* 剛按完按鈕的連點不算略過 */
   tap.onclick = () => { if (performance.now() - t0 > 350) end(true); };
   /* 圖還沒好就先等一下（最多 0.7 秒），鏡頭才不會對著空白 */
@@ -2973,6 +3058,70 @@ function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900,
   return true;
 }
 
+/* ---------- 離開再回來（v1.2.8） ----------
+   iPhone 放在主畫面的遊戲，關過螢幕或切去別的 app 後，偶爾會變成「畫面還在，但怎麼按都沒反應」（蘋果系統的已知問題，程式沒辦法從根本避免）。
+   所以每次回來都先蓋上一個「繼續」：按得到，就從原本那一句接著玩，聲音也在這時候重新打開；
+   10 秒都沒有人按到（可能就是卡住了），自動重新載入，再回到同一句。 */
+function resumeHere() {
+  const h = ls.get('here', null), quick = ls.get('quick', 0); ls.del('quick');
+  if (!S.session || !P() || (S.session.token !== 'guest' && !ls.get('session', null))) return false;
+  const back = Date.now() - quick < 60e3;
+  try {
+    normKids(); beastNames();
+    if (h && Date.now() - h.at < HERE_KEEP) {
+      const l = h.loc && LOC(h.loc), e = h.loc && STORY.ERRANDS.find(x => x.id === h.loc);
+      const play = h.k === 'intro' && !P().introDone && !P().stamps.length && P().story ? () => boot()
+        : h.k === 'run' && l && P().run && P().run.loc === l.id ? () => runChapter(l, P().run, { quick: true })
+        : h.k === 'erun' && e && P().erun && P().erun.loc === e.id ? () => runErrand(e, P().erun, true)
+        : h.k === 'end' && l && P().end && P().end.loc === l.id ? () => chapterEnd(l) : null;
+      if (play) { entered = true; MARK = ls.get('mark', null); play(); welcomeBack(); return true; }
+    }
+    if (back) { entered = true; boot(); return true; }   /* 在地圖、風之家卡住而重新載入：回到同一頁，不用再登入 */
+  } catch (e) { console.error(e); here(null); document.querySelectorAll('.overlay').forEach(x => x.remove()); entered = false; }
+  return false;
+}
+function welcomeBack(watch) {
+  if (document.querySelector('.back-pop')) return;
+  const o = document.createElement('div'); o.className = 'overlay back-pop';
+  o.innerHTML = `<div class="card center stack"><div class="back-wisp">${WISP}</div><h2>歡迎回來！</h2><button class="btn" id="bk-go">繼續</button>${watch ? '' : '<button class="btn ghost" id="bk-home">回開場</button>'}</div>`;
+  document.body.appendChild(o); SND.hush();
+  o.querySelector('#bk-go').onclick = () => { o.remove(); fitSoon(); SND.back(); };
+  const hm = o.querySelector('#bk-home'); if (hm) hm.onclick = () => { document.querySelectorAll('.overlay').forEach(x => x.remove()); entered = false; welcome(); };
+  if (watch) rescue(o);
+}
+/* 沒有人按到「繼續」：確定有網路才重新載入；正在打的字還沒存就不動 */
+let rescueT = 0;
+function rescue(o) {
+  clearTimeout(rescueT);
+  rescueT = setTimeout(async () => {
+    const typing = () => [...document.querySelectorAll('#app input:not([type=checkbox]):not([type=file]):not([type=range])')].some(x => x.value);
+    if (!o.isConnected || document.hidden || typing()) return;
+    try { const c = new AbortController(), t = setTimeout(() => c.abort(), 4000); const r = await fetch('js/config.js?ping=' + Date.now(), { cache: 'no-store', signal: c.signal }); clearTimeout(t); if (!r.ok) throw 0; } catch (e) { return rescue(o); }
+    if (!o.isConnected || document.hidden) return;
+    ls.set('quick', Date.now()); location.reload();
+  }, 10000);
+}
+let leftAt = 0, backAt = 0, picking = 0, beat = Date.now();
+function leaving() { leftAt = leftAt || Date.now(); clearTimeout(rescueT); const h = ls.get('here', null); if (h) { h.at = Date.now(); ls.set('here', h); } voiceStop(); }
+function cameBack(gap) {
+  leftAt = 0; if (Date.now() - backAt < 2000) return; backAt = Date.now();
+  if (shotSkip) shotSkip();      /* 鏡頭動到一半就離開：直接到下一個畫面 */
+  if (onBack) { try { onBack(); } catch (e) {} }
+  window.scrollTo(0, 0); fitSoon();
+  const o = document.querySelector('.back-pop'); if (o) return rescue(o);
+  /* 去拍照、選照片回來不算離開；開場、登入、社工頁也不用 */
+  if (gap < 5000 || !entered || picking || document.querySelector('.staff-layer')) return;
+  welcomeBack(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); else cameBack(leftAt ? Date.now() - leftAt : 0); });
+window.addEventListener('pagehide', leaving);
+window.addEventListener('pageshow', e => { if (e.persisted) cameBack(leftAt ? Date.now() - leftAt : 6000); });
+/* 有些 iPhone 關螢幕不會通知網頁：每秒看一次時間，中間空了一大段就當作離開過 */
+setInterval(() => { const n = Date.now(), gap = n - beat; beat = n; if (gap > 6000 && !document.hidden) cameBack(gap); }, 1000);
+document.addEventListener('click', e => { if (e.target.matches && e.target.matches('input[type=file]')) picking = Date.now(); }, true);
+['change', 'cancel'].forEach(k => document.addEventListener(k, e => { if (e.target.type === 'file') setTimeout(() => { picking = 0; }, 3000); }, true));
+document.addEventListener('pointerdown', e => { if (picking && Date.now() - picking > 1000) picking = 0; }, true);
+
 /* 內容覆蓋：正式模式從試算表讀最新內容 */
 (async () => {
   if (API.mode === 'remote') {
@@ -2980,9 +3129,9 @@ function camShot(key, el, { move = 'out', z = 2, at, within, wait = 0, go = 900,
        只接受試算表上的「開放」開關和地址、費用、時間、備註，方便社工臨時關閉某個據點。 */
     try { /* v1.0.5 後台最多等 4 秒，連不上或太慢就先用手機裡的內容開始，不會一直卡在「載入中」 */ const c = await Promise.race([API.call('content'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]); (c.LOCATIONS || []).forEach(r => { const l = C.LOCATIONS.find(x => x.id === String(r.id)); if (!l) return; const was = l.fee + '|' + l.hours; l.active = r.active !== false; ['address', 'fee', 'hours', 'note'].forEach(k => { if (r[k] !== '' && r[k] != null) l[k] = String(r[k]); }); if (was !== l.fee + '|' + l.hours) retag(l); }); } catch (e) {}
   }
-  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, introCliff, setPassTab: t => { passTab = t; } } };
+  window.XFL_TEST = { miniGame, state: () => S, fn: { go, home, walk, runErrand, passport, chapterIntro, runChapter, LOC, CH, save, backpack, houseMenu, storyPages, sparkEvent, balloonBreath, introCliff, boot, resumeHere, cameBack, leaving, chapterEnd, setPassTab: t => { passTab = t; } } };
   document.body.classList.add('cam');
-  try { boot(); loaderOut(); } catch (e) {
+  try { if (!resumeHere()) boot(); loaderOut(); } catch (e) {
     const ld = document.getElementById('loader'); if (ld) ld.remove();
     document.body.classList.remove('cam');
     /* v1.0.5 開不起來時不要停在「載入中」：顯示原因和重新整理按鈕 */
@@ -2996,7 +3145,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|a
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
   /* 新版快取裝好後自動重新整理一次，避免新舊檔混用而缺圖 */
   let hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } hadCtl = true; });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { /* v1.2.8 只在開場畫面換新版；玩到一半不會突然跳回開場，下次打開就是新版 */ if (hadCtl && !reloaded && !entered) { reloaded = true; location.reload(); } hadCtl = true; });
   /* v1.2.0 離線包：每次打開、恢復網路時檢查有沒有缺檔，缺的補抓 */
   const askFill = () => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ t: 'fill' })).catch(() => {});
   askFill(); window.addEventListener('online', askFill);

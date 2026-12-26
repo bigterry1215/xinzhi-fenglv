@@ -20,11 +20,26 @@ window.SND = (() => {
   const vol = Object.assign({ m: 0.8, s: 0.9, v: 0.6 }, (() => { try { return JSON.parse(localStorage.getItem('xfl-vol') || '{}'); } catch (e) { return {}; } })());
   const sfxLevel = () => mode < 2 ? vol.s : 0;
 
+  /* v1.2.10 iPhone 的靜音開關：預設會連遊戲音樂一起關掉，切回有聲後音樂常常不回來（蘋果系統的已知問題）。
+     所以告訴手機「這是在播音樂」，聲音只由遊戲右上角的喇叭決定。用麥克風時要先放掉，不然手機不給錄音。iOS 17 以前不支援，維持原樣。 */
+  let mics = 0;
+  function session() { const s = navigator.audioSession; if (!s) return; try { s.type = mics || mode >= 2 ? 'auto' : 'playback'; } catch (e) {} }
+  const mic = on => { mics = Math.max(0, mics + (on ? 1 : -1)); session(); };
+  if (navigator.audioSession && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    const md = navigator.mediaDevices, ask = md.getUserMedia.bind(md);
+    md.getUserMedia = async o => {
+      mic(true); let st, n = 0; const free = () => { if (!--n) mic(false); };
+      try { st = await ask(o); } catch (e) { mic(false); throw e; }
+      st.getTracks().forEach(t => { n++; let done = false; const off = () => { if (!done) { done = true; free(); } }, stop = t.stop.bind(t); t.stop = () => { stop(); off(); }; t.addEventListener('ended', off); });
+      return st;
+    };
+  }
+
   const midi = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
     if (ac) return true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ac = new AC(); const me = ac;
+    session(); ac = new AC(); const me = ac;
     ac.onstatechange = () => { if (me === ac && ac.state === 'running') sync(); };   /* 真的開始出聲時，補上這一頁該放的音樂 */
     master = ac.createGain(); master.gain.value = 1; master.connect(ac.destination);
     musicBus = ac.createGain(); sfxBus = ac.createGain(); musicVol = ac.createGain(); musicVol.gain.value = vol.m * 1.2;
@@ -334,7 +349,7 @@ window.SND = (() => {
 
   function setMode(m) {
     const was = mode;
-    mode = m; localStorage.setItem('xfl-sound', String(m));
+    mode = m; localStorage.setItem('xfl-sound', String(m)); session();
     if (ac) sfxBus.gain.value = sfxLevel();
     if (m === 2) hush();
     if (m === 0) { unlock(); check(); if (was === 2) readNow(); } else stop();
@@ -374,5 +389,5 @@ window.SND = (() => {
   }
   /* 從別的 app 回來、按了「繼續」以後 */
   const back = () => { unlock(); check(); setTimeout(readNow, 300); };
-  return { sfx, bgm, say, hush, back, setMode, setVol, vol, get mode() { return mode; }, get info() { return { state: ac && ac.state, want, cur, playing: !!(srcNode || timer), gain: musicBus && musicBus.gain.value }; } };
+  return { sfx, bgm, say, hush, back, mic, setMode, setVol, vol, get mode() { return mode; }, get info() { return { state: ac && ac.state, want, cur, playing: !!(srcNode || timer), gain: musicBus && musicBus.gain.value }; } };
 })();

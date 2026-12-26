@@ -829,18 +829,20 @@ function voiceStart(b) {
   if (SR && !b.dataset.noSr) {
     const r = new SR(), base = t.value.trim();
     r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
-    let done = '', ended = false;
+    let done = '', ended = false, freed = false;
+    const free = () => { if (!freed) { freed = true; SND.mic(false); } };
+    SND.mic(true);
     r.onresult = e => { let mid = ''; for (let k = e.resultIndex; k < e.results.length; k++) { const x = e.results[k]; if (x.isFinal) done += x[0].transcript; else mid += x[0].transcript; } voiceSet(t, (base ? base + '，' : '') + done + mid); };
     r.onerror = e => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        ended = true; off();
+        ended = true; off(); free();
         if (canRec()) { b.dataset.noSr = 1; b.innerHTML = '<span>🎤</span>用說的'; toast('這支手機不能把話變成文字，改成錄音：再按一次 🎤'); }
         else toast('沒有拿到麥克風權限，用打的就好');
       } else if (e.error === 'no-speech') toast('沒有聽到聲音，再按一次 🎤 試試看');
     };
-    r.onend = () => { ended = true; off(); if (VOICE.stop === stopIt) VOICE.stop = null; };
-    const stopIt = () => { if (!ended) try { r.stop(); } catch (e) {} setTimeout(() => { if (!ended) { ended = true; off(); try { r.abort(); } catch (e) {} } }, 1500); };   /* 關過螢幕後，手機有時不會通知「聽完了」，按鈕就一直停在錄音中 */
-    try { r.start(); } catch (e) { return; }
+    r.onend = () => { ended = true; off(); free(); if (VOICE.stop === stopIt) VOICE.stop = null; };
+    const stopIt = () => { if (!ended) try { r.stop(); } catch (e) {} setTimeout(() => { if (!ended) { ended = true; off(); free(); try { r.abort(); } catch (e) {} } }, 1500); };   /* 關過螢幕後，手機有時不會通知「聽完了」，按鈕就一直停在錄音中 */
+    try { r.start(); } catch (e) { free(); return; }
     VOICE.stop = stopIt; on('說完了，按這裡'); SND.hush();
     return;
   }

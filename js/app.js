@@ -954,6 +954,7 @@ function ceremony(st, title, next) {
 
 /* ---------- 主畫面 ---------- */
 function home() {
+  trailRoot('house');
   setTimeout(staffNotice, 1500);
   const av = S.avatar;
   /* 下一站：還沒開始的領地優先；都開始了，就找還沒變成好朋友的領地、還沒去過的據點 */
@@ -1367,6 +1368,7 @@ function locDoing(id) {
   return !!(p.unlocked || {})[id] || !!(p.run && p.run.loc === id) || (p.tasks[id] || []).some(Boolean);
 }
 function goMap() {
+  trailRoot('go');
   const done = id => P().stamps.some(s => s.id === id);
   const cnt = id => mapWho === 'all' && mapVisits ? (mapVisits[id] || 0) : null;
   const pins = C.ZONES.map(z => {
@@ -1408,8 +1410,23 @@ function retag(l) {
 }
 const quickTag = l => (l.closed || []).includes(new Date().getDay()) ? `<span class="q-tag shut">⚠️ 今天是固定${esc(l.closedWhy || '休館日')}</span>` : l.tag ? `<span class="q-tag">${esc(l.tag)}</span>` : '';
 
+/* ---------- 返回 ----------
+   領地頁和據點頁可以從好幾個地方打開（地圖、風之家的「下一站」、據點頁的「其他地點」），所以記住走過的路，按「返回」就回到剛才那一頁。
+   root 是從哪個分頁出發的；st 是接著打開的頁，例如 [['zone','fire'],['loc','L01']]。同一頁再打開就退回那一格，不會兩頁互相繞圈。 */
+const TRAIL = { root: 'go', st: [] };
+function trailRoot(r) { TRAIL.root = r; TRAIL.st = []; }
+function trailTo(k, id) {
+  const i = TRAIL.st.findIndex(x => x[0] === k && x[1] === id);
+  if (i >= 0) TRAIL.st.length = i + 1; else TRAIL.st.push([k, id]);
+}
+function trailBack() {
+  TRAIL.st.pop(); const p = TRAIL.st[TRAIL.st.length - 1];
+  p ? (p[0] === 'zone' ? zonePage : locPage)(p[1]) : go(TRAIL.root);
+}
+
 /* ---------- 領地頁：同一章的 3 個地點任選一個 ---------- */
 function zonePage(zone) {
+  trailTo('zone', zone);
   setBg(zone);
   const z = Z(zone), spots = zoneSpots(zone), cr = C.CREATURES[z.creature], lead = spots.find(x => x.lead) || spots[0], ch = CH(lead);
   const did = x => P().stamps.some(s => s.id === x.id), n = Math.min(3, spotsDone(zone)), who = esc(metNamed(z.creature) ? cr.nick : cr.name);
@@ -1418,18 +1435,19 @@ function zonePage(zone) {
     <div class="big hand">${esc(ch ? ch.title : z.name)}</div><img class="tc-beast" src="${beastImg(z.creature)}" alt="${esc(cr.name)}"></div>
   <div class="z-goal"><span class="z-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">${i < n ? '✓' : ''}</i>`).join('')}</span><b>${goal}</b></div>
   <div class="rows">${spots.map(x => `<button class="loc" data-l="${x.id}"><span class="dot" style="background:${did(x) ? 'var(--ok)' : z.color}">${did(x) ? '✓' : zIcon(zone)}${!did(x) && locDoing(x.id) ? `<span class="doing-ic">${FOOT}</span>` : ''}</span><span><b>${esc(x.name)}${!did(x) && locDoing(x.id) ? ' <span class="doing-tag">進行中</span>' : ''}</b><small>${quickTag(x)}</small></span></button>`).join('')}</div>`, { nav: 'go', cls: 'bal zonep' });
-  $('[data-go]').onclick = () => go('home');
+  $('[data-go]').onclick = trailBack;
   $$('[data-l]').forEach(b => b.onclick = () => locPage(b.dataset.l));
 }
 
 /* ---------- 據點頁 ---------- */
 function locPage(id) {
-  here(null);
+  here(null); trailTo('loc', id);
   const l = LOC(id), z = Z(l.zone);
   setBg(l.zone);
   if (l.active && P().unlocked[id] && !CH(l)) revealBeast(z.creature);
   if (!l.active) {
     show(`${back()}<div class="taskcard" style="background:${z.color}"><span class="tag" style="background:#0002">${zIcon(l.zone)}${esc(z.name)}</span><div class="big hand">${esc(l.name)}</div><div class="gd">這個據點還在準備中，之後的活動會開放。現在可以先試試「附近走走」。</div></div>`, { nav: 'go' });
+    $('[data-go]').onclick = trailBack;
     return;
   }
   const unlocked = !!P().unlocked[id], tasks = P().tasks[id] || [], doneAll = l.tasks.every((_, i) => tasks[i]), stamped = P().stamps.some(s => s.id === id);
@@ -1449,7 +1467,7 @@ function locPage(id) {
     ${stamped ? `<div class="card center" style="margin-top:10px">${stampHTML({ type: 'site', zone: l.zone, name: l.name }, '')}<p>這裡的章已經蓋好了！</p></div>`
     : `<button class="btn" id="bs" ${doneAll ? '' : 'disabled'}>${doneAll ? C.CREATURES[z.creature]?.name + '出現了！去安撫牠' : '完成三個任務，心風獸就會出現'}</button>`}`}
   ${others ? `<button type="button" class="more-spots" id="ot">其他地點<span>${Math.min(3, spotsDone(l.zone))} / 3 ›</span></button>` : ''}`, { nav: 'go', cls: 'bal' });
-  $('[data-go]').onclick = () => go('go');
+  $('[data-go]').onclick = trailBack;
   const ot = $('#ot'); if (ot) ot.onclick = () => zonePage(l.zone);
   $('#fac').onclick = () => facSheet(l, unlocked || stamped);
   const opened = () => { P().unlocked[id] = Date.now(); P().lock = { fails: 0, until: 0 }; if (!CH(l)) revealBeast(Z(l.zone).creature); save(); toast('解鎖成功！'); CH(l) ? chapterIntro(l) : locPage(id); };
@@ -1679,7 +1697,7 @@ const lampHTML = () => `<div class="lamp energy"><span class="en-face">${S.avata
 /* ---------- 功能一步一步開放 ---------- */
 const FEATURES = [
   { id: 'pass', when: () => P().stamps.some(s => s.type === 'site'), icon: '📖', title: '護照開放了！', btn: '去看護照', to: () => go('pass') },
-  { id: 'walk', when: () => P().stamps.some(s => s.type === 'site'), icon: '✉️', title: '風信箱開放了！', btn: '打開風信箱', to: () => walk() },
+  { id: 'walk', when: () => P().stamps.some(s => s.type === 'site'), icon: '✉️', title: '風信箱開放了！', btn: '打開風信箱', to: () => go('mail') },
   { id: 'village', when: () => (P().errands || []).length > 0, icon: '🏘️', title: '風車村開放了！', btn: '去風車村看看', to: () => go('village') }
 ];
 const feat = id => { const f = FEATURES.find(x => x.id === id); return !f || f.when(); };
@@ -1826,7 +1844,7 @@ function lampOut() {
   const o = overlay(`<div class="center stack"><div class="unlock-ic">😴</div><h2>元氣用完囉</h2>
     <p>再 <b>${nextRefillMin()} 分鐘</b>就有 1 格</p>
     <button class="btn" id="c">好</button></div>`);
-  o.querySelector('#c').onclick = () => { o.remove(); home(); };
+  o.querySelector('#c').onclick = () => o.remove();   /* 留在剛才那封信 */
 }
 function errandIntro(e) {
   setBg('meadow');
@@ -2409,7 +2427,7 @@ function chapterIntro(l) {
   ${sceneHTML(beastImg(ch.creature), ch.creature)}
   <div class="card facts"><p>⏱ <b>${ch.minutes} 分鐘</b></p><p>🎒 ${esc(ch.need)}</p></div>
   <div class="stack"><div class="b-row">${chatBtn('', [ch.guideIntro, `練習：${ch.skill}`, l.lead && l.stage === 1 && !siteDone(l.zone) ? '第一章建議在第一次月課，跟社工老師和其他旅隊一起去。之後的章節，由你們自己找時間去。' : '', KIDS().length > 1 ? `${kidsName()}會自動輪流拿手機。` : ''].filter(Boolean).join('|'))}<button class="btn" id="go">${P().run && P().run.loc === l.id ? '繼續' : '開始'}</button></div>${P().run && P().run.loc === l.id ? '<button class="btn soft" id="re">從頭開始</button>' : ''}</div>`), { nav: 'go', cls: 'bal' });
-  $('[data-go]').onclick = () => go('go');
+  $('[data-go]').onclick = () => locPage(l.id);
   $('#go').onclick = () => runChapter(l, P().run && P().run.loc === l.id ? P().run : null);
   const re = $('#re'); if (re) re.onclick = () => runChapter(l, null);
 }

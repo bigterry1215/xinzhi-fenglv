@@ -116,9 +116,10 @@ function celebrate(card) {
   if (card && card.parentNode) { card.classList.add('joy'); const r = document.createElement('div'); r.className = 'rays'; card.parentNode.insertBefore(r, card); }
 }
 const LOCKED = { mail: ['walk', '完成第一章後開放'], pass: ['pass', '完成第一章後開放'], village: ['village', '完成第一封委託後開放'] };
-const navBar = cur => `<nav class="nav">${[['go', '地圖', 'go'], ['mail', '風信箱', 'mail'], ['bag', '背包', 'bag'], ['pass', '護照', 'pass'], ['home', '風之家', 'house'], ['vill', '風車村', 'village']].map(([ic, t, r]) => LOCKED[r] && !feat(LOCKED[r][0])
+/* v1.2.14 下方選單以風之家為主：五個按鈕，風之家放正中間、最大。風車村改從風之家畫面右上角進去（home 的 hw-vill） */
+const navBar = cur => `<nav class="nav">${[['go', '地圖', 'go'], ['mail', '風信箱', 'mail'], ['home', '風之家', 'house'], ['bag', '背包', 'bag'], ['pass', '護照', 'pass']].map(([ic, t, r]) => LOCKED[r] && !feat(LOCKED[r][0])
   ? `<button data-lock="${LOCKED[r][1]}" class="locked" aria-label="${t}（${LOCKED[r][1]}）">${A.nav[ic]}${t}<span class="lk">🔒</span></button>`
-  : `<button data-go="${r}" class="${cur === r ? 'on' : ''}" aria-label="${t}">${A.nav[ic]}${t}</button>`).join('')}</nav>`;
+  : `<button data-go="${r}" class="${r === 'house' ? 'nav-home ' : ''}${cur === r ? 'on' : ''}" aria-label="${t}">${A.nav[ic]}${t}</button>`).join('')}</nav>`;
 /* 分頁（一屏原則）：清單太長時，一次只放幾個，用「上一頁／下一頁」翻。key 記住每份清單翻到哪一頁 */
 const PG = {};
 function paged(key, list, per) {
@@ -307,6 +308,8 @@ function go(r) {
   here(null);
   CUR = null; BG = ''; delete document.body.dataset.who; SND.bgm('village');
   if (LOCKED[r] && !feat(LOCKED[r][0])) r = 'home';
+  /* 風車村不在下方選單裡：記住從哪一頁進來，按「返回」就回到那裡 */
+  if (r === 'village') { const h = location.hash.slice(1); if (h !== 'village') village.from = routes[h] ? h : 'house'; }
   if (location.hash !== '#' + r) history.replaceState(null, '', '#' + r);
   (routes[r] || home)();
   if (r === 'pass') announce();
@@ -987,6 +990,7 @@ function home() {
     <div class="top home-top"><div><div class="hint">旅隊</div><h1 class="team">${esc(S.team.name)}</h1></div><span class="row" style="flex:none;gap:6px"><span class="badge">🌀 ${bladesDone()} / 5</span><button class="gear" id="gear" aria-label="設定">⚙️</button></span></div>
     <div class="hw-left">${nextLoc ? `<button class="hw-next" id="nx" style="--c:${Z(nextLoc.zone).color}"><span class="dot" style="background:${Z(nextLoc.zone).color}">${zIcon(nextLoc.zone)}</span><span><small>下一站・${esc(Z(nextLoc.zone).name)}</small><b>${esc(nextLoc.name)}</b></span></button>` : `<div class="hw-next done"><b>開放的據點都完成了！</b></div>`}
     <p class="hw-note">${bladesDone() ? `${bladesDone()} 片葉片在轉${bh.length ? `・${lu.note}` : ''}` : '大風車還停著，陪心風獸平靜下來，葉片就會轉'}${walkOn ? '' : '<br>完成第一個據點，心風獸就會開始寄信'}</p></div>
+    ${feat('village') ? `<button type="button" class="hw-vill" data-go="village">${A.nav.vill}風車村</button>` : ''}
     <div class="hw-mill">${millHTML()}</div>
     ${lu.list.map(([k, slot], i) => `<div class="hw-beasts hws ${slot} k-${k}"><button type="button" class="hwb${slot === 's1' || slot === 's2' ? '' : ' perch'}" data-k="${k}" style="--d:${-i * 1.3}s" aria-label="${esc(C.CREATURES[k].name)}"><img src="${hwCalm(k)}" alt="${esc(C.CREATURES[k].name)}">${HW_AMB[k] || ''}</button></div>`).join('')}
     <button type="button" class="hw-duo${manyCls()}" id="duo" aria-label="換裝">${kidsSVG()}${A.person(av.guide, 'guide')}<span class="duo-tag">👕 點我換裝</span></button>
@@ -1338,7 +1342,7 @@ const WORLD = {
     fire:  [[236, 106], [280, 134], [334, 130], [362, 72], [238, 60], [376, 118]],
     moss:  [[46, 212], [148, 286], [38, 356], [112, 364], [26, 274], [158, 334]],
     vine:  [[366, 238], [256, 300], [288, 360], [358, 350], [376, 292], [322, 386]],
-    cross: [[126, 414], [152, 471], [210, 476], [266, 446], [276, 404], [106, 452]]
+    cross: [[126, 414], [138, 461], [256, 464], [286, 430], [290, 392], [100, 446]]   /* v1.2.14 中間下方留給選單凸出來的風之家 */
   },
   pinAt(z, i) { const a = this.spots[z]; return a[i % a.length]; },
   /* v1.2.2 滿版地圖：底圖可以拉長（只有柔軟的色塊），上面疊 6 塊不變形的水彩（assets/bg/map/，由 world 原圖切出來）。
@@ -2052,17 +2056,17 @@ function houseMenu() {
 const STK_IC = { cheer: '👏', wow: '🤩', been: '🙋' };
 async function village(cached) {
   let f = cached === true && village.f;
-  if (!f) { show(`<div class="top"><h1>風車村</h1></div><p class="hint">載入中…</p>`, { nav: 'village' });
+  if (!f) { show(`${back(village.from || 'house')}<div class="top"><h1>風車村</h1></div><p class="hint">載入中…</p>`, { nav: 'house' });
     try { f = await API.call('feed'); } catch (e) { f = { posts: [], village: 0 }; } village.f = f; }
   const mine = ls.get('mystickers', {});
   const g = C.VILLAGE_GOAL, pct = Math.min(100, Math.round(f.village / g.target * 100));
-  show(`<div class="top"><h1>風車村</h1></div>
+  show(`${back(village.from || 'house')}<div class="top"><h1>風車村</h1></div>
   <div class="card goal v-goal"><b>${f.village} / ${g.target} 個章</b><div class="bar"><i style="width:${pct}%"></i></div>${iBtn(`全村一起集章：${g.reward}${f.villageDemo ? '（試玩含示範數字）' : ''}|只能送貼紙、不開放留言；照片社工看過才貼出。`)}</div>
   ${paged('feed', f.posts, 2).bar.replace('class="pager"', 'class="pager mini"')}
   ${paged('feed', f.posts, 2).items.map(p => { const md = MOOD(p.mood); return `<div class="card post"><div class="who">${md ? A.mood(md.id, md.color) : A.nav.vill}<div><b>${esc(p.team)}</b>${p.demo ? ' <span class="hint">（示範）</span>' : ''}<div class="when">${esc(p.place || '')}・${when(p.at)}</div></div></div>
     ${p.text ? `<p>${esc(p.text)}</p>` : ''}${p.reply ? `<p class="hint">社工回覆：${esc(p.reply)}</p>` : ''}
     <div class="stk">${C.STICKERS.map(s => `<button data-p="${esc(p.id)}" data-s="${s.id}" class="${mine[p.id + ':' + s.id] ? 'on' : ''}" aria-label="${esc(s.name)}">${STK_IC[s.id] || esc(s.name)} ${(p.stickers || {})[s.id] || 0}</button>`).join('')}</div></div>`; }).join('') || '<p class="hint">還沒有動態。</p>'}
-  ${famScene()}`, { nav: 'village', cls: 'bal' });
+  ${famScene()}`, { nav: 'house', cls: 'bal' });
   bindPager(() => village(true));
   $$('[data-p]').forEach(b => b.onclick = async () => { if (b.classList.contains('on')) return; b.classList.add('on'); b.textContent = b.textContent.replace(/\d+$/, n => +n + 1); mine[b.dataset.p + ':' + b.dataset.s] = 1; ls.set('mystickers', mine); API.call('sticker', { postId: b.dataset.p, sticker: b.dataset.s }).catch(() => {}); });
 }

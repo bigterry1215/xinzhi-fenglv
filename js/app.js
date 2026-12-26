@@ -362,7 +362,7 @@ function welcome() {
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
   const up = () => clearTimeout(lp);
-  t.onpointerdown = () => { up(); lp = setTimeout(demoMenu, 3000); };
+  t.onpointerdown = () => { up(); lp = setTimeout(cheatPad, 3000); };
   t.onpointerup = t.onpointerleave = t.onpointercancel = up;
   t.oncontextmenu = e => e.preventDefault();
 }
@@ -393,9 +393,28 @@ function silhouettes(root) {
 }
 new MutationObserver(() => { silhouettes(); fitSoon(); }).observe(document.body, { childList: true, subtree: true });
 
-/* v0.9.5 長按標題 3 秒：選「全據點通關」或「從頭開始」。兩種都是試玩隊，資料只存在這支手機，不會送到後台 */
-function demoMenu() {
+/* v1.2.12 長按標題 3 秒：先按對秘笈（方向鍵 6 下）才打開試玩選單，只告訴社工。
+   只是好玩的小鎖，程式碼看得到答案；裡面只有這支手機的試玩資料，不要拿來保護家庭資料 */
+const CHEAT = 'LLRRUD';
+function cheatPad() {
   navigator.vibrate && navigator.vibrate(40);
+  let seq = '';
+  const o = overlay(`<div class="center stack"><h2>輸入秘笈</h2><div class="cheat-dots" role="status" aria-label="已按 0 下">${'<i></i>'.repeat(CHEAT.length)}</div>
+    <div class="cheat-pad">${[['U', '上', 0], ['L', '左', -90], ['R', '右', 90], ['D', '下', 180]].map(([k, t, r]) => `<button type="button" class="btn soft" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>`).join('')}</div>
+    <button class="btn ghost" id="ch-no">取消</button></div>`);
+  const box = o.querySelector('.cheat-dots');
+  const draw = () => { [...box.children].forEach((d, i) => d.classList.toggle('on', i < seq.length)); box.setAttribute('aria-label', `已按 ${seq.length} 下`); };
+  o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    if (seq.length >= CHEAT.length) return;
+    seq += b.dataset.k; SND.sfx('soft'); draw(); box.classList.remove('no');
+    if (seq.length < CHEAT.length) return;
+    if (seq === CHEAT) { SND.sfx('chime'); setTimeout(() => { if (o.isConnected) { o.remove(); demoMenu(); } }, 350); }
+    else setTimeout(() => { seq = ''; draw(); box.classList.add('no'); }, 350);
+  });
+  o.querySelector('#ch-no').onclick = () => o.remove();
+}
+/* v0.9.5 試玩選單（長按標題 3 秒、輸入秘笈後）：選「全據點通關」或「從頭開始」。兩種都是試玩隊，資料只存在這支手機，不會送到後台 */
+function demoMenu() {
   const o = overlay(`<div class="center stack"><h2>試玩模式</h2><p class="hint">資料只存在這支手機。</p>
     <button class="btn" id="dm-all">全據點通關</button><p class="hint" style="margin:0 0 8px">所有據點和委託都完成了，五隻心風獸都是好朋友，直接看全部內容。</p>
     <button class="btn soft" id="dm-new">從頭開始</button><p class="hint" style="margin:0 0 8px">從吹風車、序章和創角開始，一步一步玩。</p>
@@ -809,7 +828,7 @@ function noteBox(n, id = 'nt') {
 /* ---------- 必須完成（v0.5.0） ----------
    正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲不能跳過（v1.1.1 起只有長按標題進來的示範隊能跳過）。
    試玩（保留跳過）：本機試玩版、按「直接試玩」、正式版隊名開頭是「測試」。
-   長按標題 3 秒的試玩選單可以勾「跟正式家庭一樣」，自己試試必填的感覺（xfl.strictSim）。
+   開場的試玩選單（長按標題 3 秒、輸入秘笈）可以勾「跟正式家庭一樣」，自己試試必填的感覺（xfl.strictSim）。
    溫和例外照舊：冷泉不想碰也能完成、「只有一個人在」、風車改用手指轉、✕ 先離開（會存檔）。 */
 const NOTE_MIN = 10;
 

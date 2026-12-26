@@ -365,7 +365,7 @@ function welcome() {
   /* v0.9.2 試玩入口藏起來：登入頁不再有「直接試玩」，社工示範和測試改成長按標題 3 秒進入 */
   const t = $('.kv-title'); let lp = 0;
   const up = () => clearTimeout(lp);
-  t.onpointerdown = () => { up(); lp = setTimeout(demoMenu, 3000); };
+  t.onpointerdown = () => { up(); lp = setTimeout(cheatPad, 3000); };
   t.onpointerup = t.onpointerleave = t.onpointercancel = up;
   t.oncontextmenu = e => e.preventDefault();
 }
@@ -396,13 +396,34 @@ function silhouettes(root) {
 }
 new MutationObserver(() => { silhouettes(); fitSoon(); }).observe(document.body, { childList: true, subtree: true });
 
-/* v0.9.5 長按標題 3 秒：選「全據點通關」或「從頭開始」。兩種都是試玩隊，資料只存在這支手機，不會送到後台 */
-function demoMenu() {
+/* v1.2.12 長按標題 3 秒：先按對秘笈（左右左右上下AB）才打開試玩選單，只告訴社工；畫面上故意不寫任何說明。
+   只是好玩的小鎖，程式碼看得到答案；裡面只有這支手機的試玩資料，不要拿來保護家庭資料 */
+const CHEAT = 'LRLRUDAB';
+function cheatPad() {
   navigator.vibrate && navigator.vibrate(40);
-  const o = overlay(`<div class="center stack"><h2>試玩模式</h2><p class="hint">給社工示範和測試用，資料只存在這支手機，不會動到任何家庭的資料。</p>
+  let seq = '';
+  const o = overlay(`<div class="center stack"><div class="cheat-dots" role="status" aria-label="已按 0 下">${'<i></i>'.repeat(CHEAT.length)}</div>
+    <div class="cheat-pad">${[['U', '上', 0], ['L', '左', -90], ['R', '右', 90], ['D', '下', 180]].map(([k, t, r]) => `<button type="button" class="btn soft" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>`).join('')}${['B', 'A'].map(k => `<button type="button" class="btn ab" data-k="${k}">${k}</button>`).join('')}</div>
+    <button class="btn ghost" id="ch-no">取消</button></div>`);
+  const box = o.querySelector('.cheat-dots');
+  const draw = () => { [...box.children].forEach((d, i) => d.classList.toggle('on', i < seq.length)); box.setAttribute('aria-label', `已按 ${seq.length} 下`); };
+  o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    if (seq.length >= CHEAT.length) return;
+    seq += b.dataset.k; SND.sfx('soft'); draw(); box.classList.remove('no');
+    if (seq.length < CHEAT.length) return;
+    if (seq === CHEAT) { SND.sfx('chime'); setTimeout(() => { if (o.isConnected) { o.remove(); demoMenu(); } }, 350); }
+    else setTimeout(() => { seq = ''; draw(); box.classList.add('no'); }, 350);
+  });
+  o.querySelector('#ch-no').onclick = () => o.remove();
+}
+/* v0.9.5 試玩選單（長按標題 3 秒、輸入秘笈後）：選「全據點通關」或「從頭開始」。兩種都是試玩隊，資料只存在這支手機，不會送到後台 */
+function demoMenu() {
+  const o = overlay(`<div class="center stack"><h2>試玩模式</h2><p class="hint">資料只存在這支手機。</p>
     <button class="btn" id="dm-all">全據點通關</button><p class="hint" style="margin:0 0 8px">所有據點和委託都完成了，五隻心風獸都是好朋友，直接看全部內容。</p>
     <button class="btn soft" id="dm-new">從頭開始</button><p class="hint" style="margin:0 0 8px">從吹風車、序章和創角開始，一步一步玩。</p>
+    <label class="remember"><input type="checkbox" id="dm-sim" ${ls.get('strictSim', false) ? 'checked' : ''}> 跟正式家庭一樣，不能跳過</label>
     <button class="btn ghost" id="dm-no">取消</button></div>`);
+  o.querySelector('#dm-sim').onchange = e => ls.set('strictSim', e.target.checked);
   o.querySelector('#dm-all').onclick = () => { o.remove(); toast('進入全據點通關模式'); startCleared(); };
   o.querySelector('#dm-new').onclick = () => { o.remove(); toast('進入試玩模式，從頭開始'); startDemo(true); };
   o.querySelector('#dm-no').onclick = () => o.remove();
@@ -810,7 +831,7 @@ function noteBox(n, id = 'nt') {
 /* ---------- 必須完成（v0.5.0） ----------
    正式家庭：筆記要寫、關卡照片要拍、任務不能「先跳過」、故事不能跳過、小遊戲不能跳過（v1.1.1 起只有長按標題進來的示範隊能跳過）。
    試玩（保留跳過）：本機試玩版、按「直接試玩」、正式版隊名開頭是「測試」。
-   試玩版的 ⚙️ 可以打開「模擬正式家庭」，自己試試必填的感覺（xfl.strictSim）。
+   開場的試玩選單（長按標題 3 秒、輸入秘笈）可以勾「跟正式家庭一樣」，自己試試必填的感覺（xfl.strictSim）。
    溫和例外照舊：冷泉不想碰也能完成、「只有一個人在」、風車改用手指轉、✕ 先離開（會存檔）。 */
 const NOTE_MIN = 10;
 
@@ -1267,14 +1288,32 @@ function soothePlay(o, k, b, s) {
   }
 }
 
+/* 已經從手機桌面打開：不用再教怎麼放到桌面 */
+const onDesk = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const inLine = () => /\bLine\//i.test(navigator.userAgent);
+/* v1.2.12 放到手機桌面：圖解步驟。iPhone 不讓網頁自己加，要家長照著點；LINE 裡面加不了，先換到瀏覽器 */
 function installTip() {
-  if (window.matchMedia('(display-mode: standalone)').matches) return;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), and = /Android/.test(navigator.userAgent);
-  const row = (t, a, b) => `<p class="inst">${t ? `<b>${t}</b>` : ''}<span>${a}</span>→<span>${b}</span></p>`;
-  const o = overlay(`<div class="stack center"><h2>放到手機桌面</h2>
-  ${ios ? '' : row(and ? '' : 'Android', '右上角 ⋮', '加到主畫面')}${and ? '' : row(ios ? '' : 'iPhone', '下方 分享', '加入主畫面')}
-  ${window._bip ? '<button class="btn" id="ins">一鍵安裝</button>' : ''}<button class="btn soft" id="ok">知道了</button></div>`);
-  const i = o.querySelector('#ins'); if (i) i.onclick = async () => { window._bip.prompt(); o.remove(); };
+  if (onDesk()) return;
+  const ua = navigator.userAgent, and = /Android/.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    share: ic('<path d="M12 15V3M8 7l4-4 4 4M8 11H6v10h12V11h-2"/>'),
+    plus: ic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>'),
+    ok: ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    dots: ic('<g class="dot"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>')
+  };
+  const steps = l => `<ol class="inst">${l.map(([i, t, sub]) => `<li>${IC[i]}<div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div></li>`).join('')}</ol>`;
+  const iosS = steps([['share', '點「分享」', '沒看到？先點 ⋯'], ['plus', '點「加入主畫面」', '往下滑就會看到'], ['ok', '點「加入」']]);
+  const andS = steps([['dots', '點右上角 ⋮'], ['plus', '點「加到主畫面」', '有的手機寫「安裝應用程式」'], ['ok', '點「安裝」或「新增」']]);
+  const line = inLine(), url = new URL(location.href); url.searchParams.set('openExternalBrowser', '1');
+  const body = line ? `<p>LINE 裡面不能放，先換到瀏覽器。</p><a class="btn" href="${esc(url.href)}">用瀏覽器打開</a>`
+    : window._bip ? '<button class="btn" id="ins">放到桌面</button>'
+    : ios ? iosS : and ? andS : `<h3>iPhone</h3>${iosS}<h3>Android</h3>${andS}`;
+  const o = overlay(`<div class="stack center"><img class="inst-app" src="assets/icons/icon-192.png?v=101" alt=""><h2>放到手機桌面</h2>
+  <p class="hint">下次點這個圖示，就能開始玩。</p>
+  ${body}${ios && !line ? '<p class="hint">第一次從桌面打開，要再登入一次旅隊。</p>' : ''}<button class="btn soft" id="ok">知道了</button></div>`);
+  const i = o.querySelector('#ins'); if (i) i.onclick = () => { const e = window._bip; window._bip = null; e.prompt(); o.remove(); };
   o.querySelector('#ok').onclick = () => o.remove();
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._bip = e; });
@@ -1994,12 +2033,11 @@ function houseMenu() {
   const zonesHit = new Set(P().stamps.map(s => s.zone));
   const title = zonesHit.size >= 5 ? '五境旅人' : P().stamps.length >= 3 ? '小小探險家' : '新手旅人';
   const o = overlay(`<div class="stack house-menu"><div><b>${esc(S.team.name)}</b>　<span class="badge">${esc(title)}</span></div>
-    <div class="row"><button class="btn soft" id="av">換裝</button><button class="btn soft" id="it">放到桌面</button></div>
+    ${onDesk() ? '' : '<button class="btn soft" id="it">放到手機桌面</button>'}
     <div class="vol-box"><b>🔊 聲音大小</b>${[['m', '🎵 音樂'], ['s', '🔔 音效'], ['v', '🗣️ 語音']].map(([k, t]) => `<label class="vol-row"><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${Math.round(SND.vol[k] * 100)}"><output>${Math.round(SND.vol[k] * 100)}</output></label>`).join('')}<button class="btn ghost" id="vt" style="min-height:34px">試聽</button></div>
     <button class="btn soft" id="lo">登出</button>
     <details class="tip"><summary>其他</summary><div class="stack"><button class="btn soft" id="cc">清除暫存</button>
     ${API.mode === 'local' ? '<button class="btn soft" id="rs">試玩用：清空進度重新玩</button>' : ''}
-    ${API.mode === 'local' || isPlay() || ls.get('strictSim', false) ? `<button class="btn soft" id="sim">${ls.get('strictSim', false) ? '✓ 模擬正式家庭中（不能跳過）・按這裡關掉' : '試玩用：模擬正式家庭（不能跳過）'}</button>` : ''}
     <button class="btn ghost" id="stf" style="min-height:36px">🔒 社工登入</button><p class="hint center" style="margin:0">v${esc(CONFIG.VERSION)}</p></div></details>
     <button class="btn" id="cl">關閉</button></div>`);
   const q = k => o.querySelector(k), close = () => o.remove();
@@ -2008,11 +2046,9 @@ function houseMenu() {
   o.querySelectorAll('[data-vol]').forEach(r => r.oninput = () => { SND.setVol(r.dataset.vol, r.value / 100); r.nextElementSibling.textContent = r.value; });
   o.querySelectorAll('[data-vol]').forEach(r => r.onchange = () => { if (r.dataset.vol === 's') SND.sfx('star'); if (r.dataset.vol === 'v') SND.say('這是語音的大小。', 'wisp'); });
   q('#vt').onclick = () => { SND.sfx('chime'); setTimeout(() => SND.say('音樂、音效和語音，這樣聽起來剛好嗎？', 'wisp'), 600); };
-  q('#av').onclick = () => { close(); avatarEditor(false); };
-  q('#it').onclick = () => { close(); installTip(); };
+  const it = q('#it'); if (it) it.onclick = () => { close(); installTip(); };
   q('#cc').onclick = async () => { try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} toast('暫存清好了，下次開啟會重新下載'); };
   const rs = q('#rs'); if (rs) rs.onclick = () => { close(); const o2 = overlay(`<div class="stack center"><h2>確定要清空嗎？</h2><p>這支手機上的章、任務、回憶卡都會刪掉。</p><button class="btn" id="y">清空</button><button class="btn soft" id="n">取消</button></div>`); o2.querySelector('#n').onclick = () => o2.remove(); o2.querySelector('#y').onclick = () => { o2.remove(); wipe(); }; };
-  const sim = q('#sim'); if (sim) sim.onclick = () => { const on = !ls.get('strictSim', false); ls.set('strictSim', on); close(); toast(on ? '已打開：現在跟正式家庭一樣，筆記要寫、照片要拍、不能跳過' : '已關掉：回到試玩，可以跳過'); go('home'); };
   q('#lo').onclick = () => { close(); if (S.session && S.session.token !== 'guest') { ls.set('stash', { team: S.team, avatar: noMedia(S.avatar), progress: noMedia(S.progress) }); clearTimeout(saveT); API.call('save', { progress: noMedia(S.progress), avatar: noMedia(S.avatar) }).catch(() => {}); } S = { session: null, team: null, avatar: null, progress: blank() }; ls.del('state'); ls.del('session'); ls.del('savedPin'); welcome(); };
 }
 

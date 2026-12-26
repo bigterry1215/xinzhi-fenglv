@@ -1332,8 +1332,9 @@ img.face-l{transform:scaleX(-1)}
 .inst b{display:block;font-size:19px}.inst small{display:block;font-size:15px}
 .cheat-dots{display:flex;justify-content:center;gap:12px}.cheat-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent)}.cheat-dots i.on{background:var(--accent)}
 .cheat-dots.no{animation:cheat-no .35s}@keyframes cheat-no{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
-.cheat-pad{display:grid;grid-template:repeat(3,64px)/repeat(3,64px);gap:8px;justify-content:center}
-.cheat-pad .btn{width:64px;min-height:64px;padding:0}.cheat-pad svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cheat-dots{margin:10px 0 6px}
+.cheat-pad{--k:min(52px,13vw);display:grid;grid-template:repeat(3,var(--k))/repeat(3,var(--k)) 8px var(--k) var(--k);gap:4px;justify-content:center}
+.cheat-pad .btn{width:var(--k);min-height:var(--k);padding:0}.cheat-pad .ab{border-radius:50%;font-size:22px}.cheat-pad [data-k=B]{grid-area:2/5;translate:0 16px}.cheat-pad [data-k=A]{grid-area:2/6;translate:0 -16px}.cheat-pad svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .cheat-pad [data-k=U]{grid-area:1/2}.cheat-pad [data-k=L]{grid-area:2/1}.cheat-pad [data-k=R]{grid-area:2/3}.cheat-pad [data-k=D]{grid-area:3/2}
 .inst-app{width:72px;height:72px;border-radius:17px;margin:0 auto;display:block;box-shadow:0 3px 10px rgba(80,50,20,.22)}
 .opts.big:has(>:nth-child(7)){grid-template-columns:repeat(3,1fr)}

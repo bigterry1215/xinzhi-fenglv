@@ -393,14 +393,14 @@ function silhouettes(root) {
 }
 new MutationObserver(() => { silhouettes(); fitSoon(); }).observe(document.body, { childList: true, subtree: true });
 
-/* v1.2.12 長按標題 3 秒：先按對秘笈（方向鍵 6 下）才打開試玩選單，只告訴社工。
+/* v1.2.12 長按標題 3 秒：先按對秘笈（左右左右上下AB）才打開試玩選單，只告訴社工；畫面上故意不寫任何說明。
    只是好玩的小鎖，程式碼看得到答案；裡面只有這支手機的試玩資料，不要拿來保護家庭資料 */
-const CHEAT = 'LLRRUD';
+const CHEAT = 'LRLRUDAB';
 function cheatPad() {
   navigator.vibrate && navigator.vibrate(40);
   let seq = '';
-  const o = overlay(`<div class="center stack"><h2>輸入秘笈</h2><div class="cheat-dots" role="status" aria-label="已按 0 下">${'<i></i>'.repeat(CHEAT.length)}</div>
-    <div class="cheat-pad">${[['U', '上', 0], ['L', '左', -90], ['R', '右', 90], ['D', '下', 180]].map(([k, t, r]) => `<button type="button" class="btn soft" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>`).join('')}</div>
+  const o = overlay(`<div class="center stack"><div class="cheat-dots" role="status" aria-label="已按 0 下">${'<i></i>'.repeat(CHEAT.length)}</div>
+    <div class="cheat-pad">${[['U', '上', 0], ['L', '左', -90], ['R', '右', 90], ['D', '下', 180]].map(([k, t, r]) => `<button type="button" class="btn soft" data-k="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>`).join('')}${['B', 'A'].map(k => `<button type="button" class="btn ab" data-k="${k}">${k}</button>`).join('')}</div>
     <button class="btn ghost" id="ch-no">取消</button></div>`);
   const box = o.querySelector('.cheat-dots');
   const draw = () => { [...box.children].forEach((d, i) => d.classList.toggle('on', i < seq.length)); box.setAttribute('aria-label', `已按 ${seq.length} 下`); };

@@ -1397,3 +1397,15 @@ body.shot-q :is(#app .bubble,#app .line,#app .btn,#app .ap-name,#app .ch-top,#ap
 /* v1.2.8 離開再回來：「繼續」蓋在所有東西上面 */
 .back-pop{z-index:9990;background:#3a2a1ce6}
 .back-wisp img{width:120px;height:auto;margin:0 auto;display:block}
+/* v1.2.14 下方選單：風之家放正中間、最大，圓圈往上凸出來；其他四個左右各兩個 */
+.nav{grid-template-columns:1fr 1fr 92px 1fr 1fr}
+.nav button{font-size:13px}
+.nav .nav-home{position:relative;justify-content:flex-end;padding:0 0 7px;color:var(--ink);font-size:14px;letter-spacing:0}
+.nav .nav-home::before{content:"";position:absolute;left:50%;top:-34px;width:74px;height:74px;margin-left:-37px;box-sizing:border-box;border-radius:50%;background:var(--paper2);border:3px solid var(--line);box-shadow:0 -3px 10px #4E342026}
+.nav .nav-home .ic-img,.nav .nav-home.on .ic-img{position:absolute;left:50%;top:-25px;width:54px;height:54px;margin-left:-27px;transform:none;filter:none}
+.nav .nav-home.on{color:#A84C14;background:none;outline:none}
+.nav .nav-home.on::before{background:#FFE3BF;border-color:var(--accent)}
+/* 圓圈凸出來的地方留空，內容不會被蓋住（滿版的風之家、地圖不用留） */
+.screen:not(.full,.homefull,.mapfull,.has-pg){padding-bottom:36px}
+.hw-vill{position:absolute;right:12px;top:84px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;padding:5px 8px 6px;border:2px solid var(--line);border-radius:16px;background:#FBF6EAee;color:var(--ink);font:inherit;font-size:13px;font-weight:700;line-height:1.2;cursor:pointer}
+.hw-vill .ic-img{width:34px;height:34px}
